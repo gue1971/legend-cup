@@ -272,6 +272,15 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 #voiceStatus{flex:1 0 100%;font-weight:500;letter-spacing:.02em;color:#f4d896;line-height:1.5}
 #market .voiceTools select{max-width:min(46vw,21em)}
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script>
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(error => console.warn('オフライン保存に失敗しました', error));
+  });
+}
+</script>
 </head>
 <body data-screen="title">
 <div id="art"></div><div id="shade"></div>
