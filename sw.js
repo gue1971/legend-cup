@@ -1,8 +1,8 @@
 const cachePrefix = 'legend-cup-web-';
-const cacheName = cachePrefix + 'pwa-v1';
+const cacheName = cachePrefix + 'pwa-v14';
 const appRoot = new URL('./', self.location.href);
 const entry = new URL('index.html', appRoot).href;
-const assets = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const assets = ["apple-touch-icon.png", "favicon-16.png", "favicon-32.png", "favicon-48.png", "favicon.ico", "icon-192.png", "icon-512.png", "manifest.json", "manifest.webmanifest", "maskable-512.png"];
 const assetUrls = new Set(assets.map(path => new URL(path, appRoot).href));
 
 self.addEventListener('install', event => {
@@ -13,7 +13,8 @@ self.addEventListener('install', event => {
       throw new Error('Legend Cup could not be cached');
     }
     await cache.put(entry, response);
-    await cache.addAll(assetUrls);
+    await cache.addAll([...assetUrls].map(url => new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
   })());
 });
 
