@@ -523,6 +523,50 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
  #finish #rows .result{font-size:2.95vw}
  #incidents .num{display:none}
 }
+
+/* Keep the bridle and ears inside the portrait crop even on tall phones. */
+@media (orientation:portrait){
+ #art{top:0;height:min(65svh,130vw);background-size:cover;background-position:48% 50%;mask-image:linear-gradient(black 61%,transparent)}
+ #shade{background:linear-gradient(0deg,#031311 0%,#051917a0 33%,transparent 57%)}
+ #home .hero{left:6%;width:88%;bottom:max(4.3svh,env(safe-area-inset-bottom));align-items:center}
+ #home .wordmark{font-size:min(15vw,7.2svh);text-align:center;line-height:.89}
+ #home .racebrand{margin-bottom:1.6svh;font-size:clamp(9px,1.28svh,14px);border:0;padding:0}
+ #home h1{font-size:min(4.7vw,2.26svh);margin:1.45svh 0 0}
+ #home .start{font-size:clamp(14px,2svh,21px);margin-top:2.8svh;padding:.73em 1em;width:min(100%,44svh)}
+ #home .links{margin-top:1.6svh;gap:7vw}
+ #home .links button{font-size:clamp(11px,1.65svh,16px)}
+ #home #continueRoad{margin-top:1svh}
+ #tools{top:max(12px,env(safe-area-inset-top))}
+}
+
+/* Infield indicator board. Both lamps occupy the same casing throughout the decision. */
+#infield{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;pointer-events:auto;background:linear-gradient(#03120fc4,#02130edf);backdrop-filter:blur(7px);animation:boardIn .36s ease-out}
+@keyframes boardIn{from{opacity:.15}to{opacity:1}}
+#live:has(#infield:not([hidden])) :is(#hud,#minimap,#bottom,#sequence,#announce,#restore){visibility:hidden}
+.scoreFrame{position:relative;width:18.8em;max-width:96vw;font-size:min(4.7vw,4.78vh,39px);background:linear-gradient(#35433f 0%,#232d2b 5%,#52615c 6%,#34453f 8%,#1b2a26 91%,#394a44);border-radius:.12em;border:1px solid #76827d;padding:.43em .55em .12em;box-shadow:0 .76em 1.65em #0009,0 0 0 .11em #14221d,inset 0 3px 1px #aaa9;transform:perspective(49em) rotateX(-2deg)}
+.boardHead{background:#195341;color:#f9f6e8;display:grid;align-items:center;text-align:center;grid-template-columns:4.4em 1fr 4.4em;border:1px solid #081a14;box-shadow:inset 0 1px 2px #b5c2b363;font-size:.68em;font-weight:800;line-height:2.25}
+#venue,#raceNo{background:#123c32;letter-spacing:.12em}
+#raceName{letter-spacing:.05em}
+.boardCore{position:relative;margin-top:.23em;background:#090e0f;color:#f9b95a;border:2px solid #101513;box-shadow:0 1px 2px #8e9187,inset 0 .16em .32em black;padding:.26em .45em}
+.boardCore:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#0004 72%);background-size:max(2px,.095em) max(2px,.095em)}
+#lights{display:grid;grid-template-columns:1fr 1fr;gap:.34em;margin-bottom:.24em}
+#lights span{box-shadow:inset 0 0 0 1px #64747165;background:#101719;text-align:center;font-weight:700;font-size:1.08em;letter-spacing:.24em;text-indent:.24em;color:#3a4243;line-height:1.62}
+[data-state=judging] #lights span:first-child{color:#ffcf57;background:#31250d;text-shadow:0 0 10px #fb9c1399;animation:lamp 1.04s ease-in-out infinite}
+@keyframes lamp{50%{color:#e29732;text-shadow:none}}
+[data-state=official] #lights span:last-child{background:#671411;color:#fff1e8;box-shadow:inset 0 0 .37em #fb392b;outline:1px solid #ff5946;outline-offset:-1px;text-shadow:0 0 6px #ff6555,0 0 13px #f23620;animation:lightOn .28s ease-out}
+@keyframes lightOn{0%{filter:brightness(1.9)}100%{filter:none}}
+.boardRow{display:grid;grid-template-columns:3fr 5fr 4fr;align-items:stretch;text-align:center;line-height:1.25em;border-bottom:1px solid #63716878}
+.boardRow>*{display:flex;justify-content:center;align-items:center;height:1.62em;border-right:1px solid #63716875}
+.boardRow>*:last-child{border:0;font-size:.76em;height:auto}
+.boardRow b{height:auto;color:#ffd06b;font:bold 1.34em/1.2 ui-monospace,Menlo,monospace;letter-spacing:.035em;text-shadow:0 0 .25em #ff8e2363}
+.boardRow span:first-child{color:#d2e4df;font-family:Arial}
+.boardLabels span,.boardLabels span:last-child,.boardLabels span:first-child{font:600 .54em/1.8 system-ui;color:#c4d8cc;letter-spacing:.22em;height:auto}
+.boardFoot{display:flex;justify-content:space-between;padding:.54em .42em .22em;color:#e3eee8;font:600 .62em/1.3 Arial,sans-serif;letter-spacing:.065em}
+#finishClock{color:#ffcc6c}
+.plate{font:bold italic .35em/2 Georgia;text-align:center;letter-spacing:.34em;color:#bbc5b8}
+#decisionCall{height:2.4em;max-width:92vw;margin-top:1em;font-size:clamp(13px,min(2.1vw,2.6vh),28px);text-align:center;text-shadow:0 1px 4px black}
+#toResult{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:4vw;padding:.6em 1em;font-size:clamp(12px,1.5vw,17px);border:1px solid #ffffff62;border-radius:3px;background:#0f2727}
+@media(max-height:490px){.scoreFrame{font-size:4.38vh}#decisionCall{margin-top:.5em}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -611,6 +655,18 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
    <button id="quit">終了</button>
   </div>
  </div>
+ <div id="infield" hidden>
+   <div class="scoreFrame" role="status">
+     <div class="boardHead"><div id="venue"></div><div id="raceName"></div><span id="raceNo"></span></div>
+     <div class="boardCore">
+       <div id="lights"><span>写真判定</span><span>確定</span></div>
+       <div id="placings"></div>
+       <div class="boardFoot"><span id="finishTrack"></span><span id="finishClock"></span></div>
+     </div>
+     <div class="plate">LEGEND CUP</div>
+   </div>
+   <div id="decisionCall"></div><button id="toResult">結果へ　›</button>
+ </div>
  <button id="restore" hidden>操作を表示</button>
 </section>
 <section id="finish" class="screen panel" hidden>
@@ -683,7 +739,7 @@ const Cup = (() => {
     ['川田将雅','前を見ながらじっくり構え、直線で加速',.5,-45,.4],
     ['横山武史','前目で流れに乗り、坂で先に抜け出す',-1.2,28,.18]
   ].map(([name,plan,position,move,lane])=>({name,plan,position,move,lane}));
-  const horses=[
+  const original=[
     ['イクイノックス','青鹿毛',0,0,'#30272a','自在',6,575,99,97,97,1,3,7.87,'jc2023','前で折り合い、追ってからもう一段伸びる。流れが速い時は中団でも運べる。'],
     ['ディープインパクト','鹿毛',0,1,'#84422a','追込',26,740,99,100,97,0,4,7.92,'jc2006','後方で脚をため、コーナーの外から進出。長い直線で一気に差を詰める。'],
     ['オルフェーヴル','栗毛',0,2,'#a8542a','差し',19,720,97,98,99,5,8,7.62,'derby2011','馬場が渋っても力強く伸びる。折り合い次第で末脚の爆発力が大きく変わる。'],
@@ -708,6 +764,25 @@ const Cup = (() => {
     return {id,jockey:plans[id],name,coat,sex,silk,color,style,early,move,speed,kick,stamina,wet,temper,stride,note,
       reference:year+'年 '+title,url:'https://www.jra.go.jp/datafile/seiseki/g1/'+code+'/result/'+ref+'.html'}
   });
+  // Listed ratings are before the allowance. Retain the original card for saved races.
+  const targets=[6,5.8,5.8,5.5,5.5,5.6,5.4,5.4,5.6,5.4,5.6,5.5,5.5,5.5,5.4,5.4,5.6,5.5];
+  const tuning=[-1.625,-3.199,-3.904,-0.545,-0.702,1.67,1.045,4.094,0.212,0.234,0.032,-0.113,2.062,2.574,-0.539,4.874,1.298,0.295];
+  const horses=original.map(h=>{
+    const allowance=h.sex?4:0;
+    const style=({3:'逃げ',4:'追込',7:'自在'})[h.id]||h.style;
+    const note=({
+      3:'好発からハナ、あるいは番手。道悪で出遅れても、空いた内を拾って巻き返す。',
+      4:'普段は後方待機。消耗戦に強く、向正面のまくりや荒れた内を突く一気の進出も。',
+      6:'前が手薄ならハナへ。流れが速ければ最後方に構えることもある。',
+      9:'馬群の内で脚をためる。直線で並んでからの勝負根性が持ち味。',
+      14:'出脚の速さが武器。逃げても好位でも自分のリズムを守り、最後まで粘る。'
+    })[h.id]||h.note;
+    return {...h,style,note,allowance,speed:h.speed-allowance,kick:h.kick-allowance,stamina:h.stamina-allowance}
+  });
+  function effective(h){
+    const a=h.allowance||0;
+    return {...h,speed:h.speed+a,kick:h.kick+a,stamina:h.stamina+a}
+  }
   const courses=[
     ['エンペラーズカップ','EMPEROR’S CUP',2000],
     ['レジェンドカップ','LEGEND CUP',2400],
@@ -765,10 +840,10 @@ const Cup = (() => {
     return {seed,ids,rounds:[],draw:0}
   }
   // Finish times retain full precision. The public clock is never used to decide a tie.
-  function judge(results,photo){
+  function judge(results,photo,limit=.00018){
     for(let i=0;i<results.length;){
       let j=i+1;
-      while(photo&&j<results.length&&results[j].finish-results[i].finish<=.00018)j++;
+      while(photo&&j<results.length&&results[j].finish-results[i].finish<=(i===0?limit:.00018))j++;
       const share=points.slice(i,j).reduce((a,b)=>a+b,0)/(j-i);
       for(let k=i;k<j;k++){
         const e=results[k];
@@ -793,14 +868,14 @@ const Cup = (() => {
     return rows.sort((a,b)=>b.total-a.total||a.best-b.best||
       [2,1,0].map(i=>(a.runs[i]||99)-(b.runs[i]||99)).find(Boolean)||a.h.id-b.h.id)
   }
-  function heat(road){
+  function heat(road,statsOnly=false){
     const round=road.rounds.length;
     if(round>=3)throw Error('シリーズ完走');
     const ids=round===2?standings(road).slice(0,16).map(a=>a.h.id):
       road.ids.slice();
     const fatigue=road.rounds.at(-1)?.fatigue||[],peaks=horses.map(h=>road.rounds.filter(rr=>rr.peaks.includes(h.id)).length);
     const seed=(road.seed+Math.imul(round,0x9e3779b9)+Math.imul(round===2?0:road.draw,7919))>>>0;
-    return makeRace(seed,undefined,false,{v:6,round,ids,fatigue,peaks,series:road.seed})
+    return makeRace(seed,undefined,false,{v:7,round,ids,fatigue,peaks,series:road.seed},statsOnly)
   }
   function credit(road,race){
     if(!race.spec||road.seed!==race.spec.series||road.rounds.length!==race.spec.round)return false;
@@ -862,8 +937,8 @@ const Cup = (() => {
     }
   }
   function price(entries){
-    const weights=entries.map(({h,day})=>Math.exp((h.speed-95)*.21+(h.kick-94)*.052+
-      (h.stamina-95)*.045+(support[h.id]-92)*.062+day*.24));
+    const weights=entries.map(({h:card,day})=>{const h=effective(card);return Math.exp((h.speed-95)*.21+(h.kick-94)*.052+
+      (h.stamina-95)*.045+(support[h.id]-92)*.062+day*.24)});
     const pool=weights.reduce((a,b)=>a+b);
     entries.forEach((e,i)=>{e.odds=Math.max(1.1,Math.floor(8*pool/weights[i])/10)});
     entries.slice().sort((a,b)=>a.odds-b.odds).forEach((e,i)=>e.pop=i+1)
@@ -933,9 +1008,9 @@ const Cup = (() => {
     const par=59.9+[0,.73,1.85,3.34][ground];
     return time<par-.96?'ハイ':time>par+.88?'スロー':'ミドル'
   }
-  function makeRace(seed,forced,archived=false,spec=null){
+  function makeRace(seed,forced,archived=false,spec=null,statsOnly=false){
     const c=courses[spec?.round??1],{D,track,home}=c,straight=D-home;
-    const photo=spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
+    const current=spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
     const marks=Array.from({length:Math.ceil(D/200)},(_,i)=>D%200+200*(i+(D%200?0:1)));
     const snow=!!spec&&c.right&&rand(seed^942451)()<.05;
     const fx=rand(seed^0x517cc1b7);
@@ -945,7 +1020,8 @@ const Cup = (() => {
     const rain=weather!==2||snow?0:ground===3?3:ground===2?(rand(seed^54731)()<.48?3:2):rand(seed^1872)()<.72?1:2;
     const worn=r()<[.17,.38,.67,.89][ground];
     const rail=worn?3.35+ground*.53+r()*1.6:1.04;
-    let field=spec?spec.ids.map(id=>horses[id]):archived?horses.slice(0,16):horses.slice();
+    const roster=current?horses:original;
+    let field=spec?spec.ids.map(id=>roster[id]):archived?roster.slice(0,16):roster.slice();
     if(spec?.round!==2)for(let i=field.length-1;i>0;--i){const j=Math.floor(r()*(i+1));[field[i],field[j]]=[field[j],field[i]]}
     if(modern&&c.right){
       const swaps=replacements(spec.ids);
@@ -971,16 +1047,40 @@ const Cup = (() => {
         stride:h.stride+.12*noise(),phase:r(),drift:2*r()*Math.PI,finish:Infinity,splits:[]}
     });
     dress(entries);price(entries);
+    const tacticsRand=rand(seed^0x1d56ec3a);
+    if(current){
+      for(const e of entries){
+        const id=e.h.id,u=tacticsRand();
+        if(id===3||id===14){
+          e.lag*=e.miss?1:.76;
+          e.early=e.miss?13+8*u:e.tactic==='控える'?3+2*u:Math.min(2.7,e.early);
+          if(e.miss)e.tactic='後方待機'
+        }
+        if(id===4){e.early=Math.max(e.early,22+u*6);e.tactic=''}
+        if(id===7&&u<.27){e.early=12+u*21;e.tactic='中団待機'}
+        e.inside=(id===9||id===15)&&u<.79;
+        e.railChance=(id===4&&worn&&u<.11)||(id===3&&e.miss&&ground===3);
+        e.variation=(id===4||id===2)?(u<.125?-6:u>.89?5:0):0
+      }
+      const hearts=entries.find(e=>e.h.id===6);
+      if(hearts){
+        const rivals=entries.filter(e=>e!==hearts&&e.early<4.5&&!e.miss).length,u=tacticsRand();
+        if(u<(rivals<2?.43:.08)&&!hearts.miss){hearts.tactic='逃げ';hearts.early=0}
+        else if(u>(rivals>1?.70:.93)){hearts.tactic='追込';hearts.early=29}
+      }
+    }
     const pressure=entries.filter(e=>e.early<4.5&&!e.miss).length;
     const pace=clamp((r()-.5)*2.68+(pressure-2)*.27+noise()*.19,-1.52,1.52);
     const shapeFactor=1.01+pace*.286;
     for(let e of entries){
-      const h=e.h;
+      const h=current?effective(e.h):e.h;
       if(!archived){
         const j=h.jockey;
         e.early=clamp(e.early+j.position+(h.id===6?pace*3.6:0),0,32);
         e.move=clamp(e.move+j.move,395,1210)
       }
+      if(current&&h.id===6&&e.tactic==='逃げ')e.early=0;
+      if(current&&h.id===6&&e.tactic==='追込')e.early=30;
       e.gap=e.early*shapeFactor+e.lag*9;
       const stamina=(h.stamina-94)*.45;
       let form=(h.speed-95)*1.01+(h.kick-94)*.43+stamina+e.day*3.5+noise()*(3.2+h.temper*.59);
@@ -988,6 +1088,13 @@ const Cup = (() => {
       form+=pace*((e.early-10)*.32+stamina*.5)-wind*(e.gap<5?1.3:0);
       form-=Math.max(0,e.lag-.14)*6.4;
       e.form=(spec?.92:1)*(form+(spec?(D-2400)/400*(h.stamina-95)*.38:0))+Math.min(4.95,e.early*.217)-2.15-(h.id===4?2:0)+(h.id===0?1.3:0);
+      if(current){
+        // All corrections are in metres of potential progress, paid out through the stride curve.
+        e.form=3.2+(e.form-3.2)*.71+tuning[h.id]+e.variation;
+        e.burst=h.id===5&&ground===0?2.2:0;
+        e.kick=h.kick;
+        if(e.inside)e.form+=.32
+      }
       e.line=rail+(e.gap<4?r()*.25:r()*(pace<-.5?2.18:1.55));
       e.outside=r();e.intent=r();
       if(modern)riding(e,c,seed,ground);
@@ -1002,28 +1109,41 @@ const Cup = (() => {
         e.line=Math.max(rail,e.line+e.h.jockey.lane*.54);
         e.wide=clamp(e.wide+e.h.jockey.lane*1.65,rail,19.6)
       }
+      if(e.inside){
+        e.line=rail+.14+e.intent*.52;
+        e.wide=rail+.2+e.outside*1.28
+      }
     });
     const frames=[],states=entries.map(e=>({d:0,l:lane(e.i),v:0,cost:0,prev:0,wait:0}));
     let base=0,finished=0,sweep=null,thousand=Infinity;
     const decision=(spec?D-home-910:942)+260*r(), chance=r();
     for(let tick=0;tick<1850;tick++){
       const t=tick*dt;
-      frames.push(states.map(s=>[s.d,s.l,s.v]));
-      if(finished===entries.length&&t>Math.max(...entries.map(e=>e.finish))+7)break;
+      if(!statsOnly)frames.push(states.map(s=>[s.d,s.l,s.v]));
+      if(finished===entries.length&&(statsOnly||t>Math.max(...entries.map(e=>e.finish))+7))break;
       const late=ease(D-760,D-340,base);
       const order=entries.slice().sort((a,b)=>states[b.i].d-states[a.i].d||a.gap-b.gap);
+      // A run up the rail must start behind, cross a clear lane and stay subject to traffic.
+      if(current&&base>D-1020&&base>D-home-470&&base<straight-65){
+        for(const e of entries){
+          if(!e.railChance||e.cutIn||sweep?.i===e.i||order.indexOf(e)<5)continue;
+          const s=states[e.i];
+          if(rail<3||s.l>rail+4||states.some(q=>q!==s&&q.d>s.d-3.2&&q.d<s.d+13&&q.l<(q.d-s.d<3.5?s.l+.98:2.66)))continue;
+          e.cutIn={d:base,at:t};e.tactic='内突き';e.line=1.32;e.wide=1.45
+        }
+      }
       // 向正面の実測隊列から、外を回っている馬が先に動くか判断する。
       if(!sweep&&base>=decision&&base<decision+2){
         const head=states[order[0].i].d,spread=head-states[order.at(-1).i].d;
         const packed=spread<30&&pace<-.26;
         if(chance<(packed?.78:pace<.35?.22:.055)){
-          const candidates=order.slice(6).filter(e=>states[e.i].l>rail+1.3&&e.tactic!=='先行策');
-          const score=e=>states[e.i].l+e.intent*2.6+(e.h.stamina-94)*.25+(e.h.id===4?1.6:0);
+          const candidates=order.slice(6).filter(e=>!e.cutIn&&!e.railChance&&states[e.i].l>rail+1.3&&e.tactic!=='先行策');
+          const score=e=>states[e.i].l+e.intent*2.6+((current?effective(e.h):e.h).stamina-94)*.25+(e.h.id===4?(current?4:1.6):0);
           const e=candidates.sort((a,b)=>score(b)-score(a))[0];
           if(e){
             const gain=clamp(head-states[e.i].d-2.5,6,23);
             sweep={i:e.i,at:base,time:t,gain,packed,outer:Math.max(...states.map(s=>s.l))+1.12};
-            e.tactic='向正面まくり';e.form-=gain*(.14-.014*(e.h.stamina-94));
+            e.tactic='向正面まくり';e.form-=gain*(.14-.014*((current?effective(e.h):e.h).stamina-94));
           }
         }
       }
@@ -1064,7 +1184,13 @@ const Cup = (() => {
         const gain=makingMove?sweep.gain*ease(sweep.at+26,sweep.at+355,base):0;
         let offset=(-e.gap*shape+gain)*(1-stretch)-lag*(1-ease(40,460,base))+
           Math.sin(base*.007+e.drift)*e.swing*shape*(1-stretch)+
-          e.form*(stretch*.56+dash*.44)+(e.h.kick-94)*.33*(dash-stretch);
+          e.form*(stretch*.56+dash*.44)+((e.kick??e.h.kick)-94)*.33*(dash-stretch);
+        if(current){
+          if(e.burst)offset+=e.burst*ease(D-375,D-92,base);
+          if(e.cutIn&&base<D-210&&s.l<2.4&&!e.cutIn.open)e.cutIn.open=base;
+          if(e.cutIn?.open)offset+=(e.h.id===3?12:8)*ease(e.cutIn.open,D-65,base);
+          if(e.inside&&s.l<=rail+1.25)p.cost-=.00065
+        }
         const turn=spec?c.zone(base).includes("コーナー"):(base>351&&base<833)||(base>1393&&base<1874);
         let desire=bv+(offset-s.prev)/dt;
         p.prev=offset;
@@ -1100,7 +1226,7 @@ const Cup = (() => {
             let bestLane=Infinity;
             for(let sign of [1,-1])for(let k=1;k<=5;k++){
               let target=s.l+sign*k*1.09;
-              if(target<Math.max(1,rail-.52)||target>20)continue;
+              if(target<(e.cutIn?1:Math.max(1,rail-.52))||target>20)continue;
               let cost=k*.65+Math.abs(target-laneGoal)*.2;
               for(let q of states){
                 if(q===s||Math.abs(q.l-target)>1.04)continue;
@@ -1164,9 +1290,9 @@ const Cup = (() => {
       for(let j=0;j<entries.length;j++)states[j]=positions[j];
     }
     const results=entries.slice().sort((a,b)=>a.finish-b.finish),win=results[0].finish;
-    judge(results,photo);
+    judge(results,photo,current?.00113:.00018);
     layout.turns.forEach((_,j)=>entries.slice().sort((a,b)=>a.passes[j]-b.passes[j]).forEach((e,i)=>e.corners.push(i+1)));
-    if(spec){
+    if(spec&&!statsOnly){
       const earlyLead=frames[Math.max(0,Math.floor((win-4.5)/dt))];
       const winner=results[0];
       winner.clearRun=earlyLead.every((v,i)=>i===winner.i||earlyLead[winner.i][0]-v[0]>4.5)
@@ -1185,6 +1311,7 @@ const Cup = (() => {
   }
   // Preserve seeds already stored by the original engine.
   function legacyRace(seed,forced){
+    const horses=original;
     const r=rand(seed),noise=()=>(r()+r()+r()+r()-2)*1.732;
     const roll=r()*872,ground=forced??(roll<725?0:roll<815?1:roll<848?2:3);
     const sky=r(),weather=(ground===0?(sky<.78?0:1):ground===1?(sky<.22?0:sky<.75?1:2):sky<.27?1:2);
@@ -1300,7 +1427,7 @@ const Cup = (() => {
     return {entries,results,ground,weather,pace,seed,sample,win,end:results.at(-1).finish,splits:Array.from({length:12},(_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
   }
   const clock=t=>Math.floor(t*10/600)+':'+(Math.floor(t*10)%600/10).toFixed(1).padStart(4,'0');
-  return {courses,judge,decision,paceBand,cropTiming,replacements,leadPose,useCourse,get course(){return course},series,standings,points,heat,credit,makeRace,legacyRace,recorded:x=>x.model===4?makeRace(x.seed,undefined,false,x.spec):x.model===3?makeRace(x.seed):x.model===2?makeRace(x.seed,undefined,true):legacyRace(x.seed),track,height,get LAP(){return course.LAP},get START(){return course.START},get STR(){return course.STR},get R(){return course.R},horses,rand,clamp,ease,silks,caps,going,gates,gatePitch,clock};
+  return {courses,targets,tuning,effective,judge,decision,paceBand,cropTiming,replacements,leadPose,useCourse,get course(){return course},series,standings,points,heat,credit,makeRace,legacyRace,recorded:x=>x.model===4?makeRace(x.seed,undefined,false,x.spec):x.model===3?makeRace(x.seed):x.model===2?makeRace(x.seed,undefined,true):legacyRace(x.seed),track,height,get LAP(){return course.LAP},get START(){return course.START},get STR(){return course.STR},get R(){return course.R},horses,rand,clamp,ease,silks,caps,going,gates,gatePitch,clock};
 })();
 if(typeof module!=='undefined')module.exports=Cup;
 
@@ -3179,6 +3306,19 @@ const View=(()=>{
      case 'side':return look(aim(4-10*part,18+3*part,3.1),aim(-3.4,l,1.07),20.7);
      case 'low':return look(aim(5-5*part,-5,2.68),aim(-1.38,l,1.33),30);
      case 'dash':return look(aim(3-part*5,21,2.8),aim(-1.9,l,1.14),14);
+     case 'photo':{
+       // Keep the optical axis in the finish plane. Centre the two lanes at the post.
+       const a=group[0],b=group[1],widen=ease(D+1,D+9,d);
+       const mid=(a.l+b.l)*.5,spread=Math.abs(a.l-b.l);
+       let laneSum=0,weight=0;
+       for(const s of group){
+         const k=Math.exp(-Math.abs(s.d-D)*.35);
+         laneSum+=s.l*k;weight+=k
+       }
+       const pan=d<D?(d-D)*ease(.15,4,D-d):Math.max(0,last.d-D-1);
+       const fov=clamp(11.4+spread*.89+mid*.33+11*widen,12,37);
+       return look(pt(D,34,6.9),pt(D+pan,mid+(laneSum/weight-mid)*widen,1.22),fov)
+     }
      case 'line':{
        if(d<D-30||last.d>D+6)return look(aim(2,22,3.8),aim(-2,l,1.17),17);
        const x=d<D?(d-D)*.954:Math.max((last.d-D)*.88,Math.min(8,(d-D)*.54));
@@ -3719,7 +3859,9 @@ const Commentary=((Cup)=>{
  // official spelling on screen and give the local engine only phonetic text.
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const readings={
-   ...horseReadings,'中山':'なかやま','全く':'まったく','寄せ':'よせ','最初':'さいしょ','急坂':'きゅうはん',
+   ...horseReadings,'凌ぎきった':'しのぎきった','全くわかりません':'まったくわかりません','写真判定':'しゃしんはんてい',
+   '確定':'かくてい','同着':'どうちゃく','ハナ差':'はなさ','鼻先':'はなさき','待ち':'まち',
+   '届いた':'とどいた','抜けた':'ぬけた','勝ちました':'かちました','先に':'さきに','重なる':'かさなる','決着':'けっちゃく','一着':'いっちゃく','もう一度':'もういちど','差し切':'さしき','中山':'なかやま','全く':'まったく','寄せ':'よせ','最初':'さいしょ','急坂':'きゅうはん',
    '大きな':'おおきな','スタンド前':'スタンドまえ','大きく':'おおきく','出遅れ':'でおくれ','通過':'つうか','好位':'こうい',
    '先行勢':'せんこうぜい','大外':'おおそと','上げ':'あげ','上がって':'あがって','縦長':'たてなが',
    '歓声':'かんせい','正面':'しょうめん','行き':'いき','行く':'いく','動いた':'うごいた','手綱':'たづな',
@@ -3908,17 +4050,22 @@ const Commentary=((Cup)=>{
    call(D-75,(g,a,b)=>leaderChange(a,D-130)||(a.d-b.d<.88?choice('並んでいる！','譲らない！'):
      b.v>a.v+.5&&a.d-b.d<2.2?'迫る、'+nm(b)+'！':nm(a)+'！'),2.4);
    call(D-31,(g,a,b)=>a.d-b.d<.61?'どっちだ？！':a.d-b.d>4.2?'突き放した！':b.v>a.v+.38?'届くか！':'粘る！',1.6);
-   // At the post the official crossing order is already known, even when
-   // measured positions swap again during the first metres of the run-out.
-   const winner=r.results[0].h.name;
-   const close=Cup.decision(r).close;
-   cue(r.win+.014,()=>close?'全く並んでゴールイン！　どっちだ？！':choice('ゴール！　'+winner+'！',winner+'、先頭でゴール！'),2.65);
-   if(!close)cue(r.win+2.83,()=>{
-     const delta=r.results[1].finish-r.win;
-     const pace=r.sample(at(straight+1));
-     if(pace[0].e===r.results[0])return '直線の攻防、見事にしのぎました！';
-     return delta>.36?'後続を突き放しての勝利です！':'追い比べを制したのは、'+winner+'！'
-   },3.1);
+   // The live call never names the winner. Each review cue runs on its own clock.
+   const decision=Cup.decision(r),winner=r.results[0].h.name;
+   const holding=r.sample(r.win-.92)[0].e===r.sample(r.win-.06)[0].e;
+   cue(r.win+.014,()=>decision.nose?'全く並んでゴールイン！　どっちだ？！':
+     decision.close?(holding?'凌ぎきったか！？':'届いたか！？　並んでゴールイン！'):
+     holding?'先頭でゴールイン！':'差し切ってゴールイン！',2.9);
+   const phrase=(text,heat,window)=>({at:0,text,heat,window,goal:true});
+   const verdict={};
+   if(!decision.nose)verdict.first=phrase(winner+'！　'+(holding?'凌ぎきった！':'差し切った！'),.94,3.7);
+   else{
+     verdict.first=phrase('どっちだ！？　もう一度！',.95,2.7);
+     verdict.freeze=phrase(r.results[1].finish-r.win<.00225?
+       '全くわかりません！　写真判定を待ちましょう。':'鼻先が重なる！　写真判定です。',1,3.4);
+     verdict.confirm=phrase(decision.tie?'確定！　'+r.results.filter(e=>e.place===1).map(e=>e.h.name).join('、')+'、一着同着です！':
+       '確定！　ハナ差で、'+winner+'！',.9,decision.tie?5:3.5)
+   }
    if(r.sweep&&!cues.some(c=>c.text.includes('仕掛け'))){
      const time=r.sweep.time+2.7,mover=r.entries[r.sweep.i];
      const report=mover.h.name+'、外から一気に進出！';
@@ -3938,7 +4085,7 @@ const Commentary=((Cup)=>{
    }
    cues.forEach((c,i)=>c.window=Math.max(1,(cues[i+1]?.at??c.at+4)-c.at-.15));
    const lookup=t=>{const i=cues.findLastIndex(c=>c.at<=t);return i>=0&&t<cues[i].at+cues[i].life?cues[i]:null};
-   lookup.cues=cues;return lookup
+   lookup.cues=cues;lookup.verdict=verdict;return lookup
  }
  function announcer(onError,mix,booth){
    const synth=window.speechSynthesis,Voice=window.SpeechSynthesisUtterance;
@@ -4081,7 +4228,7 @@ let preparedRace,prepared,trial,playlist;
 function prepareRace(retry=false){
  if(!race)return;
  if(preparedRace!==race){
-   preparedRace=race;prepared=Commentary.build(race);playlist=[preStart,...prepared.cues];
+   preparedRace=race;prepared=Commentary.build(race);playlist=[preStart,...prepared.cues,...Object.values(prepared.verdict)];
    const fav=race.entries.find(e=>e.pop===1)||race.entries[0];
    trial={at:0,heat:.36,window:8,text:course().city+'、芝の'+course().D+'メートル。1番人気は、'+fav.h.name+'。鞍上は '+fav.h.jockey.name+'です。'};
  }
@@ -4236,7 +4383,12 @@ const course=()=>race.course||Cup.courses[1],skyName=()=>race.snow?'雪':race.ra
 const roundLabel=()=>race.spec?'第'+(course().round+1)+'戦　'+course().name:course().name;
 const meters=()=>course().D.toLocaleString('ja-JP');
 const photoFinish=()=>verdict?.nose;
-const pending=()=>!replay&&verdict.close&&t>=race.win&&stage!=='winner';
+const pending=()=>!replay&&t>=race.win;
+let boardTime=0,reviewCue=null;
+const onBoard=()=>stage==='judging'||stage==='official';
+function hideBoard(){
+ $('infield').hidden=true;boardTime=0;reviewCue=null;$('sequence').hidden=true
+}
 function resumeButton(){
  const n=road?.rounds.length;
  $('continueRoad').hidden=!road||n===3;
@@ -4366,15 +4518,15 @@ function exitSequence(){
    $('flag').textContent='REPLAY';setSpeed(1)
  }
  if(!stage)return;
- stage='';$('sequence').hidden=true;$('flag').textContent=replay?'REPLAY':'LIVE';$('flag').style.background=replay?'#17678a':'#b42033';
+ hideBoard();stage='';$('sequence').hidden=true;$('flag').textContent=replay?'REPLAY':'LIVE';$('flag').style.background=replay?'#17678a':'#b42033';
  $('quit').textContent='終了';setSpeed(1);
 }
 function moveTo(time){
- exitSequence();if($('flag').textContent==='PHOTO'){$('flag').textContent='LIVE';$('flag').style.background='#c6263d'}freeze=0;frozen=time>=race.win;narrator.stop();lastCue=null;
+ exitSequence();if(['PHOTO','GOAL'].includes($('flag').textContent)){$('flag').textContent='LIVE';$('flag').style.background='#c6263d'}freeze=0;frozen=time>=race.win;narrator.stop();lastCue=null;
  t=clamp(time,0,race.end+.75);oldCamera=null;renderNeeded=true;lastUI=-1;finishedHorn=t>=race.win;controls()
 }
 function setSpeed(v){if(v!==speed)narrator.stop();speed=v;$('speed').textContent=v+'×';controls()}
-function advanceSpeed(){setSpeed(rates[(rates.indexOf(speed)+1)%rates.length])}
+function advanceSpeed(){if(stage)return;setSpeed(rates[(rates.indexOf(speed)+1)%rates.length])}
 const singleShot=m=>m==='study'||m==='face'||m==='hind';
 const orbitShot=m=>m==='follow'||m==='face'||m==='hind';
 function setCamera(m,go=true){
@@ -4394,7 +4546,6 @@ function setCamera(m,go=true){
 function choose(i){
  exitSequence();
  focus=i;$('focusSelect').value=String(i);
- if(mode==='auto'||mode==='aerial'||mode==='line'||mode==='stand')setCamera('follow',false);
  lastUI=-1;renderNeeded=true;oldCamera=null;controls()
 }
 function startRace(again,photo=false,from=null){
@@ -4405,7 +4556,7 @@ function startRace(again,photo=false,from=null){
    console.error(err);showDialog('<h2>3D映像を開始できません</h2><p>WebGL 2に対応したSafari、Chrome、Edgeなどで開いてください。</p><p id="error" class="note"></p>');$('error').textContent=String(err.message);return
  }
  navigate('race');ranks();replay=again;slow=photo;finishedHorn=false;
- stage='';lastCue=null;prepareRace();calls=prepared;voiceLabel();
+ hideBoard();stage='';lastCue=null;prepareRace();calls=prepared;voiceLabel();
  $('sequence').hidden=true;$('quit').textContent='終了';
  t=from??(photo?race.win-1.54:-2.7);
  $('onAir').textContent=course().name;
@@ -4494,6 +4645,7 @@ function incidentRows(){
  }
 }
 function finish(){
+ hideBoard();
  if(inquiry){focus=restoreFocus;inquiry=null;hold=0}
 
  narrator.stop();record();navigate('finish');const win=race.results[0];
@@ -4625,40 +4777,70 @@ function drawWeather(){
    }
  }
 }
-function cut(next){
- if(next==='slow'){frozen=false;freeze=0}
- stage=next;oldCamera=null;renderNeeded=true;lastUI=-1;
- $('sequence').hidden=next!=='winner';$('quit').textContent='結果へ';
- const winner=race.results[0];
- $('flag').style.background=next==='winner'?'#865624':'#16617a';
- $('flag').textContent=next==='winner'?(verdict.tie?'DEAD HEAT':'WINNER'):next==='replay'?'REPLAY':'SLOW';
- $('sequence').textContent=next==='winner'?(verdict.tie?'1着同着　'+winners().map(e=>e.h.name).join(' ／ '):'優勝　'+winner.num+'　'+winner.h.name+'　 '+clock(race.win)):'';
- if(next==='winner'){
-   if(verdict.nose)t=race.win+1;
-   if(verdict.close)narrator.stop();
-   setSpeed(1)
- }
- else{
-   narrator.stop();t=race.win-(next==='replay'?4.7:1.33);setSpeed(next==='replay'?1:.25)
- }
+// Review speech uses wall-clock speed even while the film is slowed or held.
+function reviewLine(which){
+ const cue=calls.verdict[which];
+ if(!cue||reviewCue===cue)return;
+ reviewCue=cue;
+ const label=onBoard()?$('decisionCall'):$('sequence');
+ label.hidden=false;label.textContent=cue.text;
+ narrator.read(cue,0,voiceOn&&volume,1,true)
 }
-function advanceShow(){
+function cut(next){
+ stage=next;oldCamera=null;renderNeeded=true;lastUI=-1;freeze=0;frozen=false;
+ $('sequence').hidden=true;$('quit').textContent='結果へ';
+ $('flag').style.background='#16617a';
+ $('flag').textContent=next==='slow'?'SLOW':'PHOTO';
+ narrator.stop();reviewCue=null;
+ t=race.win-(next==='slow'?1.28:.76);
+ setSpeed(next==='slow'?.25:.18)
+}
+function board(confirmed){
+ stage=confirmed?'official':'judging';boardTime=0;
+ $('flag').textContent=confirmed?'OFFICIAL':'JUDGE';
+ $('toResult').textContent=confirmed?'結果へ　›':'判定を進める　›';
+ $('sequence').hidden=true;
+ $('venue').textContent=course().city;
+ $('raceNo').textContent='第'+(course().round+1)+'戦';
+ $('raceName').textContent=course().name;
+ $('finishTrack').textContent='芝 '+meters()+'m　'+going[race.ground];
+ $('finishClock').textContent='TIME　'+clock(race.win);
+ $('infield').dataset.state=stage;
+ $('decisionCall').textContent='';
+ $('placings').innerHTML='<div class="boardRow boardLabels"><span>着順</span><span>馬番</span><span>着差</span></div>'+
+   race.results.filter((e,i)=>(e.place??i+1)<=5).map((e,i)=>{
+     const place=e.place??i+1;
+     const margin=e.tied?'同着':i?gap(e.finish,race.results[i-1].finish):'―';
+     return '<div class="boardRow"><span>'+(confirmed?place:i+1)+'</span><b>'+(confirmed?e.num:'')+'</b><span>'+(confirmed?margin:'')+'</span></div>'
+   }).join('');
+ $('infield').hidden=false;
+ if(confirmed){AudioTrack.effect('tap');reviewLine('confirm')}
+}
+$('toResult').onclick=()=>stage==='judging'?board(true):finish();
+function advanceShow(dt){
  if(inquiry)return t>=inquiry.time+2.3;
  if(slow)return t>race.win+1.13;
  if(replay)return t>race.end+2.6;
- if(!stage&&t>=race.win&&verdict.close){
-   if($('flag').textContent!=='PHOTO'){
-     $('flag').textContent='PHOTO';$('flag').style.background='#865624';setSpeed(1);lastUI=-1
+ if(onBoard()){
+   boardTime+=dt;
+   if(stage==='judging'&&boardTime>=(verdict.nose?3.1:verdict.close?1.9:1.1))board(true);
+   return stage==='official'&&boardTime>=(verdict.tie?5.2:verdict.nose?3.65:2.8)
+ }
+ if(!stage&&t>=race.win){
+   if($('flag').textContent==='LIVE'){
+     $('flag').textContent=verdict.close?'PHOTO':'GOAL';$('flag').style.background='#865624';
+     setSpeed(1);lastUI=-1
    }
-   if(t>=race.win+2.75)cut(verdict.nose?'replay':'winner')
- }else if(!stage&&t>=race.win+.4)cut('winner');
- else if(stage==='winner'){
-   if(verdict.nose)return t>=race.win+4.15;
-   if(t>=Math.max(race.end+.9,race.win+5.9))cut('replay')
- }else if(stage==='replay'&&t>=race.win+.86)cut('slow');
- else if(stage==='slow'&&t>=race.win+.81){
-   if(!verdict.nose)return true;
-   cut('winner')
+   if(t>=race.win+2.95)cut('slow')
+ }else if(stage==='slow'){
+   if(t>=race.win)reviewLine('first');
+   if(t>=race.win+(verdict.nose?.64:1.06)){
+     if(verdict.nose)cut('photo');else board(false)
+   }
+ }else if(stage==='photo'&&t>=race.win){
+   reviewLine('freeze');
+   if(!freeze&&speed===.18){speed=.38;$('speed').textContent='0.38×'}
+   if(t>=race.end+.15)board(false)
  }
  return false
 }
@@ -4779,7 +4961,7 @@ function hud(group,pick,project,now){
  const cue=calls(t);
  if(lastCue!==cue){$('announce').textContent=cue?.text||'';lastCue=cue}
  $('announce').style.opacity=inquiry||paused||slow||stage||!cue||singleShot(mode)?0:1;
- if(!inquiry&&!paused&&!slow&&(!stage||stage==='winner'&&!verdict.close))narrator.read(cue,t,voiceOn&&volume,speed,top.d>course().D-course().home-50);
+ if(!inquiry&&!paused&&!slow&&!stage)narrator.read(cue,t,voiceOn&&volume,speed,top.d>course().D-course().home-50);
  let j=race.splits.findLastIndex(v=>v<=t);
  $('split').textContent=j>=0?(race.marks?.[j]??(j+1)*200).toLocaleString('ja-JP')+'m　'+clock(race.splits[j])+'　'+(race.splits[j]-(race.splits[j-1]||0)).toFixed(1)+'秒':'';
  drawMap(group)
@@ -4787,10 +4969,7 @@ function hud(group,pick,project,now){
 function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
- let cam=View.camera(subjects,t,stage?({winner:verdict.tie?'pan':'winner',replay:'finishRun',slow:'line'})[stage]:mode,stage==='winner'?race.results[0].i:focus,turn,zoom,innerWidth/innerHeight);
- if(!stage&&!verdict.close&&t>race.win+1.65&&mode==='auto'){
-   cam=View.camera(group,t,'follow',race.results[0].i,.24,1.17);
- }
+ let cam=View.camera(subjects,t,stage==='photo'?'photo':stage?'line':mode,focus,turn,zoom,innerWidth/innerHeight);
  // Stabilise the framing during a change of leader without slowing the pan.
  if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='pan'&&cam.shot!=='line'&&cam.shot!=='stand'){
    const k=1-Math.exp(-delta*7);
@@ -4811,22 +4990,23 @@ function frame(now){
  let dt=clamp((now-prev)/1000,.001,.18);prev=now;
  if(page==='race'){
    if(!paused){
-     if(hold>0)hold=Math.max(0,hold-dt);
+     if(onBoard()){/* The clock stops while the board is in shot. */}
+     else if(hold>0)hold=Math.max(0,hold-dt);
      else if(freeze>0)freeze-=dt;
      else{
        const before=t;t+=dt*(t<0?1:speed);
-       if(!frozen&&(slow||stage==='slow')&&photoFinish()&&before<race.win&&t>=race.win){
-         t=race.win;frozen=true;freeze=slow?.9:2.15
+       if(!frozen&&(slow||stage==='photo')&&photoFinish()&&before<race.win&&t>=race.win){
+         t=race.win;frozen=true;freeze=slow?.9:3.55
        }
      }
-     if(advanceShow()){finish();requestAnimationFrame(frame);return}
+     if(advanceShow(dt)){finish();requestAnimationFrame(frame);return}
      avg=.95*avg+.05*dt;frames++;
      if(frames%105===0){
        if(avg>.037&&resolution>.69)resolution=Math.max(.68,resolution-.14);
        else if(avg<.02&&resolution<1)resolution=Math.min(1,resolution+.08)
      }
    }
-   if(!paused||renderNeeded)render(now,dt);
+   if(!onBoard()&&(!paused||renderNeeded))render(now,dt);
    if(!paused&&now-idleSince>4800&&!$('bottom').contains(document.activeElement))$('bottom').classList.add('dormant')
  }else if(page==='draw'||page==='profile')AudioTrack.update();
  requestAnimationFrame(frame)
@@ -4859,14 +5039,18 @@ window.addEventListener('pointermove',()=>{if(page==='race')controls()});
 window.addEventListener('resize',()=>{lastUI=-1;renderNeeded=true});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-   if(page==='race')pause(true);AudioTrack.suspend()
- }else if(page==='draw'||page==='profile')wake()
+   if(page==='race'&&!onBoard())pause(true);AudioTrack.suspend()
+ }else if(page==='draw'||page==='profile'||page==='race'&&onBoard())wake()
 });
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||$('overlay').open||$('analysis').open)return;
  if(e.target.tagName==='SELECT'&&['ArrowUp','ArrowDown',' ','Enter'].includes(e.key))return;
  let key=e.key.toLowerCase();
  if(key==='m'){sound();return}if(key==='f'){$('full').click();return}
+ if(page==='race'&&onBoard()){
+   if(['escape',' ','enter'].includes(key)&&!e.repeat){e.preventDefault();$('toResult').click()}
+   return
+ }
  if(key==='escape'){
    if(document.body.classList.contains('clean'))toggleHud();
    else if(page==='race')pause();else home();
