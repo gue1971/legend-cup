@@ -590,6 +590,9 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 #announce.spotlight{text-shadow:0 2px 3px #000,0 0 10px #000,0 0 20px #000;font-weight:900}
 @keyframes swapIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#swapNews>span{animation:none}}
+
+.badge #turnLamp{background:#1156cb;color:#fff;letter-spacing:.1em;padding:0 .6em;box-shadow:inset 0 0 8px #94ceff;animation:lampOn .55s ease-out 3}
+@keyframes lampOn{from{background:#589ffb}to{background:#1156cb}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -652,7 +655,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 <section id="live" class="screen" hidden>
  <div id="skyshade"></div><canvas id="rain" aria-hidden="true" hidden></canvas>
  <div id="hud">
-  <div class="badge"><b id="flag">LIVE</b><span id="onAir">LEGEND CUP</span><small id="trackState"></small></div>
+  <div class="badge"><b id="flag">LIVE</b><b id="turnLamp" hidden>審議</b><span id="onAir">LEGEND CUP</span><small id="trackState"></small></div>
   <div class="distance"><small id="leftLabel">残り</small><strong id="left">2400</strong><small id="meters">m</small><time id="elapsed">0:00.0</time></div>
   <div id="paceAlert" hidden role="status"></div>
   <button id="rankSwitch" title="順位表示の切替（R）">全18頭の順位</button>
@@ -896,6 +899,7 @@ const Cup = (() => {
     const pairs=events.filter(ev=>ev.target!=null).sort((a,b)=>byId.get(b.actor).arrived-byId.get(a.actor).arrived);
     for(const ev of enabled?pairs:[]){
       const offender=byId.get(ev.actor),victim=byId.get(ev.target);
+      if(ev.turn){review.push(ev);ev.ruling='変更なし'}
       if(offender.arrived>victim.arrived&&!ev.danger)continue;
       // No penalty for a close call alone. Compare observed progress with a
       // second run under exactly the same draw, riding plan and weather.
@@ -904,9 +908,9 @@ const Cup = (() => {
       const rebound=ev.widest-margin*ev.speed;
       const hindered=ev.checkDrop>.22&&rebound>.10;
       if(!ev.danger&&(!closing||margin>.078||ev.checkDrop<.12))continue;
-      if(offender.arrived<=5)review.push(ev);
+      if(!ev.turn&&offender.arrived<=5)review.push(ev);
       if(!ev.danger&&margin<=.035&&hindered&&recheck){
-        const alternate=recheck(ev.actor);
+        const alternate=recheck(ev.turn?-2:ev.actor);
         const clean=alternate[ev.target].finish;
         ev.clearLead=alternate[ev.actor].finish-clean;
         ev.timeSaved=victim.finish-clean
@@ -916,6 +920,7 @@ const Cup = (() => {
       const decisive=ev.clearLead>.008&&ev.timeSaved>margin+.008;
       ev.ruling=ev.danger?'失格':decisive?'降着':'変更なし';
       if(ev.ruling==='変更なし')continue;
+      if(offender.penalty==='失格'){ev.ruling='変更なし';continue}
       changes.push(ev);offender.penalty=ev.ruling;
       results.splice(results.indexOf(offender),1);
       if(ev.danger)results.push(offender);
@@ -941,7 +946,7 @@ const Cup = (() => {
     const a=race.arrival||race.results,delta=a[1].finish-a[0].finish;
     const extreme=delta<photoLimit||a[1].arrived===1;
     const inquiry=!!race.review?.length;
-    return {extreme,second:extreme||delta<.0075,inquiry,board:extreme||inquiry}
+    return {extreme,second:extreme||delta*17.6/2.45<.17,inquiry,board:extreme||inquiry}
   }
   function decision(race){
     const second=(race.arrival||race.results)[1],lengths=(second.finish-race.win)*17.6/2.45;
@@ -965,7 +970,7 @@ const Cup = (() => {
       road.ids.slice();
     const fatigue=road.rounds.at(-1)?.fatigue||[],peaks=horses.map(h=>road.rounds.filter(rr=>rr.peaks.includes(h.id)).length);
     const seed=(road.seed+Math.imul(round,0x9e3779b9)+Math.imul(round===2?0:road.draw,7919))>>>0;
-    const race=makeRace(seed,undefined,false,{v:8,round,ids,fatigue,peaks,series:road.seed},statsOnly);
+    const race=makeRace(seed,undefined,false,{v:9,round,ids,fatigue,peaks,series:road.seed},statsOnly);
     if(round&&!statsOnly){
       const preview={...road,rounds:road.rounds.slice()};
       credit(preview,race);
@@ -1114,7 +1119,7 @@ const Cup = (() => {
   }
   function makeRace(seed,forced,archived=false,spec=null,statsOnly=false,straightActor=-1){
     const c=courses[spec?.round??1],{D,track,home}=c,straight=D-home;
-    const rules=spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
+    const rules=spec?.v===9||spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
     const marks=Array.from({length:Math.ceil(D/200)},(_,i)=>D%200+200*(i+(D%200?0:1)));
     const snow=!!spec&&c.right&&rand(seed^942451)()<.05;
     const fx=rand(seed^0x517cc1b7);
@@ -1219,6 +1224,9 @@ const Cup = (() => {
         e.wide=rail+.2+e.outside*1.28
       }
     });
+    // Independent stream keeps saved races and the draw unchanged.
+    const turnRoll=rand(seed^58676);
+    let squeeze=spec?.v===9&&c.round===0&&turnRoll()<.24?c.approach-23+turnRoll()*47:Infinity;
     const trail=[],frames=[],states=entries.map(e=>({d:0,l:lane(e.i),v:0,cost:0,prev:0,wait:0}));
     let base=0,finished=0,sweep=null,thousand=Infinity;
     const decision=(spec?D-home-910:942)+260*r(), chance=r();
@@ -1259,6 +1267,35 @@ const Cup = (() => {
       const bv=cruise*(1-Math.exp(-(t+dt*.5)/1.54));
       base+=bv*dt;
       const positions=states.map(({d,l,v,cost,prev,wait})=>({d,l,v,cost,prev,wait}));
+      // A runner moving in from the outside closes a real gap near the chute.
+      if(base>=squeeze&&base<c.approach+45){
+        const before=trail[tick%9]||states;
+        const pairs=[];
+        for(const e of entries){
+          const a=states[e.i];
+          if(before[e.i].l-a.l<.14||a.l<2.2)continue;
+          for(const other of entries){
+            const b=states[other.i],lat=a.l-b.l,gap=a.d-b.d;
+            if(lat<1.01||lat>1.27||gap<.24||gap>3.7||b.d<88)continue;
+            const compression=before[e.i].l-before[other.i].l-lat;
+            if(compression<.12||b.v<a.v-.28)continue;
+            pairs.push({e,other,a,b,gap,lat,compression})
+          }
+        }
+        if(pairs.length){
+          squeeze=Infinity;
+          const {e,other,a,b,gap,lat,compression}=pairs[Math.floor(turnRoll()*pairs.length)];
+          if(straightActor!==-2){
+            const contact=gap<1.85&&lat<1.1;
+            const danger=contact&&compression>.57&&b.v>a.v+.55&&lat<1.04;
+            other.check={at:t,side:-1,from:b.l,contact,danger};
+            e.turnCut={at:t,from:a.l};
+            events.push({turn:true,time:t,actor:e.i,target:other.i,danger,speed:b.v,gap,
+              gain:before[e.i].d-before[other.i].d-gap,advantage:b.v-a.v,
+              widest:gap,checkDrop:0,type:contact?'接触':'進路不利'})
+          }
+        }
+      }
       // Resolve pressure against the same snapshot for all horses, before lane choice.
       if(modern&&base>straight)for(const e of entries){
         const s=states[e.i];
@@ -1347,6 +1384,7 @@ const Cup = (() => {
             }
           }
         }
+        if(e.turnCut&&t-e.turnCut.at<1.25)channel=Math.min(channel,e.turnCut.from-.85);
         if(e.swerve){
           const {from,side,at}=e.swerve;
           channel+=(from+side*e.excursion-channel)*(1-ease(1.35,2.9,t-at))
@@ -1396,10 +1434,10 @@ const Cup = (() => {
           if(e.splits.length===marks.length){e.finish=e.splits.at(-1);finished++}
         }
       }
-      if(rules&&base>straight-60){
+      if(rules&&(base>straight-60||squeeze<Infinity||events[0]?.turn&&t<events[0].time+2)){
         trail[tick%9]=positions;
         for(const ev of events){
-          if(ev.target==null)continue;
+          if(ev.target==null||ev.turn&&t>ev.time+2)continue;
           const a=positions[ev.actor],b=positions[ev.target];
           if(a.d>D||b.d>D)continue;
           ev.widest=Math.max(ev.widest,a.d-b.d);
@@ -1411,7 +1449,7 @@ const Cup = (() => {
     const results=entries.slice().sort((a,b)=>a.finish-b.finish),win=results[0].finish;
     // For very close finishes the narrowest 5% of the timing window is inseparable.
     judge(results,photo,rules?photoLimit*.05:current?.00113:.00018);
-    const ruling=adjudicate(results,events,rules&&straightActor<0,
+    const ruling=adjudicate(results,events,rules&&straightActor===-1,
       actor=>makeRace(seed,forced,archived,spec,true,actor).entries);
     layout.turns.forEach((_,j)=>entries.slice().sort((a,b)=>a.passes[j]-b.passes[j]).forEach((e,i)=>e.corners.push(i+1)));
     if(spec&&!statsOnly){
@@ -4009,6 +4047,7 @@ const Commentary=((Cup)=>{
  // official spelling on screen and give the local engine only phonetic text.
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const readings={
+   '交わし':'かわし','交わす':'かわす','捉え':'とらえ','保っ':'たもっ','残し':'のこし','残っ':'のこっ','残した':'のこした','残って':'のこって','粘り':'ねばり','粘っ':'ねばっ','前に':'まえに','先か':'さきか','先に':'さきに','入口':'いりぐち','狭く':'せまく','点灯':'てんとう','審議':'しんぎ','脚色':'あしいろ','際どい':'きわどい','並ん':'ならん','出て':'でて','一歩':'いっぽ','抜け':'ぬけ','進路':'しんろ','最後':'さいご','凌い':'しのい','差した':'さした','追い比べ':'おいくらべ','踏ん張':'ふんば','届いた':'とどいた',
    '乗り替わ':'のりかわ','総合優勝':'そうごうゆうしょう','決め':'きめ','決まり':'きまり','手綱':'たづな','最終戦':'さいしゅうせん','残して':'のこして','今回':'こんかい',
    ...horseReadings,'切っ':'きっ','入っ':'はいっ','改め':'あらため','長い':'ながい','大歓声の中':'だいかんせいのなか','続き':'つづき','凌ぎ':'しのぎ','向こう':'むこう','大ケヤキ':'おおけやき','大きく':'おおきく','頭差':'あたまさ','急坂へ':'きゅうはんえ','届き':'とどき','早く':'はやく','横に':'よこに','広が':'ひろが','替わ':'かわ','躍り':'おどり','番手':'ばんて','先頭へ':'せんとうえ','殿':'しんがり','詰ま':'つま','通り':'どおり','立ち':'たち','変わ':'かわ','抜け出し':'ぬけだし','最高':'さいこう','先頭に立':'せんとうにた',
    '態勢完了':'たいせいかんりょう','枠入り':'わくいり','終わ':'おわ','全馬':'ぜんば','番':'ばん','身を':'みを','秋':'あき','暮れ':'くれ','府中':'ふちゅう','雪':'ゆき','舞う':'まう','開いて':'ひらいて','出た':'でた','好ダッシュ':'こうだっしゅ','争う':'あらそう','左':'ひだり','右':'みぎ','続いて':'つづいて','先手を取':'せんてをと','向か':'むか','曲が':'まが','回っ':'まわっ','隊列':'たいれつ','正面スタンド前':'しょうめんすたんどまえ','大歓声':'だいかんせい','飛ば':'とば','固ま':'かたま','分':'ふん','秒':'びょう','差を詰め':'さをつめ','駆け上が':'かけあが','譲ら':'ゆずら','首':'くび','上げ下げ':'あげさげ','際ど':'きわど','圧勝':'あっしょう','板':'ばん','振り切':'ふりき','凌い':'しのい','差し切':'さしき','直線':'ちょくせん','着':'ちゃく','馬番':'うまばん','今':'いま','青い':'あおい','進路':'しんろ','審議':'しんぎ','位':'い','入線':'にゅうせん','失格':'しっかく','降着':'こうちゃく','到達順位':'とうたつじゅんい','繰り上が':'くりあが','初戦':'しょせん','制し':'せいし','始ま':'はじま','第1コーナー':'だいいちこーなー',
@@ -4222,10 +4261,10 @@ const Commentary=((Cup)=>{
    call(D-127,(g,a,b)=>leaderChange(a,D-200)||(a.d-b.d<1.25?
      choice(nm(b)+'、並んだ！','まだ並んでいる！'):
      b.v>a.v+.12?choice(nm(b)+'が差を詰める！',nm(b)+'、届くか！'):
-     choice(nm(a)+'、まだ先頭！',nm(a)+'、粘る！')),3.2);
+     choice(nm(a)+'、先頭！',nm(a)+'、前に出ています！')),3.2);
    call(D-74,(g,a,b)=>leaderChange(a,D-127)||(a.d-b.d<.88?choice('並んでいる！','譲らない！'):
      b.v>a.v+.5&&a.d-b.d<2.2?'迫る、'+nm(b)+'！':nm(a)+'！'),2.45);
-   call(D-31,(g,a,b)=>a.d-b.d<.61?'どっちだ！':a.d-b.d>4.2?'突き放した！':b.v>a.v+.38?'届くか！':'粘る！',1.6);
+   call(D-31,(g,a,b)=>a.d-b.d<.61?choice('どっちだ！','並んだ！','内か外か！'):a.d-b.d>4.2?'突き放した！':b.v>a.v+.38?'届くか！':r.sample(at(D-115))[0].e.i===a.e.i?'粘る！':'前に出た！',1.6);
    // Utility calls only displace a brief interjection, never the split or a roll call.
    const ev=r.events?.find(e=>e.time<r.win-3.8&&e.type==='ヨレ'&&r.sample(e.time).slice(0,6).some(s=>s.e.i===e.actor));
    if(ev){
@@ -4235,27 +4274,45 @@ const Commentary=((Cup)=>{
    }
    const decision=Cup.decision(r),film=Cup.presentation(r);
    const arrival=r.arrival||r.results,first=arrival[0],winner=first.h.name,official=r.results[0];
-   const holding=r.sample(r.win-.96)[0].e.i===first.i;
+   // A brief lead on the last stride is still a late pass.
+   const defend=[160,115,75,40,15].every(m=>r.sample(at(D-m))[0].e.i===first.i);
+   const atPost=r.sample(r.win),lane=e=>atPost.find(s=>s.e.i===e.i).l;
+   const edge=lane(first)<lane(arrival[1])?'内':'外';
+   const half=defend?choice(winner+'、凌ぎきったか！',winner+'、粘ったか！',
+     edge+'の'+winner+'、残したか！','内か外か、際どいゴールイン！',winner+'、踏ん張ったか！'):
+     choice('わずかに'+edge+'、'+winner+'が交わしたか！',edge+'から'+winner+'、捉えたか！',
+       '内か外か、わずかに'+edge+'か！',winner+'、届いたか！',edge+'の'+winner+'、わずかに前か！');
    const three=arrival[2].finish-r.win<.03;
    cue(r.win+.014,()=>decision.close?
-     three?'3頭並んでゴールイン！':decision.nose?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！'):
-     holding?'ゴールイン！　凌ぎきったか！？':'届いたか！？　際どいゴールイン！':
+     three?'3頭並んでゴールイン！':film.extreme?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
+     half:
      film.inquiry?'先頭でゴール板を通過！':decision.lengths>=3?winner+'、圧勝のゴールイン！':
-     winner+(holding?'、先頭でゴールイン！':'、差し切ってゴールイン！'),3.18);
+     winner+(defend?'、先頭でゴールイン！':'、差し切ってゴールイン！'),3.18);
    const phrase=(text,heat=.82,window=3.4)=>({at:0,text,heat,window,goal:true});
    const verdict={};
-   const narrow=winner+(holding?'、わずかに凌いでいます！':'、最後に差し切っています！');
-   verdict.first=phrase(film.second?'際どい！':decision.nose?narrow:decision.close?
-     winner+(holding?'、凌ぎきった！':'、差し切った！'):
-     (holding?'後続を振り切りました。':'ゴール前、見事に差し切りました。'),.89,3.65);
-   if(film.second)verdict.freeze=phrase(film.extreme?'全くわかりません！　写真判定を待ちましょう。':narrow,.95,film.extreme?3.4:3);
+   const narrow=edge+'の'+winner+(defend?choice('、わずかに残っています！','、粘りきりました！'):
+     choice('、わずかに前に出ています！','、最後に交わしています！'));
+   verdict.first=phrase(film.second?choice('際どい！','内か、外か！','首の上げ下げです！'):decision.close?
+     winner+(defend?choice('、粘りきった！','、後続を振り切りました。'):'、差し切った！'):
+     (defend?'後続を振り切りました。':'ゴール前、見事に差し切りました。'),.89,3.65);
+   if(film.second)verdict.freeze=phrase(film.extreme?'全くわかりません！　写真判定を待ちましょう。':narrow,.95,3.8);
+   const turn=r.events?.find(e=>e.turn);
+   if(turn){
+     const time=turn.time+.55;
+     // Keep the opening call and resume the full field rundown at 320 m.
+     for(let i=cues.length-1;i>=0;i--)if(cues[i].at>time-2.5&&cues[i].at<time+3.8)cues.splice(i,1);
+     cues.push({at:time,text:'おっと、'+r.entries[turn.target].num+'番の進路が狭くなった！',heat:.88,life:3.5});
+     const lamp=time+3.55;
+     for(let i=cues.length-1;i>=0;i--)if(cues[i].at>=lamp&&cues[i].at<lamp+3.6&&cues[i].at<at(320)-.1)cues.splice(i,1);
+     cues.push({at:lamp,text:'第2コーナー、審議の青いランプがつきました。',heat:.74,life:4.1,spotlight:true,lamp:true})
+   }
    if(film.board){
      if(r.blanks?.size)verdict.judging=phrase(film.extreme?'1着、2着の馬番がまだ出ません。':'ただいま写真判定です。',.58,3.15);
      if(film.extreme)verdict.arrival=phrase(decision.tie?'おっと、1着に'+arrival.filter(e=>e.arrived===1).map(e=>e.num+'番').join('と')+'！　同着です！':
        '今、1着に'+first.num+'番！　わずかハナ差です！',.96);
      if(film.inquiry){
        const changed=r.review.filter(e=>e.ruling!=='変更なし');
-       verdict.stewards=phrase('青いランプがつきました。最後の直線の進路について審議です。',.54,4);
+       verdict.stewards=phrase(turn?(r.review.some(e=>!e.turn)?'第2コーナーと最後の直線の進路について審議です。':'第2コーナーの進路について審議です。'):'青いランプがつきました。最後の直線の進路について審議です。',.54,4);
        verdict.revised=phrase(changed.length?changed.map(e=>{
          const a=r.entries[e.actor];
          return a.arrived+'位入線の'+a.num+'番は'+(e.ruling==='失格'?'失格':a.place+'着に降着')+'です。'
@@ -4306,7 +4363,7 @@ const Commentary=((Cup)=>{
    }
    cues.forEach((c,i)=>c.window=Math.max(1,(cues[i+1]?.at??c.at+4)-c.at-.15));
    const lookup=t=>{const i=cues.findLastIndex(c=>c.at<=t);return i>=0&&t<cues[i].at+cues[i].life?cues[i]:null};
-   lookup.liveTitle=liveTitle;lookup.bigMiss=cues.some(c=>c.text.includes('大きく出遅れ'));
+   lookup.lampAt=cues.find(c=>c.lamp)?.at??Infinity;lookup.liveTitle=liveTitle;lookup.bigMiss=cues.some(c=>c.text.includes('大きく出遅れ'));
    lookup.preStart=preStart;lookup.cues=cues;lookup.verdict=verdict;return lookup
  }
  function announcer(onError,mix,booth){
@@ -4604,7 +4661,8 @@ let road=null,archive=false,freeze=0,frozen=false;
 const course=()=>race.course||Cup.courses[1],skyName=()=>race.snow?'雪':race.rain?['','小雨','雨','大雨'][race.rain]:weather[race.weather];
 const roundLabel=()=>race.spec?'第'+(course().round+1)+'戦　'+course().name:course().name;
 const meters=()=>course().D.toLocaleString('ja-JP');
-const photoFinish=()=>verdict?.nose;
+const photoFinish=()=>verdict?.second;
+const inspection=1.9,photoHold=inspection+4;
 const pending=()=>!replay&&t>=race.win;
 let boardTime=0,reviewCue=null;
 const boardFlags={judging:'JUDGE',arrival:'ARRIVAL',stewards:'REVIEW',revised:'REVISED',official:'OFFICIAL'};
@@ -4866,7 +4924,7 @@ function incidentRows(){
  const tag=(role,e)=>'<span>'+role+'　'+(e?num(e)+' '+e.h.name:'なし')+'</span>';
  box.innerHTML=events.map((ev,j)=>{
    const actor=race.entries[ev.actor],other=race.entries[ev.target];
-   const event=(actor.swerve?.side>0?'外':'内')+'へ斜行'+(ev.ruling?'・'+ev.ruling:'');
+   const event=(ev.turn?'第2コーナー':(actor.swerve?.side>0?'外':'内')+'へ斜行')+(ev.ruling?'・'+ev.ruling:'');
    return '<button data-incident="'+j+'"><time>'+clock(ev.time)+'</time><b>'+event+(other?'・'+ev.type:'')+'</b>'+
      tag(other?'加害馬':'斜行馬',actor)+tag('被害馬',other)+'<em>▶ パトロール</em></button>'
  }).join('');
@@ -5114,7 +5172,7 @@ function advanceShow(dt){
      if(verdict.second)cut('photo');else resolveFilm()
    }
  }else if(stage==='photo'&&t>=race.win){
-   reviewLine('freeze');
+   if(frozen&&freeze<=photoHold-inspection)reviewLine('freeze');
    if(freeze<=0&&speed===.13){speed=.48;$('speed').textContent='0.48×'}
    if(t>=race.end+.15)resolveFilm()
  }
@@ -5196,6 +5254,7 @@ function hud(group,pick,project,now){
  markers(group,pick,project);
  if(now-lastUI<80&&lastUI>0&&!paused&&t>=0)return;
  lastUI=now;
+ $('turnLamp').hidden=inquiry!=null||!!stage||slow||t<calls.lampAt||done;
  $('velocity').innerHTML='先頭　<b>'+(top.v*3.6).toFixed(1)+'</b> km/h';
  const metric=t<=0?meters():Math.max(0,Math.ceil(course().D-top.d)).toLocaleString('ja-JP');
  $('left').textContent=done?'GOAL':metric;$('leftLabel').hidden=$('meters').hidden=done;
@@ -5223,7 +5282,7 @@ function render(now,delta){
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
  let cam=View.camera(subjects,t,stage==='photo'||stage==='outro'&&verdict.second?'photo':stage?'line':mode,focus,turn,zoom,innerWidth/innerHeight);
  // Stabilise the framing during a change of leader without slowing the pan.
- if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='pan'&&cam.shot!=='line'&&cam.shot!=='stand'){
+ if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='pan'&&cam.shot!=='photo'&&cam.shot!=='line'&&cam.shot!=='stand'){
    const k=1-Math.exp(-delta*7);
    const diff=Geo.sub(Cup.track(group[0].d,0),oldCamera.anchor);
    for(let field of ['eye','target']){
@@ -5249,7 +5308,7 @@ function frame(now){
      else{
        const before=t;t+=dt*(t<0?1:speed);
        if(!frozen&&(slow||stage==='photo')&&photoFinish()&&before<race.win&&t>=race.win){
-         t=race.win;frozen=true;freeze=slow?.9:verdict.extreme?3.55:2.95
+         t=race.win;frozen=true;freeze=slow?2.8:photoHold
        }
      }
      if(advanceShow(dt)){finish();requestAnimationFrame(frame);return}
