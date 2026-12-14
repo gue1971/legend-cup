@@ -1025,7 +1025,7 @@ const Cup = (() => {
     return rows.sort((a,b)=>b.total-a.total||a.best-b.best||
       [2,1,0].map(i=>(a.runs[i]||99)-(b.runs[i]||99)).find(Boolean)||a.h.id-b.h.id)
   }
-  function heat(road,statsOnly=false,version=12){
+  function heat(road,statsOnly=false,version=13){
     const round=road.rounds.length;
     if(round>=3)throw Error('シリーズ完走');
     const ids=round===2?standings(road).slice(0,16).map(a=>a.h.id):
@@ -1085,6 +1085,14 @@ const Cup = (() => {
     const gap=leader.d-pack[1].d;
     leader.relax=ease(6.5,12,gap)*Math.max(cruising,coasting);
     if(d>D-54&&d<=D&&['drive','after'].includes(leader.e.finishAction))leader.relax=0;
+    if(leader.e.shipGP){
+      const u=leader.after;
+      leader.wing=ease(.06,.58,u)*(1-ease(1.41,1.91,u));
+      leader.punch=ease(2.58,2.96,u)*(1-ease(4.47,4.92,u));
+      leader.draw=ease(3.08,3.53,u)*(1-ease(3.91,4.5,u));
+      leader.easeOff=ease(-.32,.42,u)*(1-ease(1.46,2.13,u))+.33*ease(3.98,4.6,u);
+      leader.relax=ease(-.32,.45,u)
+    }
     if(leader.e.clearRun&&d>D-54){
       const clear=ease(D-54,D-16,d)*ease(1.25,2.85,gap);
       leader.easeOff=clear;
@@ -1190,7 +1198,7 @@ const Cup = (() => {
   }
   function makeRace(seed,forced,archived=false,spec=null,statsOnly=false,straightActor=-1){
     const c=courses[spec?.round??1],{D,track,home}=c,straight=D-home;
-    const revised=spec?.v===12,packInside=revised||spec?.v===11,physical=packInside||spec?.v===10,rules=physical||spec?.v===9||spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
+    const shipEdition=spec?.v===13,revised=shipEdition||spec?.v===12,packInside=revised||spec?.v===11,physical=packInside||spec?.v===10,rules=physical||spec?.v===9||spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
     const marks=Array.from({length:Math.ceil(D/200)},(_,i)=>D%200+200*(i+(D%200?0:1)));
     const snow=!!spec&&c.right&&rand(seed^942451)()<.05;
     const fx=rand(seed^0x517cc1b7);
@@ -1310,6 +1318,12 @@ const Cup = (() => {
         const pick=rand(seed^Math.imul(e.h.id+1,39193));
         e.formType=Math.floor(pick()*6);
         e.urge=e.formType===1&&pick()<.5;
+        if(shipEdition&&e.h.id===4){
+          e.ship=true;
+          if(e.h.jockey.name==='内田博幸'){
+            e.uchida=true;e.formType=1;e.urge=rand(seed^0x4a76)()<.5
+          }
+        }
         const fav=e.h.id===4||/岩田|ムーア|スミヨン|ルメール|デムーロ|レーン/.test(e.h.jockey.name);
         if(worn&&!e.railChance&&pick()<(fav?.38:.085))e.saveGround=true
       }
@@ -1589,7 +1603,11 @@ const Cup = (() => {
         winner.finishAction=gp?(roll<.04?'early':'after'):roll>.78?'drive':'ease';
         winner.fist=gp;
         winner.clearRun=winner.finishAction!=='drive';
-        winner.pat=gp&&roll>=.04&&winner.formType===5
+        winner.pat=gp&&roll>=.04&&winner.formType===5;
+        if(winner.uchida&&margin>3.15&&late>2.8&&early>2.2&&roll<.8){
+          winner.shipGP=true;winner.finishAction='ship';winner.fist=false;
+          winner.clearRun=false;winner.pat=false
+        }
       }
     }
     function sample(t){
@@ -1606,7 +1624,7 @@ const Cup = (() => {
         const uHit=t-e.bump?.at;
         if(Math.abs(uHit)<.26)l-=e.bump.dir*.137*(1-ease(0,.26,Math.abs(uHit)));
         const rock=uHit>=0&&uHit<.9?e.bump.dir*Math.sin(uHit*9)*(1-uHit/.9)*e.bump.loss*.29:0;
-        return {e,d,l,v,brake,...leadPose(e,d),turn:rock+(e.turnShock?.contact?-.085*brake:0)+Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
+        return {e,d,l,v,after:t-e.finish,brake,...leadPose(e,d),turn:rock+(e.turnShock?.contact?-.085*brake:0)+Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
       }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c)
     }
     return {thousand,events,rain,turns:layout.turns,spec,course:c,D,marks,snow,entries,...ruling,ground,weather,pace,seed,sweep,rail,worn,sample,win,end:results.at(-1).finish,splits:marks.map((_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
@@ -2299,7 +2317,9 @@ const Runners=(()=>{
    const basePump=power*(.65+.35*ease(D-260,D-120,s.d))*[1,1.31,.56,1.18][style]+accent*[0,.23,.04,.31][flair];
    const surge=drive*ease(D-330,D-150,s.d);
    const mode=s.e.formType,brake=s.brake||0;
-   const urge=s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0;
+   const wing=s.wing||0,punch=s.punch||0,draw=s.draw||0;
+   const shipPush=s.e.uchida?drive:0;
+   const urge=s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0;
    const rear=mode===2?(m.cruise||0):0,hipDrive=mode===3?drive:0;
    const kickBack=mode===4?drive*Math.max(0,sin(a-.46))**2:0;
    const spring=mode===1?drive:0;
@@ -2317,8 +2337,10 @@ const Runners=(()=>{
    const hip=[thrust-.094-.022*cruise+.029*rhythm+.049*pumping*follow-.014*cue,y+.517+.049*cruise+seatLift+.024*rhythm+.012*follow+.054*(1-run)+.022*cue,.022*signal];
    hip[0]+=-.067*rear-.07*brake+.069*hipDrive*sin(a-.28);
    hip[1]+=.094*brake-.022*rear+.037*spring*follow+.032*hipDrive*rhythm;
+   hip[1]+=.048*shipPush*follow+.09*wing+.018*punch;
+   hip[2]-=.052*wing;
    const baseLean=.069*cruise+drive*[0,.018,-.08,.045][style]+.39*(s.easeOff||0)+accent*[0,-.065,-.112,.052][flair]+.29+.28*(1-run)-.054*effort-.032*rhythm-.171*pumping*rhythm+.121*cue;
-   const lean=clamp(baseLean+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
+   const lean=clamp(baseLean+.28*wing+.145*punch+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
    const axis=[cos(lean),sin(lean),0],up=[-axis[1],axis[0],0];
    const shoulder=add(hip,mul(axis,.499));
    const center=u=>add(add(hip,mul(axis,.499*u)),mul(up,(.041+.022*rear)*sin(u*PI)));
@@ -2334,6 +2356,18 @@ const Runners=(()=>{
      const target=[x-.046*k*signal-(right?.465*raise+.695*sweep:0),h+.023*k*signal+(right?.423*raise-.116*sweep:0),k*(.192+(right?.215*cue:0))];
      target[0]+=.055*extra*rhythm-.31*brake;
      target[1]+=.175*brake-.044*hipDrive+.03*extra*follow;
+     target[0]+=.082*urge*rhythm+.056*shipPush*follow;
+     target[1]+=.049*(urge+shipPush)*follow;
+     if(!right&&wing){
+       target[0]=lerp(target[0],sh[0]-.084,wing);
+       target[1]=lerp(target[1],sh[1]+.344+.022*follow,wing);
+       target[2]=lerp(target[2],sh[2]-.499,wing)
+     }
+     if(right&&punch){
+       target[0]=lerp(target[0],sh[0]+.42-.285*draw,punch);
+       target[1]=lerp(target[1],sh[1]+.045+.118*draw,punch);
+       target[2]=lerp(target[2],.49-.654*draw,punch)
+     }
      if(right&&s.pat){
        const tap=.5+.5*cos((s.d-D-10)*.85);
        target[0]=lerp(target[0],.85,s.pat);
@@ -2676,11 +2710,12 @@ const Runners=(()=>{
    // Settle after the break. Release the neck before the drive.
    const cruise=run*ease(38,175,s.d)*(1-ease(D-e.move-145,D-e.move+145,s.d))*(1-effort);
    const carriage=cruise*(.88+.12*cos(e.phase*TAU));
-   const tilt=.83+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
-   const reach=1.034-.038*carriage+.143*run+path(strideCycle,ph,2)*run+.041*effort;
+   const ship=e.ship?run:0;
+   const tilt=.83+ship*(.032*carriage+.028*cos(a-.34))+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
+   const reach=1.034+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+path(strideCycle,ph,2)*run+.041*effort;
    const nose=noseAt(tilt);
    const hx=lerp(reach,1.71-nose,1-ease(.5,10,Math.abs(s.d-D)));
-   const hy=y+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
+   const hy=y+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
    const legs=[];
    for(let i=0;i<4;i++){
      const side=i%2?1:-1;
@@ -2694,7 +2729,7 @@ const Runners=(()=>{
  function horse(g,s,t,cam,own=false){
    const e=s.e,h=e.h,course=s.pos,angle=course[3]-s.turn;
    const m=motion(s,t),{y,pitch,run,a,effort,scale,hx,hy,legs}=m;
-   const gearSet=gear[h.id],detailed=cam<14.5,far=cam>45&&!own,arm=-cos(a-.2)*run;
+   const gearSet=e.ship?{...gear[4],hood:null,roll:null}:gear[h.id],detailed=cam<14.5,far=cam>45&&!own,arm=-cos(a-.2)*run;
    const slope=(Cup.height(s.d+1)-Cup.height(s.d-1))*.5;
    g.pose(course,angle,slope,scale);
    // d is the measured nose position at the post. Only the neck is adjusted
@@ -2768,8 +2803,9 @@ const Runners=(()=>{
        }
      }else g.ball(bit,.021,.021,.007,steel,0,7,5);
      // Keep the outside rein with the other glove while one hand is free.
-     const release=k>0?Math.max(s.celebrate||0,s.pat||0,ease(0,.072,rider.beat)*(1-ease(.31,.42,rider.beat))):0;
-     const rein=k>0&&release>0?mix(rider.limbs[1].wrist,add(rider.limbs[0].wrist,[-.009,.03,.014]),release):rider.limbs[k>0?1:0].wrist;
+     const release=k>0?Math.max(s.punch||0,s.celebrate||0,s.pat||0,ease(0,.072,rider.beat)*(1-ease(.31,.42,rider.beat))):0;
+     const rein=k>0&&release>0?mix(rider.limbs[1].wrist,add(rider.limbs[0].wrist,[-.009,.03,.014]),release):rider.limbs[k>0?1:0].wrist.slice();
+     if(k<0&&s.wing)for(let j=0;j<3;j++)rein[j]=lerp(rein[j],rider.limbs[1].wrist[j],s.wing);
      const ring=add(bit,[-.03,.009,.004*k]);
      const middle=add(mix(ring,rein,.49),[0,-.042+.032*effort+.035*(s.brake||0),k*(.064+.083*release)]);
      g.tube(ring,middle,.008,tack);g.tube(middle,rein,.009,tack);
@@ -3700,6 +3736,10 @@ const View=(()=>{
        const dist=head?5.3:6.7;
        const eye=add(p,[sin(a+az)*dist,head?.29:1.04,cos(a+az)*dist]);
        return {...look(eye,p,(head?10.5:14.45)*zoom),solo:pick.e.i}
+     }
+     case 'shipWin':{
+       const u=clamp((t-pick.e.finish)/5.3);
+       return look(pt(pick.d+7.6,pick.l+1.9+1.2*u,2.82),pt(pick.d-1.12,pick.l,1.45),Math.max(22,16/Math.max(.42,aspect)))
      }
      case 'winner':{
        let occupied=group.filter(s=>s.e!==pick.e&&Math.abs(s.d-pick.d)<3.6&&s.l>pick.l&&s.l-pick.l<8);
@@ -5413,7 +5453,7 @@ function advanceShow(dt){
    if(verdict.photo&&t>=race.win+1.13){slow=false;resolveFilm();return false}
    return t>race.win+1.13
  }
- if(replay&&!verdict.photo)return t>race.end+2.6;
+ if(replay&&!verdict.photo)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
  if(stage==='outro'){
    boardTime+=dt;
    const title=calls.verdict.title;
@@ -5440,7 +5480,7 @@ function advanceShow(dt){
      $('flag').textContent=verdict.close?'PHOTO':'GOAL';$('flag').style.background='#865624';
      setSpeed(1);lastUI=-1
    }
-   if(t>=race.win+(calls.liveTitle?7.85:3.22))cut('slow')
+   if(t>=race.win+(calls.liveTitle?7.85:race.results[0].shipGP?5.25:3.22))cut('slow')
  }else if(stage==='slow'){
    if(t>=race.win)reviewLine('first');
    if(t>=race.win+(verdict.second?.54:.95)){
@@ -5556,7 +5596,8 @@ function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
  const shot=stage==='photo'||stage==='outro'&&verdict.second||slow&&mode==='line'?'photo':stage?'line':mode;
- let cam=View.camera(subjects,t,shot,focus,turn,zoom,innerWidth/innerHeight,tilt);
+ const shipShot=shot==='auto'&&!inquiry&&race.results[0].shipGP&&t>=race.win+.12&&t<race.win+5.3;
+ let cam=View.camera(subjects,t,shipShot?'shipWin':shot,shipShot?race.results[0].i:focus,turn,zoom,innerWidth/innerHeight,tilt);
  $('live').classList.toggle('finishFilm',cam.shot==='photo'||cam.shot==='line');
  // Stabilise the framing during a change of leader without slowing the pan.
  if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='pan'&&cam.shot!=='photo'&&cam.shot!=='line'&&cam.shot!=='stand'){
