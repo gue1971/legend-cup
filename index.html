@@ -4267,7 +4267,7 @@ const Commentary=((Cup)=>{
    '先着':'せんちゃく','突き放し':'つきはなし',
    '届く':'とどく','先頭に立':'せんとうにた','先頭に替わ':'せんとうにかわ',
    '並びかけ':'ならびかけ','追い比べ':'おいくらべ','直後':'ちょくご',
-   '横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
+   '真ん中':'まんなか','間を割':'あいだをわ','横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
    '勝利':'しょうり','制した':'せいした','見事':'みごと',
    '先行':'せんこう','集団':'しゅうだん','進出':'しんしゅつ','攻防':'こうぼう',
    '一気':'いっき','勝った':'かった'
@@ -4451,7 +4451,8 @@ const Commentary=((Cup)=>{
      choice(nm(a)+'、先頭！',nm(a)+'、前に出ています！')),3.2);
    call(D-74,(g,a,b)=>leaderChange(a,D-127)||(a.d-b.d<.88?choice('並んでいる！','譲らない！'):
      b.v>a.v+.5&&a.d-b.d<2.2?'迫る、'+nm(b)+'！':nm(a)+'！'),2.45);
-   call(D-31,(g,a,b)=>a.d-b.d<.61?choice('どっちだ！','並んだ！','内か外か！'):a.d-b.d>4.2?'突き放した！':b.v>a.v+.38?'届くか！':r.sample(at(D-115))[0].e.i===a.e.i?'粘る！':'前に出た！',1.6);
+   call(D-31,(g,a,b)=>a.d-g[2].d<1.225?
+     (a.d-g[3].d<1.225?'横一線！':'3頭並んだ！'):a.d-b.d<.61?choice('どっちだ！','並んだ！','内か外か！'):a.d-b.d>4.2?'突き放した！':b.v>a.v+.38?'届くか！':r.sample(at(D-115))[0].e.i===a.e.i?'粘る！':'前に出た！',1.6);
    // Utility calls only displace a brief interjection, never the split or a roll call.
    const ev=r.events?.find(e=>e.time<r.win-3.8&&e.type==='ヨレ'&&r.events.some(x=>!x.turn&&x.actor===e.actor&&x.target!=null)&&r.sample(e.time).slice(0,6).some(s=>s.e.i===e.actor));
    if(ev){
@@ -4464,14 +4465,24 @@ const Commentary=((Cup)=>{
    // A brief lead on the last stride is still a late pass.
    const defend=[160,115,75,40,15].every(m=>r.sample(at(D-m))[0].e.i===first.i);
    const atPost=r.sample(r.win),lane=e=>atPost.find(s=>s.e.i===e.i).l;
-   const edge=lane(first)<lane(arrival[1])?'内':'外';
+   // Compare the entire finish group, including rivals still in contention 15 m out.
+   const tight=arrival.filter(e=>Cup.marginLengths(e.finish-r.win)<=.5);
+   const last=r.sample(at(D-15));
+   const group=arrival.filter(e=>tight.includes(e)||last.some(s=>s.e.i===e.i&&last[0].d-s.d<=1.225));
+   group.sort((a,b)=>lane(a)-lane(b));
+   const multi=group.length>=3,mid=first!==group[0]&&first!==group.at(-1);
+   const edge=mid?'真ん中':first===group[0]?'内':'外';
+   const through=mid&&last.find(s=>s.e.i===first.i).d<last[0].d-.05;
+   const packCall=()=>tight.length>=4?choice('横一線でゴールイン！','並んだままゴールイン！'):
+     through?'間を割って、'+winner+'か！':tight.length===3?
+     choice('内、外、真ん中！','3頭並んでゴールイン！'):choice('際どいゴールイン！','首の上げ下げ！');
    const half=defend?choice(winner+'、凌ぎきったか！',winner+'、粘ったか！',
      edge+'の'+winner+'、残したか！','内か外か、際どいゴールイン！',winner+'、踏ん張ったか！'):
      choice('わずかに'+edge+'、'+winner+'が交わしたか！',edge+'から'+winner+'、捉えたか！',
        '内か外か、わずかに'+edge+'か！',winner+'、届いたか！',edge+'の'+winner+'、わずかに前か！');
-   const three=arrival[2].finish-r.win<.03;
+
    cue(r.win+.014,()=>decision.close?
-     three?'3頭並んでゴールイン！':film.photo?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
+     multi?packCall():film.photo?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
      half:
      film.inquiry?'先頭でゴール板を通過！':decision.lengths>=3?winner+'、圧勝のゴールイン！':
      winner+(defend?'、先頭でゴールイン！':'、差し切ってゴールイン！'),3.18);
@@ -4479,8 +4490,8 @@ const Commentary=((Cup)=>{
    const verdict={};
    const narrow=edge+'の'+winner+(defend?choice('、わずかに残っています！','、粘りきりました！'):
      choice('、わずかに前に出ています！','、最後に交わしています！'));
-   verdict.first=phrase(film.second?choice('際どい！','内か、外か！','首の上げ下げです！'):decision.close?
-     winner+(defend?choice('、粘りきった！','、後続を振り切りました。'):'、差し切った！'):
+   verdict.first=phrase(film.second?(multi?'際どい！':choice('際どい！','内か、外か！','首の上げ下げです！')):decision.close?
+     (multi?edge+'の':'')+winner+(defend?choice('、粘りきった！','、後続を振り切りました。'):'、差し切った！'):
      (defend?'後続を振り切りました。':'ゴール前、見事に差し切りました。'),.89,3.65);
    if(film.second)verdict.freeze=phrase(film.extreme?'全くわかりません！　写真判定を待ちましょう。':film.photo?'わずかな差です。写真判定を待ちましょう。':narrow,.95,3.8);
    const turn=r.review?.find(e=>e.turn);
@@ -4923,9 +4934,9 @@ function showEntries(profileMode,sorting=false){
    news.innerHTML='<strong>騎手変更</strong>'+changes.map(e=>'<span>'+num(e)+silk(e.h)+'<strong>'+e.h.name+'</strong><small>'+e.h.previous+'　→　<b>'+e.h.jockey.name+'</b></small></span>').join('')+'<em>出馬表へ</em>';
    news.hidden=false;news.onclick=()=>{news.hidden=true;$('go').focus?.()};news.focus?.()
  }
- $('roundNote').hidden=profileMode;
+ $('roundNote').hidden=profileMode||final;
  if(!profileMode){
-   $('roundNote').textContent=(final?'総合上位から内枠順　／　選外　':'フルゲート　18頭')+horses.filter(h=>!race.entries.some(e=>e.h.id===h.id)).map(h=>h.name).join('・');
+   $('roundNote').textContent=final?'':'フルゲート　18頭';
    if(!sorting){readerMenu();prepareRace()}
  }
  $('go').innerHTML=profileMode?'スタート <span>›</span>':'レース開始 <span>›</span>';
