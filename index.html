@@ -952,7 +952,7 @@ const Cup = (() => {
     const pairs=events.filter(ev=>ev.target!=null).sort((a,b)=>byId.get(b.actor).arrived-byId.get(a.actor).arrived);
     for(const ev of enabled?pairs:[]){
       const offender=byId.get(ev.actor),victim=byId.get(ev.target);
-      if(ev.turn){review.push(ev);ev.ruling='変更なし'}
+      if(ev.turn)ev.ruling='変更なし'
       if(offender.arrived>victim.arrived&&!ev.danger)continue;
       // No penalty for a close call alone. Compare observed progress with a
       // second run under exactly the same draw, riding plan and weather.
@@ -961,7 +961,9 @@ const Cup = (() => {
       const rebound=ev.widest-margin*ev.speed;
       const hindered=ev.checkDrop>.22&&rebound>.10;
       if(!ev.danger&&(!closing||margin>.078||ev.checkDrop<.12))continue;
-      if(!ev.turn&&offender.arrived<=5)review.push(ev);
+      // Keep the ruling independent from the broadcast threshold.
+      const material=ev.checkDrop>=.45&&rebound>.25&&margin<=(ev.turn?.035:.055);
+      if(Math.min(offender.arrived,victim.arrived)<=5&&(ev.danger||material))review.push(ev);
       if(!ev.danger&&margin<=.035&&hindered&&recheck){
         const alternate=recheck(ev.turn?-2:ev.actor);
         const clean=alternate[ev.target].finish;
@@ -974,6 +976,7 @@ const Cup = (() => {
       ev.ruling=ev.danger?'失格':decisive?'降着':'変更なし';
       if(ev.ruling==='変更なし')continue;
       if(offender.penalty==='失格'){ev.ruling='変更なし';continue}
+      if(!review.includes(ev))review.push(ev);
       changes.push(ev);offender.penalty=ev.ruling;
       results.splice(results.indexOf(offender),1);
       if(ev.danger)results.push(offender);
@@ -4404,7 +4407,7 @@ const Commentary=((Cup)=>{
      winner+(defend?choice('、粘りきった！','、後続を振り切りました。'):'、差し切った！'):
      (defend?'後続を振り切りました。':'ゴール前、見事に差し切りました。'),.89,3.65);
    if(film.second)verdict.freeze=phrase(film.extreme?'全くわかりません！　写真判定を待ちましょう。':film.photo?'わずかな差です。写真判定を待ちましょう。':narrow,.95,3.8);
-   const turn=r.events?.find(e=>e.turn);
+   const turn=r.review?.find(e=>e.turn);
    if(turn){
      const time=turn.time+.55;
      // Keep the opening call and resume the full field rundown at 320 m.
@@ -4914,7 +4917,7 @@ function toggleHud(){
 }
 function exitSequence(){
  if(inquiry){
-   inquiry=null;hold=0;$('patrolPins').hidden=true;
+   $('live').classList.remove('dissolve');inquiry=null;hold=0;$('patrolPins').hidden=true;
    $('flag').textContent='REPLAY';setSpeed(1)
  }
  if(!stage)return;
@@ -5042,7 +5045,7 @@ function incidentRows(){
    const ev=events[+b.dataset.incident];
    restoreFocus=focus;focus=-1;
    startRace(true,false,Math.max(0,ev.start-1.35));
-   inquiry=ev;hold=1.18;setCamera('patrol',false);setSpeed(.5);
+   inquiry={...ev,begin:t,pass:1,stopped:false,fade:0};hold=0;setCamera('patrol',false);setSpeed(.5);
    $('flag').textContent='PATROL';$('quit').textContent='結果へ'
  }
 }
@@ -5245,7 +5248,20 @@ function resolveFilm(){
  }
 }
 function advanceShow(dt){
- if(inquiry)return t>=inquiry.time+2.3;
+ if(inquiry){
+   const clip=inquiry;
+   if(!clip.stopped&&t>=clip.time){
+     t=clip.time;clip.stopped=true;hold=clip.pass===1?2.4:1.2;
+   }
+   if(t<clip.time+1.65)return false;
+   if(clip.pass===1){
+     clip.pass=2;clip.stopped=false;t=clip.begin;oldCamera=null;lastUI=-1;
+     return false
+   }
+   $('live').classList.add('dissolve');
+   clip.fade+=dt;
+   return clip.fade>=.8
+ }
  if(slow){
    if(verdict.photo&&t>=race.win+1.13){slow=false;resolveFilm();return false}
    return t>race.win+1.13
