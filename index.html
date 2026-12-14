@@ -1088,9 +1088,10 @@ const Cup = (() => {
     if(leader.e.shipGP){
       const u=leader.after;
       leader.wing=ease(.06,.58,u)*(1-ease(1.41,1.91,u));
-      leader.punch=ease(2.58,2.96,u)*(1-ease(4.47,4.92,u));
-      leader.draw=ease(3.08,3.53,u)*(1-ease(3.91,4.5,u));
-      leader.easeOff=ease(-.32,.42,u)*(1-ease(1.46,2.13,u))+.33*ease(3.98,4.6,u);
+      leader.standArm=c.right?-1:1;
+      leader.neckPat=ease(2.12,2.52,u)*(1-ease(4.47,4.92,u));
+      leader.tap=.5-.5*Math.cos(6*Math.PI*clamp((u-2.52)/1.95));
+      leader.easeOff=ease(-.32,.42,u)*(1-.75*ease(1.46,2.13,u));
       leader.relax=ease(-.32,.45,u)
     }
     if(leader.e.clearRun&&d>D-54){
@@ -2316,15 +2317,15 @@ const Runners=(()=>{
    const power=drive*(.1+.65*push+.25*(s.pressure||0));
    const basePump=power*(.65+.35*ease(D-260,D-120,s.d))*[1,1.31,.56,1.18][style]+accent*[0,.23,.04,.31][flair];
    const surge=drive*ease(D-330,D-150,s.d);
-   const mode=s.e.formType,brake=s.brake||0;
-   const wing=s.wing||0,punch=s.punch||0,draw=s.draw||0;
+   const mode=low?-1:s.e.formType,brake=s.brake||0;
+   const wing=s.wing||0,armSide=s.standArm||1,yaw=armSide*wing*.68;
    const shipPush=s.e.uchida?drive:0;
-   const urge=s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0;
+   const urge=low?0:s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0;
    const rear=mode===2?(m.cruise||0):0,hipDrive=mode===3?drive:0;
    const kickBack=mode===4?drive*Math.max(0,sin(a-.46))**2:0;
    const spring=mode===1?drive:0;
    const extra=urge*.85+spring*.66+(mode===0?.64*surge:0);
-   const pumping=extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
+   const pumping=low?.20*power:extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
    const rhythm=-cos(a-.01)*run,follow=sin(a-.23)*run;
    const stroke=cropPhase(s),beat=stroke<0?1:stroke%1;
    const raise=ease(.012,.116,beat)*(1-ease(.13,.22,beat));
@@ -2337,36 +2338,42 @@ const Runners=(()=>{
    const hip=[thrust-.094-.022*cruise+.029*rhythm+.049*pumping*follow-.014*cue,y+.517+.049*cruise+seatLift+.024*rhythm+.012*follow+.054*(1-run)+.022*cue,.022*signal];
    hip[0]+=-.067*rear-.07*brake+.069*hipDrive*sin(a-.28);
    hip[1]+=.094*brake-.022*rear+.037*spring*follow+.032*hipDrive*rhythm;
-   hip[1]+=.048*shipPush*follow+.09*wing+.018*punch;
-   hip[2]-=.052*wing;
-   const baseLean=.069*cruise+drive*[0,.018,-.08,.045][style]+.39*(s.easeOff||0)+accent*[0,-.065,-.112,.052][flair]+.29+.28*(1-run)-.054*effort-.032*rhythm-.171*pumping*rhythm+.121*cue;
-   const lean=clamp(baseLean+.28*wing+.145*punch+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
-   const axis=[cos(lean),sin(lean),0],up=[-axis[1],axis[0],0];
+   hip[1]+=.048*shipPush*follow;
+   // Settle behind the stirrups before lifting the arm. Turn the shoulders
+   // toward the stand without carrying the whole spine out over one knee.
+   const brace=s.standArm?ease(-.22,.24,s.after)*(1-ease(1.53,2.12,s.after)):0;
+   hip[0]=lerp(hip[0],-.232+.012*rhythm,brace);
+   hip[1]=lerp(hip[1],y+.456+.014*rhythm+.007*follow,brace);
+   hip[2]-=.012*armSide*wing;
+   const baseLean=.069*cruise+drive*(low?0:[0,.018,-.08,.045][style])+.39*(s.easeOff||0)+accent*(low?0:[0,-.065,-.112,.052][flair])+.29+.28*(1-run)-.054*effort-(low?.013:.032)*rhythm-.171*pumping*rhythm+.121*cue;
+   const ridingLean=clamp(baseLean+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
+   const lean=lerp(ridingLean,.61-.022*rhythm,brace),heading=.08*armSide*wing;
+   const axis=[cos(lean)*cos(heading),sin(lean),cos(lean)*sin(heading)],up=[-sin(lean)*cos(heading),cos(lean),-sin(lean)*sin(heading)];
    const shoulder=add(hip,mul(axis,.499));
    const center=u=>add(add(hip,mul(axis,.499*u)),mul(up,(.041+.022*rear)*sin(u*PI)));
-   const neckAngle=.195+.33*lean;
-   const face=add(shoulder,[.162*cos(neckAngle),.162*sin(neckAngle),0]);
+   const neckAngle=.195+.33*lean+.18*wing;
+   const face=add(shoulder,[.162*cos(neckAngle)*cos(yaw*.34),.162*sin(neckAngle),.162*cos(neckAngle)*sin(yaw*.34)]);
    const limbs=[];
    for(let k of [-1,1]){
      const H=add(hip,[0,0,k*.105]),ankle=[-.082+.052*cruise-.075*kickBack-.025*hipDrive,y+.046+.044*kickBack-.01*pitch,.34*k];
      const knee=bend(H,ankle,.376,.348,1);
-     const sh=add(shoulder,[0,-.012,.143*k]),right=k===1;
-     const x=thrust+.785-.035*cruise+.066*rhythm+.108*pumping*rhythm+.043*drive-.078*(1-run);
+     const sh=add(shoulder,[-.143*k*sin(yaw),-.012,.143*k*cos(yaw)]),right=k===1;
+     const x=thrust+.785-.035*cruise+(low?.032:.066)*rhythm+.108*pumping*rhythm+.043*drive-.078*(1-run);
      const h=y+.415+.054*cruise+seatLift*.32+.48*pitch+.024*follow-.013*effort-.016*rhythm;
      const target=[x-.046*k*signal-(right?.465*raise+.695*sweep:0),h+.023*k*signal+(right?.423*raise-.116*sweep:0),k*(.192+(right?.215*cue:0))];
-     target[0]+=.055*extra*rhythm-.31*brake;
+     target[0]+=.055*extra*rhythm-.31*brake-.075*brace;
      target[1]+=.175*brake-.044*hipDrive+.03*extra*follow;
      target[0]+=.082*urge*rhythm+.056*shipPush*follow;
      target[1]+=.049*(urge+shipPush)*follow;
-     if(!right&&wing){
-       target[0]=lerp(target[0],sh[0]-.084,wing);
-       target[1]=lerp(target[1],sh[1]+.344+.022*follow,wing);
-       target[2]=lerp(target[2],sh[2]-.499,wing)
+     if(k===armSide&&wing){
+       target[0]=lerp(target[0],sh[0]+.092,wing);
+       target[1]=lerp(target[1],sh[1]+.367+.018*follow,wing);
+       target[2]=lerp(target[2],sh[2]+k*.48,wing)
      }
-     if(right&&punch){
-       target[0]=lerp(target[0],sh[0]+.42-.285*draw,punch);
-       target[1]=lerp(target[1],sh[1]+.045+.118*draw,punch);
-       target[2]=lerp(target[2],.49-.654*draw,punch)
+     if(k===-armSide&&s.neckPat){
+       target[0]=lerp(target[0],.79,s.neckPat);
+       target[1]=lerp(target[1],y+.49+.56*pitch-.135*s.tap,s.neckPat);
+       target[2]=lerp(target[2],k*(.145-.034*s.tap),s.neckPat)
      }
      if(right&&s.pat){
        const tap=.5+.5*cos((s.d-D-10)*.85);
@@ -2729,7 +2736,7 @@ const Runners=(()=>{
  function horse(g,s,t,cam,own=false){
    const e=s.e,h=e.h,course=s.pos,angle=course[3]-s.turn;
    const m=motion(s,t),{y,pitch,run,a,effort,scale,hx,hy,legs}=m;
-   const gearSet=e.ship?{...gear[4],hood:null,roll:null}:gear[h.id],detailed=cam<14.5,far=cam>45&&!own,arm=-cos(a-.2)*run;
+   const gearSet=gear[h.id],detailed=cam<14.5,far=cam>45&&!own,arm=-cos(a-.2)*run;
    const slope=(Cup.height(s.d+1)-Cup.height(s.d-1))*.5;
    g.pose(course,angle,slope,scale);
    // d is the measured nose position at the post. Only the neck is adjusted
@@ -2803,9 +2810,8 @@ const Runners=(()=>{
        }
      }else g.ball(bit,.021,.021,.007,steel,0,7,5);
      // Keep the outside rein with the other glove while one hand is free.
-     const release=k>0?Math.max(s.punch||0,s.celebrate||0,s.pat||0,ease(0,.072,rider.beat)*(1-ease(.31,.42,rider.beat))):0;
-     const rein=k>0&&release>0?mix(rider.limbs[1].wrist,add(rider.limbs[0].wrist,[-.009,.03,.014]),release):rider.limbs[k>0?1:0].wrist.slice();
-     if(k<0&&s.wing)for(let j=0;j<3;j++)rein[j]=lerp(rein[j],rider.limbs[1].wrist[j],s.wing);
+     const release=s.standArm?(k===s.standArm?s.wing:s.neckPat):k>0?Math.max(s.celebrate||0,s.pat||0,ease(0,.072,rider.beat)*(1-ease(.31,.42,rider.beat))):0;
+     const rein=mix(rider.limbs[k>0?1:0].wrist,add(rider.limbs[k>0?0:1].wrist,[-.009,.03,.014*k]),release);
      const ring=add(bit,[-.03,.009,.004*k]);
      const middle=add(mix(ring,rein,.49),[0,-.042+.032*effort+.035*(s.brake||0),k*(.064+.083*release)]);
      g.tube(ring,middle,.008,tack);g.tube(middle,rein,.009,tack);
@@ -2821,7 +2827,7 @@ const Runners=(()=>{
    g.ball(hip,.125,.103,.136,white,-.14,detailed?14:8,detailed?8:4);
    const silkRows=[[.03,.096,.125],[.08,.109,.133],[.152,.105,.132],[.205,.111,.129],[.32,.105,.127],
      [.48,.124,.136],[.694,.138,.158],[.875,.13,.174],[.97,.115,.17],[1.05,.083,.125],[1.099,.061,.076]];
-   g.loft(silkRows.map(([u,r,w])=>[...center(u),r,w,null,1-u/1.11]),white,detailed?20:12,5,Geo.Z,Tokyo.fabric(h.silk));
+   g.loft(silkRows.map(([u,r,w])=>[...center(u),r,w,null,1-u/1.11]),white,detailed?20:12,5,[-sin((s.standArm||0)*s.wing*.68||0),0,cos((s.standArm||0)*s.wing*.68||0)],Tokyo.fabric(h.silk));
    for(const {k,H,knee,ankle,sh,elbow:el,wrist} of limbs){
      g.loft([[...H,.094,.092],[...mix(H,knee,.22),.11,.097],[...mix(H,knee,.6),.094,.073],
        [...mix(H,knee,.847),.073,.064],[...knee,.066,.06]],white,12);
@@ -2883,11 +2889,26 @@ const Runners=(()=>{
    }
    const at=(x,h,z=0)=>add(face,[x,h,z]),cap=at(-.011,.072);
    g.tube(shoulder,at(-.033,-.008),.083,shirt,.069);
+   const headStart=g.n;
+   function turnHead(){
+     if(!s.wing)return;
+     const yaw=s.standArm*signSide*1.19*s.wing,tilt=.51*s.wing;
+     const origin=g.world(...face),a=g.ca,b=g.sa;
+     for(let i=headStart*12;i<g.n*12;i+=12)for(let j of [0,3]){
+       const v=g.v,k=i+j,dx=v[k]-(j?0:origin[0]),dy=v[k+1]-(j?0:origin[1]),dz=v[k+2]-(j?0:origin[2]);
+       const x=a*dx-b*dz,z=b*dx+a*dz,h=x*cos(tilt)-dy*sin(tilt);
+       const X=h*cos(yaw)-z*sin(yaw),Z=h*sin(yaw)+z*cos(yaw);
+       v[k]=(j?0:origin[0])+a*X+b*Z;
+       v[k+1]=(j?0:origin[1])+x*sin(tilt)+dy*cos(tilt);
+       v[k+2]=(j?0:origin[2])+a*Z-b*X
+     }
+   }
+   const signSide=g.side;
    if(!detailed){
      g.ball(face,.105,.105,.09,'#ac785b',-.18,9,5);
      g.ball(at(.088,.001),.038,.031,.092,'#101820',-.3,8,5);
      g.ball(cap,.125,.104,.112,e.cap,-.252,e.splitCap?16:10,6,0,e.splitCap,e.panels);
-     g.ball(at(.099,.042),.044,.008,.091,e.cap,-.266,9,4);
+     g.ball(at(.099,.042),.044,.008,.091,e.cap,-.266,9,4);turnHead();
      return
    }
    g.tube(at(-.099,-.008),at(-.04,-.012),.068,'#a47153',.066);
@@ -2908,6 +2929,7 @@ const Runners=(()=>{
      g.tube(at(-.037,.022,k*.094),at(.036,-.093,k*.055),.009,ink);
      g.tube(at(-.078,.026,k*.091),at(.077,-.009,k*.094),.013,ink)
    }
+   turnHead()
  }
  return {horse,gear,cropPhase,earPin,motion,riderPose,noseAt,expression};
 })();
@@ -3739,7 +3761,7 @@ const View=(()=>{
      }
      case 'shipWin':{
        const u=clamp((t-pick.e.finish)/5.3);
-       return look(pt(pick.d+7.6,pick.l+1.9+1.2*u,2.82),pt(pick.d-1.12,pick.l,1.45),Math.max(22,16/Math.max(.42,aspect)))
+       return look(pt(pick.d+7.6,pick.l+3.1-7.2*Cup.ease(1.6,2.65,t-pick.e.finish),2.82),pt(pick.d-1.12,pick.l,1.45),Math.max(22,16/Math.max(.42,aspect)))
      }
      case 'winner':{
        let occupied=group.filter(s=>s.e!==pick.e&&Math.abs(s.d-pick.d)<3.6&&s.l>pick.l&&s.l-pick.l<8);
