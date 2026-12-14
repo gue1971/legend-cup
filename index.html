@@ -473,7 +473,8 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 #rows .top .place{color:#ffe6a2}
 #finish #rows .result:is(:hover,:focus-visible){background:#285051}
 .passing{grid-area:turns;display:grid;grid-auto-flow:column;grid-auto-columns:min(16.66%,1.8em);justify-content:center;font:600 .86em Arial;text-align:center;color:#dfebeb}
-.passing span+span{box-shadow:inset 1px 0 #ffffff40}
+.passing span{position:relative;font-variant-numeric:tabular-nums}
+.passing span+span:before{content:"-";position:absolute;left:0;transform:translateX(-50%);color:#99b5b7}
 .last3{grid-area:last;justify-self:center;font:700 .96em Arial;text-align:center;color:#a8e6ce;border-radius:3px;padding:.09em .46em}
 .last3.f1{background:#ffd16b;color:#301e02}
 .last3.f2{background:#99d7ff;color:#062d4c}
@@ -2318,8 +2319,8 @@ const Runners=(()=>{
    // Plane changes at the cheek, orbital fossa and long facial crest. A
    // separate soft volume bulges where each mobile nostril meets the lip.
    function width(u,v,w){
-     if(u>.4)return w+(.006+flare*.007)*bell((u-.541)/.055)*bell((v-.054)/.046)
-       +.005*bell((u-.585)/.047)*bell((v+.006)/.024);
+     if(u>.4)return w+(.002+flare*.004)*bell((u-.541)/.055)*bell((v-.054)/.046)
+       +.002*bell((u-.585)/.047)*bell((v+.006)/.024);
      return w+.011*bell((u-.056)/.106)*bell((v+.106)/.071)
        +.009*bell((u-.227)/.098)*bell((v-.015+.36*(u-.23))/.022)
        -.005*bell((u-.234)/.086)*bell((v+.026+.38*(u-.23))/.029)
@@ -2388,7 +2389,7 @@ const Runners=(()=>{
            const row=sample(u),theta=Math.max(row[4]+.019,
              1.143+radius*((.263+.116*flare)*d*(.89+.26*c)+.094*c-.064*(c*c-d*d)));
            const pt=skin(row,theta*k);
-           const bulge=.43*roll*(.91+.23*d-.19*c);
+           const bulge=.33*roll*(.91+.23*d-.19*c);
            const funnel=(1-blend)*(.0015-.011*c+.004*d)*Math.min(1,radius);
            const normal=unit(sub(skin(row,k*(theta-.12)),skin(row,k*(theta+.12))));
            const raised=add(pt,add(mul(normal,-.002*radius*d),
@@ -2450,6 +2451,20 @@ const Runners=(()=>{
        }
      }
    }
+   // Fixed hood aperture follows the skull, independent of blink and viewing distance.
+   if(hood)for(const k of [-1,1]){
+     const n=detail?28:14;
+     for(const radius of [0,.48,.78,.94,1,1.06]){
+       for(let j=0;j<=n;j++){
+         const a=TAU*j/n,x=.067*radius*cos(a),y=.052*radius*sin(a);
+         const u=.132+.951*x-.309*y,v=.06+.309*x+.951*y;
+         const edge=radius>=1;
+         const p=at(u,v,k,edge?.005:.0025);
+         g.vertex(p,unit([.29+x*3,.44+y*5,k]),edge?tone(hood,1.55):tone(coat,.68+.28*radius),0,0,0);
+         const r=g.n-1;if(radius&&j)g.face(r-n-2,r-n-1,r,r-1)
+       }
+     }
+   }
    function eye(k){
      // Local eyelid axis crosses the bridge obliquely. Both canthi remain
      // anchored to the orbit while the upper lid sweeps over the cornea.
@@ -2481,7 +2496,7 @@ const Runners=(()=>{
      }
      for(const up of [false,true]){
        let sign=up?1:-1;
-       const base=hood?rgb(hood):coat;
+       const base=coat;
        const profiles=up?[[0,.007,'#110d0c'],[.003,.011,'#211b1c'],[.006,.01,lid],
          [.009,.005,brow],[.013,.004,lid],[.019,.004,mix(lid,base,.69)],[.029,-.004,base]]:
          [[0,.007,'#151215'],[.002,.009,'#4e3f3a'],[.005,.007,lid],
@@ -2507,7 +2522,7 @@ const Runners=(()=>{
        let trim=[];
        for(let i=0;i<=32;i++){
          const a=TAU*i/32;
-         trim.push([...point(.056*cos(a),.042*sin(a),.005),.006,.005])
+         trim.push([...point(.067*cos(a),.052*sin(a),.005),.003,.003])
        }
        g.loft(trim,tone(hood,1.6),6)
      }
@@ -2689,7 +2704,11 @@ const Runners=(()=>{
      g.loft([armRow(sh,.079,0),armRow(mix(sh,el,.25),.082,.135),armRow(mix(sh,el,.68),.067,.34),armRow(el,.053,.485)],white,12,5,Geo.Z,uv);
      g.ball(el,.056,.054,.055,h.silk===3?pattern:sleeve,0,8,5);
      g.loft([armRow(el,.055,.485),armRow(mix(el,wrist,.28),.061,.638),armRow(mix(el,wrist,.86),.043,.927),armRow(wrist,.036,1)],white,12,5,Geo.Z,uv);
-     g.ball(wrist,.054,.044,.042,ink,-.4,9,6);
+     const grip=unit(sub(wrist,el));
+     const glove=(u,r,w)=>[...add(wrist,mul(grip,u)),r,w];
+     g.loft([glove(-.04,.033,.029),glove(-.021,.031,.026),glove(.008,.038,.03),
+       glove(.03,.032,.026),glove(.043,.019,.019),glove(.045,.004,.005)],ink,8);
+     if(detailed)g.ball(add(wrist,[.007,.017,-.023*k]),.025,.013,.013,'#25252a',-.55,7,4);
      if(k>0){
        const rot=3.225-1.46*(s.celebrate||0)-1.115*raise+.088*arm+.263*sweep;
        const stick=u=>add(wrist,[u*cos(rot),u*sin(rot)-(.044+.35*sweep)*u*u,u*(.465-.41*raise-.31*sweep)]);
@@ -2705,7 +2724,7 @@ const Runners=(()=>{
      g.ball(face,.105,.105,.09,'#ac785b',-.18,9,5);
      g.ball(at(.088,.001),.038,.031,.092,'#101820',-.3,8,5);
      g.ball(cap,.125,.104,.112,e.cap,-.252,e.splitCap?16:10,6,0,e.splitCap,e.panels);
-     g.ball(at(.106,.042),.058,.011,.103,e.cap,-.266,9,4);
+     g.ball(at(.099,.042),.044,.008,.091,e.cap,-.266,9,4);
      return
    }
    g.tube(at(-.099,-.008),at(-.04,-.012),.068,'#a47153',.066);
@@ -2714,8 +2733,8 @@ const Runners=(()=>{
      .map(([x,h,r,w])=>[...at(x,h),r,w]),'#b38162',14);
    g.ball(at(-.01,.046),.126,.062,.113,ink,-.241,16,6);
    g.ball(cap,.123,.099,.111,e.cap,-.252,24,10,0,e.splitCap,e.panels);
-   g.ball(at(.104,.045),.061,.009,.108,e.cap,-.266,15,5);
-   g.ball(at(.11,.036),.055,.006,.095,ink,-.266,12,4);
+   g.ball(at(.098,.045),.046,.007,.092,e.cap,-.266,15,5);
+   g.ball(at(.101,.038),.043,.004,.087,ink,-.266,12,4);
    g.ball(at(.1,-.036),.016,.017,.017,'#c38862',-.52,8,5);
    g.tube(at(.101,-.066,-.024),at(.101,-.066,.024),.005,'#613d36');
    g.tube(at(.088,-.007,-.05),at(.088,-.007,.05),.021,ink);
@@ -2996,8 +3015,9 @@ const Tokyo=(()=>{
        if(clearance(pt)>46)tree(pt,7+forest()*10,3.2+forest()*5,[.68+forest()*.24,.85+forest()*.13,.78+forest()*.14])
      }
    }
-   startFinish(g);
-   sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:g.count-sections.at(-1).first-sections.at(-1).count});
+   const outer=startFinish(g);
+   sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
+   section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
    return {g,sections}
  }
  // Turf Vision uses the live order, including in replays.
@@ -3022,14 +3042,16 @@ const Tokyo=(()=>{
    }
    let p=track(Cup.course.D,0);g.pose(p);
    g.box(0,.013,16,.125,.022,32,'#fffad1');
+   let outer;
    for(let z of [-1.2,33]){
+     if(z===33)outer=g.count;
      g.box(0,2.46,z,.86,5,.65,'#ebe7c2');
      g.box(0,2.46,z,.32,5,.75,'#c32c40');
      g.ball([0,5.43,z],.81,.81,.21,'#e8ae46',0,16,10);
      g.ball([0,5.43,z],.58,.58,.26,'#de3149',0,16,10);
      g.box(0,.41,z,3.2,.84,1.4,'#155449')
    }
-   g.pose()
+   g.pose();return outer
  }
  function gates(g,t,count=Cup.horses.length){
    let p=track(0),open=ease(0,.22,t);
@@ -3132,11 +3154,13 @@ const View=(()=>{
  uniform vec3 eye;
  uniform float cloud;
  uniform float wear;
+ uniform vec2 clearView;
  uniform vec4 beacon;
  uniform bool shadow;
  uniform float raceTime;
  out vec4 outCol;
  void main(){
+   if(distanceV<clearView.x && posW.y>clearView.y)discard;
    if(shadow){outCol=vec4(.05,.09,.12,.46-cloud*.21);return;}
    vec3 norm=normalize(N),dir=normalize(eye-posW);
    vec3 light=normalize(vec3(.57,1.0,-.38));
@@ -3287,7 +3311,7 @@ const View=(()=>{
      gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const u={};
-     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','cloud','sheet','wear','beacon','sceneRGB','sceneZ','focal','aperture','pixel','video','screenOn','raceTime'])u[k]=gl.getUniformLocation(p,k);
+     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','cloud','sheet','wear','beacon','sceneRGB','sceneZ','focal','aperture','pixel','video','screenOn','raceTime','clearView'])u[k]=gl.getUniformLocation(p,k);
      return {p,u}
    }
    let scene=program(vert,frag),sky=program(skyV,skyF);
@@ -3392,13 +3416,20 @@ const View=(()=>{
      }else gl.uniform4f(scene.u.beacon,0,0,0,0);
      gl.uniform1i(scene.u.video,2);gl.uniform1f(scene.u.raceTime,t);
      gl.uniform1i(scene.u.screenOn,Number(!!rt&&t>=lastVideo&&t-lastVideo<.8));
+     // Only scenery in front of the field. Keep the turf and the infield backdrop.
+     const lineView=cam.shot==='photo'||cam.shot==='line';
+     const broadcast=['pan','standard','tower','start'].includes(cam.shot);
+     const depth=Math.hypot(...sub(target,eye));
+     gl.uniform2f(scene.u.clearView,broadcast?depth*.84:0,height(group[0].d)+.28);
      env.bind();
      for(let s of sections){
-       if(s.grandstand&&cam.hideStand)continue;
+       if(s.outerPost&&(lineView||broadcast))continue;
+       if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
        env.draw(s.first,s.count)
      }
+     gl.uniform2f(scene.u.clearView,0,0);
      const pace=group[0].d;
      props.clear();if(!hideOrder)Tokyo.vision(props,group);
      if(pace<170)Tokyo.gates(props,t,group.length);
