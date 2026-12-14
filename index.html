@@ -2311,7 +2311,7 @@ const Runners=(()=>{
      const exposed=gearSet===gear[14]&&u>=.354&&u<.529;
      const stripe=exposed?lerp(.039,.009,ease(.425,.526,u)):0;
      const blaze=hood?Math.asin(stripe/(w||1)):Math.asin(clamp((mark[index]||0)*factor*.001/(w||1),0,.85));
-     return [u,h,l,w,blaze]
+     return [u,h,l,w*(1-.135*ease(.395,.56,u)),blaze]
    });
    function sample(u){
      let i=1;
@@ -2435,9 +2435,10 @@ const Runners=(()=>{
      [.503,-.079,.032,.068],[.548,-.078,.036,.076],[.579,-.074,.038,.078],
      [.601,-.066,.031,.07],[.622,-.049,.018,.054],[.626,-.04,.009,.031],[.627,-.037,.002,.001]];
    const drop=u=>jaw*ease(.416,.586,u);
-   g.loft(chin.map(([u,v,a,w])=>[...plane(u,v-drop(u)),a,w,mix(coat,muzzle,ease(.35,.495,u))]),muzzle,detail?21:9,3);
+   g.loft(chin.map(([u,v,a,w])=>[...plane(u,v-drop(u)),a,w*(1-.12*ease(.395,.56,u)),mix(coat,muzzle,ease(.35,.495,u))]),muzzle,detail?21:9,3);
    if(!far){
      const lip=[[.44,-.069,.06],[.474,-.061,.069],[.511,-.052,.075],[.553,-.047,.08],[.587,-.041,.079],[.611,-.035,.063],[.627,-.023,.048],[.634,-.016,.012]];
+     for(const row of lip)row[2]*=1-.13*ease(.395,.56,row[0]);
      const band=lip.map(([u,v,w])=>[...plane(u,v-drop(u)*.51),.012+drop(u)*.53,w]);
      g.loft(band,'#211417',detail?16:8);
      for(const k of [-1,1]){
@@ -2640,7 +2641,7 @@ const Runners=(()=>{
      g.loft([[...root,.026,.026],[...b,.029,.032],[...c,.023,.027],[...tip,.002,.002]],hood||dark,9,3);
      if(far){
        mask.eye(k);
-       g.ball(plane(.553,.066,k*.093),.042,.026,.012,'#160f10',-m.tilt-.22,6,4);
+       g.ball(plane(.553,.066,k*.079),.034,.023,.009,'#160f10',-m.tilt-.22,6,4);
        continue
      }
      if(detailed&&!hood){
@@ -2702,16 +2703,27 @@ const Runners=(()=>{
        g.tube(add(bottom,[-.045,0,0]),add(bottom,[.035,.009,0]),.008,steel);
        g.tube(add(bottom,[.035,.009,0]),top,.006,steel);
      }
-     g.ball(sh,.079,.084,.07,sleeve,0,10,6);
+     g.ball(sh,.079,.084,.07,h.silk===1?pattern:sleeve,0,10,6);
      const armRow=(p,r,v)=>[...p,r,r,null,v];
      g.loft([armRow(sh,.079,0),armRow(mix(sh,el,.25),.082,.135),armRow(mix(sh,el,.68),.067,.34),armRow(el,.053,.485)],white,12,5,Geo.Z,uv);
-     g.ball(el,.056,.054,.055,h.silk===3?pattern:sleeve,0,8,5);
-     g.loft([armRow(el,.055,.485),armRow(mix(el,wrist,.28),.061,.638),armRow(mix(el,wrist,.86),.043,.927),armRow(wrist,.036,1)],white,12,5,Geo.Z,uv);
-     const grip=unit(sub(wrist,el));
+     g.ball(el,.056,.054,.055,h.silk===3?pattern:h.silk===6||h.silk===7?silks[h.silk][3]:sleeve,0,8,5);
+     // wrist is the rein contact. Stop the cuff before the palm.
+     const grip=unit(sub(wrist,el)),cuff=add(wrist,mul(grip,-.069));
+     g.loft([armRow(el,.055,.485),armRow(mix(el,cuff,.29),.056,.638),
+       armRow(mix(el,cuff,.88),.036,.927),armRow(cuff,.034,1)],white,12,5,Geo.Z,uv);
      const glove=(u,r,w)=>[...add(wrist,mul(grip,u)),r,w];
-     g.loft([glove(-.04,.033,.029),glove(-.021,.031,.026),glove(.008,.038,.03),
-       glove(.03,.032,.026),glove(.043,.019,.019),glove(.045,.004,.005)],ink,8);
-     if(detailed)g.ball(add(wrist,[.007,.017,-.023*k]),.025,.013,.013,'#25252a',-.55,7,4);
+     g.loft([glove(-.081,.031,.029),glove(-.065,.034,.031),glove(-.052,.03,.026),
+       glove(-.021,.043,.032),glove(.012,.045,.034),glove(.036,.038,.029),
+       glove(.047,.022,.018),glove(.049,.002,.002)],'#232127',detailed?12:8);
+     if(detailed){
+       const up=unit(Geo.cross(Geo.Z,grip)),side=mul(unit(Geo.cross(grip,up)),k);
+       const hand=(u,v,w)=>add(add(wrist,mul(grip,u)),add(mul(up,v),mul(side,w)));
+       g.tube(hand(-.033,.019,-.016),hand(.014,.032,-.022),.015,'#353139',.012,8);
+       for(let i=0;i<4;i++){
+         const v=.027-.018*i,x=.031-.003*Math.abs(i-1);
+         g.tube(hand(x,v,.012),hand(x+.007,v,-.017),.011,'#29262c',.009,7)
+       }
+     }
      if(k>0){
        const rot=3.225-1.46*(s.celebrate||0)-1.115*raise+.088*arm+.263*sweep;
        const stick=u=>add(wrist,[u*cos(rot),u*sin(rot)-(.044+.35*sweep)*u*u,u*(.465-.41*raise-.31*sweep)]);
@@ -2811,19 +2823,24 @@ const Tokyo=(()=>{
        if(kind==='dots')for(let j=0;j<3;j++)for(let l of [0,1]){
          c.beginPath();c.arc(a+40+80*l,y+32+j*58,17,0,TAU);c.fill()
        }
-       if(kind==='stripe')for(let j of [39,107])rect(a+j-9,y,23,180,mark);
-       if(kind==='sash'){c.strokeStyle=mark;c.lineWidth=33;c.beginPath();c.moveTo(a+12,y+10);c.lineTo(a+148,y+170);c.stroke()}
+       if(kind==='stripe')for(let j of [30,80,130])rect(a+j-7,y,14,180,mark);
+       if(kind==='sash'){c.strokeStyle=mark;c.lineWidth=33;c.beginPath();c.moveTo(a+(k?12:148),y+10);c.lineTo(a+(k?148:12),y+170);c.stroke()}
        if(kind==='cross'||kind==='zig'){
          c.strokeStyle=mark;c.lineWidth=kind==='cross'?27:33;c.beginPath();
          if(kind==='cross'){c.moveTo(a+13,y+10);c.lineTo(a+147,y+170);c.moveTo(a+147,y+10);c.lineTo(a+13,y+170)}
-         else {c.moveTo(a,y+40);for(let j=1;j<=4;j++)c.lineTo(a+j*40,y+(j%2?111:40))}
-         c.stroke()
+         else {
+           c.moveTo(a,y);c.lineTo(a+160,y);c.lineTo(a+160,y+65);
+           for(let j=1;j<=6;j++)c.lineTo(a+160-j*160/6,y+(j%2?101:65));
+           c.closePath();c.fill()
+         }
+         if(kind==='cross')c.stroke()
        }
      }
      const bands=kind==='bar'?[80]:kind==='two'?[45,116]:kind==='hoops'?[23,78,133]:[];
      for(let v of bands)rect(x-2,y+v,324,kind==='bar'?38:23,mark);
      rect(x-3,y+191,326,54,arm);
-     if(i===2)for(let j=0;j<4;j++)rect(x+23+j*80,y+191,27,54,band);
+     if(i===1)rect(x-2,y+191,324,15,mark);
+     else if(i===2)for(let j=0;j<4;j++)rect(x+23+j*80,y+191,27,54,band);
      else if(i===3||i===5)for(let j=0;j<3;j++)rect(x,y+196+j*15,320,6,band);
      else rect(x,y+210,320,10,band);
    }
@@ -4747,14 +4764,15 @@ function silk(h){
  let motif={
   dots:'<circle cx="17" cy="12" r="2.15"/><circle cx="25" cy="12" r="2.15"/><circle cx="21" cy="19" r="2.15"/><circle cx="17" cy="26" r="2.15"/><circle cx="25" cy="26" r="2.15"/>',
   cross:'<path d="m13 7 16 22v-7L17 6h-4zm16 0L13 29v-7L25 6h4z"/>',
-  stripe:'<path d="M15 7h4v25h-4zm8 0h4v25h-4z"/>',
-  zig:'<path d="M13 10l4 8 4-8 4 8 4-8v9l-4 8-4-8-4 8-4-8z"/>',
-  sash:'<path d="M13 7h4l12 18v7h-2L13 12z"/>',
+  stripe:'<path d="M15 5h2v28h-2zm5 0h2v28h-2zm5 0h2v28h-2z"/>',
+  zig:'<path d="M13 5h16v10l-2.67 5-2.66-5L21 20l-2.67-5-2.66 5L13 15z"/>',
+  sash:'<path d="M13 6h4l12 20v7h-1L13 10z"/>',
   hoops:'<path d="M13 9h16v4H13zm0 8h16v4H13zm0 8h16v4H13z"/>',
   scale:'<path d="M13 14l4-7 4 7 4-7 4 7H13zm0 8 4-7 4 7 4-7 4 7H13zm0 8 4-7 4 7 4-7 4 7H13z"/>',
   check:'<path d="M13 8h8v8h-8zm8 8h8v8h-8zm-8 8h8v8h-8z"/>',
   two:'<path d="M13 12h16v4H13zm0 9h16v4H13z"/>',bar:'<path d="M13 15h16v7H13z"/>'
  }[type]||'';
+ if(type==='zig')motif+='<path d="M13 5 5 8 4 14l3-2 2 4 3-3 1 3zm16 0 8 3 1 6-3-2-2 4-3-3-1 3z"/>';
  return '<svg class="silk" viewBox="0 0 42 38" aria-hidden="true"><path fill="'+s+'" d="M13 5 5 8 1 30l8 2 4-14 3 1V7zm16 0 8 3 4 22-8 2-4-14-3 1V7z"/><path fill="'+b+'" d="'+((h.silk===3||h.silk===5)?'M6 10l7 2-1 3-7-2zm-1 7 6 2-1 3-6-2zm-2 7 7 2-1 3-7-2zM36 10l-7 2 1 3 7-2zm1 7-6 2 1 3 6-2zm2 7-7 2 1 3 7-2z':h.silk===2?'M7 9h3L6 31H3zm25 0h3l4 22h-3z':'M3.8 15l8.7 2-1 5-8.8-2zm34.4 0-8.7 2 1 5 8.8-2z')+'"/><path fill="'+c+'" d="M13 5h16v28H13z"/><g fill="'+p+'">'+motif+'</g><path d="M16 4q5 6 10 0" stroke="#0a193d" stroke-width="2.5" fill="none"/><path d="M13 32.5h16M2 29l7 2m24 0 7-2" stroke="#05102b55" stroke-width="2"/></svg>'
 }
 const pairing=h=>'<strong>'+h.name+'<span class="jockey">'+h.jockey.name+(h.previous?'<b class="swap" title="'+h.previous+' から変更">乗替</b>':'')+'</span></strong>';
