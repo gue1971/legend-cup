@@ -847,6 +847,10 @@ const Cup = (() => {
   });
   // Listed ratings are before the allowance. Retain the original card for saved races.
   const targets=[6,5.8,5.8,5.5,5.5,5.6,5.4,5.4,5.6,5.4,5.6,5.5,5.5,5.5,5.4,5.4,5.6,5.5];
+  // Stable horse IDs. Grit acts only in a duel, balance only after a brush.
+  const grit=[94,92,95,97,93,92,94,95,94,99,98,96,95,96,99,93,92,96];
+  const balance=[94,88,91,98,97,89,92,97,91,98,94,96,89,94,96,93,90,97];
+  const trim=[-.035,.145,.118,.115,.148,.078,-.004,-.024,-.012,-.23,-.269,-.06,-.05,.109,-.239,.042,.074,.054];
   const tuning=[-1.625,-3.199,-3.904,-0.545,-0.702,1.67,1.045,4.094,0.212,0.234,0.032,-0.113,2.062,2.574,-0.539,4.874,1.298,0.295];
   const horses=original.map(h=>{
     const allowance=h.sex?4:0;
@@ -1020,14 +1024,14 @@ const Cup = (() => {
     return rows.sort((a,b)=>b.total-a.total||a.best-b.best||
       [2,1,0].map(i=>(a.runs[i]||99)-(b.runs[i]||99)).find(Boolean)||a.h.id-b.h.id)
   }
-  function heat(road,statsOnly=false){
+  function heat(road,statsOnly=false,version=10){
     const round=road.rounds.length;
     if(round>=3)throw Error('シリーズ完走');
     const ids=round===2?standings(road).slice(0,16).map(a=>a.h.id):
       road.ids.slice();
     const fatigue=road.rounds.at(-1)?.fatigue||[],peaks=horses.map(h=>road.rounds.filter(rr=>rr.peaks.includes(h.id)).length);
     const seed=(road.seed+Math.imul(round,0x9e3779b9)+Math.imul(round===2?0:road.draw,7919))>>>0;
-    const race=makeRace(seed,undefined,false,{v:9,round,ids,fatigue,peaks,series:road.seed},statsOnly);
+    const race=makeRace(seed,undefined,false,{v:version,round,ids,fatigue,peaks,series:road.seed},statsOnly);
     if(round&&!statsOnly){
       const preview={...road,rounds:road.rounds.slice()};
       credit(preview,race);
@@ -1176,7 +1180,7 @@ const Cup = (() => {
   }
   function makeRace(seed,forced,archived=false,spec=null,statsOnly=false,straightActor=-1){
     const c=courses[spec?.round??1],{D,track,home}=c,straight=D-home;
-    const rules=spec?.v===9||spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
+    const physical=spec?.v===10,rules=physical||spec?.v===9||spec?.v===8,current=rules||spec?.v===7,photo=current||spec?.v===6,modern=photo||spec?.v===5,layout=layouts[c.round],events=[];
     const marks=Array.from({length:Math.ceil(D/200)},(_,i)=>D%200+200*(i+(D%200?0:1)));
     const snow=!!spec&&c.right&&rand(seed^942451)()<.05;
     const fx=rand(seed^0x517cc1b7);
@@ -1282,8 +1286,12 @@ const Cup = (() => {
       }
     });
     // Independent stream keeps saved races and the draw unchanged.
+    if(physical)for(const e of entries){
+      e.grit=grit[e.h.id];e.balance=balance[e.h.id];e.form+=trim[e.h.id];
+      e.outward=0
+    }
     const turnRoll=rand(seed^58676);
-    let squeeze=spec?.v===9&&c.round===0&&turnRoll()<.24?c.approach-23+turnRoll()*47:Infinity;
+    let squeeze=(physical||spec?.v===9)&&c.round===0&&turnRoll()<.24?c.approach-23+turnRoll()*47:Infinity;
     const trail=[],frames=[],states=entries.map(e=>({d:0,l:lane(e.i),v:0,cost:0,prev:0,wait:0}));
     let base=0,finished=0,sweep=null,thousand=Infinity;
     const decision=(spec?D-home-910:942)+260*r(), chance=r();
@@ -1401,7 +1409,13 @@ const Cup = (() => {
         if(base>D-790&&base<D-20)desire-=Math.min(.091,e.gap*.004);
         if(turn)p.cost+=Math.max(0,s.l-1)*.032*dt;
         if(turn)desire-=Math.max(0,s.l-1)*.032;
-        if(fight)desire+=.11;
+        if(physical){
+          const duel=base>D-220&&s.d<D&&states.some(q=>q!==s&&Math.abs(q.d-s.d)<2.7&&Math.abs(q.l-s.l)<2);
+          if(duel)desire+=(fight?.11:0)+.009*(e.grit-94)*ease(D-220,D-145,base);
+          const outward=turn?.16*(s.v/17)**2*(155/c.R)*(1+.11*ground+.2*e.fatigue):0;
+          e.outward+=.065*(outward-e.outward);
+          if(e.bump)desire-=e.bump.loss*(1-ease(.12,.8,t-e.bump.at))
+        }else if(fight)desire+=.11;
         // A pursuer with a clear lane can respond to a rival within a length.
         if(spec&&base>D-112&&s.d<D){
           const deficit=states[order[0].i].d-s.d;
@@ -1419,7 +1433,7 @@ const Cup = (() => {
         const ideal=(1-fan)*place+fan*(makingMove?rail+1.48:e.wide);
         const laneGoal=lane(e.i)+(ideal-lane(e.i))*ease(19,275+e.gap*3,base);
         // Check for a channel before reaching the heels of the horse ahead.
-        let channel=laneGoal;
+        let channel=laneGoal+(e.outward||0);
         if(base>D-1000&&s.d<D){
           let blocked=false;
           for(const q of states){
@@ -1441,6 +1455,23 @@ const Cup = (() => {
             }
           }
         }
+        // Only converging shoulders while changing lanes. Never feed brushes to adjudication.
+        if(physical&&base>D-750&&base<D-45&&Math.abs(channel-s.l)>.25&&!e.check&&!e.swerve&&!e.bump){
+          for(const q of states){
+            const delta=q.l-s.l;
+            if(q===s||Math.abs(q.d-s.d)>.96||Math.abs(delta)>1.09||Math.abs(delta)<1.01||delta*(channel-s.l)<=0)continue;
+            const other=entries[states.indexOf(q)];
+            if(other.bump||other.check||other.swerve||desire<q.v+.08)continue;
+            const draw=rand(seed^Math.imul(tick,7919)^Math.imul(e.i*32+other.i,65537));
+            if(draw()>.00075)continue;
+            for(const horse of [e,other]){
+              const dir=horse===e?-Math.sign(delta):Math.sign(delta);
+              horse.bump={at:t,dir,loss:.08+.012*(100-horse.balance)};
+            }
+            break
+          }
+        }
+        if(e.bump&&t-e.bump.at<.65)channel=s.l+e.bump.dir*.17*(1-ease(.1,.65,t-e.bump.at));
         if(e.turnCut&&t-e.turnCut.at<1.25)channel=Math.min(channel,e.turnCut.from-.85);
         if(e.swerve){
           const {from,side,at}=e.swerve;
@@ -1529,7 +1560,10 @@ const Cup = (() => {
         let p=a[e.i],q=b[e.i];
         let d=p[0]+(q[0]-p[0])*u,l=p[1]+(q[1]-p[1])*u,v=p[2]+(q[2]-p[2])*u;
         const early=frames[Math.max(0,k-3)][e.i],later=frames[Math.min(frames.length-1,k+4)][e.i];
-        return {e,d,l,v,...leadPose(e,d),turn:Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
+        const uHit=t-e.bump?.at;
+        if(Math.abs(uHit)<.26)l-=e.bump.dir*.137*(1-ease(0,.26,Math.abs(uHit)));
+        const rock=uHit>=0&&uHit<.9?e.bump.dir*Math.sin(uHit*9)*(1-uHit/.9)*e.bump.loss*.29:0;
+        return {e,d,l,v,...leadPose(e,d),turn:rock+Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
       }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c)
     }
     return {thousand,events,rain,turns:layout.turns,spec,course:c,D,marks,snow,entries,...ruling,ground,weather,pace,seed,sweep,rail,worn,sample,win,end:results.at(-1).finish,splits:marks.map((_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
@@ -2997,6 +3031,9 @@ const Tokyo=(()=>{
          rail(p,q,l)
        }
      }
+     section(track(d0+ds*.5,0),86,start);
+     sections.at(-1).trackBed=true;
+     start=g.count;
      for(let k=0;k<6;k++){
        let d=d0+ds*k/6,p=track(d,36);
        if(nearSpur(p,6))continue;
@@ -3032,6 +3069,7 @@ const Tokyo=(()=>{
    // Open the outside rail where the two turf surfaces meet. On the
    // shared section the main inner rail takes over from the branch.
    const clearance=p=>Math.hypot(Math.max(0,Math.abs(p[0])-STR/2),p[2])-R;
+   const spurStart=g.count;
    if(join)for(let d=-24;d<join;d+=2){
      const next=Math.min(join,d+2);
      for(let m=0;m<8;m++){
@@ -3046,6 +3084,7 @@ const Tokyo=(()=>{
      }
    }
    if(join){
+     section([0,0,0],3000,spurStart);sections.at(-1).trackBed=true;
      const forest=rand(724),gate=route(0),a=gate[3];
      // A tree belt beyond the head of the chute, clear of the oval.
      for(let i=0;i<66;i++){
@@ -3459,13 +3498,14 @@ const View=(()=>{
      const lineView=cam.shot==='photo'||cam.shot==='line';
      const broadcast=['pan','standard','tower','start'].includes(cam.shot);
      const depth=Math.hypot(...sub(target,eye));
-     gl.uniform2f(scene.u.clearView,broadcast?depth*.84:0,height(group[0].d)+.28);
+     const clearHeight=height(group[0].d)+.28;
      env.bind();
      for(let s of sections){
        if(s.outerPost&&(lineView||broadcast))continue;
        if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
+       gl.uniform2f(scene.u.clearView,broadcast&&!s.trackBed?depth*.84:0,clearHeight);
        env.draw(s.first,s.count)
      }
      gl.uniform2f(scene.u.clearView,0,0);
