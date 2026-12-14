@@ -2228,10 +2228,11 @@ const Runners=(()=>{
    const sweep=ease(.13,.211,beat)*(1-ease(.213,.37,beat));
    const cue=raise+.83*sweep;
    const signal=s.signal||0;
+   const cruise=m.cruise||0;
    const seatLift=bounce?surge*(.032+.048*sin(a-.55)):0;
    const thrust=strong?.057*surge*sin(a-.35):0;
-   const hip=[thrust-.094+.029*rhythm+.049*pumping*follow-.014*cue,y+.517+seatLift+.024*rhythm+.012*follow+.054*(1-run)+.022*cue,.022*signal];
-   const baseLean=drive*[0,.018,-.08,.045][style]+.39*(s.easeOff||0)+accent*[0,-.065,-.112,.052][flair]+.29+.28*(1-run)-.054*effort-.032*rhythm-.171*pumping*rhythm+.121*cue;
+   const hip=[thrust-.094-.022*cruise+.029*rhythm+.049*pumping*follow-.014*cue,y+.517+.049*cruise+seatLift+.024*rhythm+.012*follow+.054*(1-run)+.022*cue,.022*signal];
+   const baseLean=.069*cruise+drive*[0,.018,-.08,.045][style]+.39*(s.easeOff||0)+accent*[0,-.065,-.112,.052][flair]+.29+.28*(1-run)-.054*effort-.032*rhythm-.171*pumping*rhythm+.121*cue;
    const lean=clamp(baseLean+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
    const axis=[cos(lean),sin(lean),0],up=[-axis[1],axis[0],0];
    const shoulder=add(hip,mul(axis,.499));
@@ -2240,11 +2241,11 @@ const Runners=(()=>{
    const face=add(shoulder,[.162*cos(neckAngle),.162*sin(neckAngle),0]);
    const limbs=[];
    for(let k of [-1,1]){
-     const H=add(hip,[0,0,k*.105]),ankle=[-.082,y+.046-.01*pitch,.34*k];
+     const H=add(hip,[0,0,k*.105]),ankle=[-.082+.052*cruise,y+.046-.01*pitch,.34*k];
      const knee=bend(H,ankle,.376,.348,1);
      const sh=add(shoulder,[0,-.012,.143*k]),right=k===1;
-     const x=thrust+.785+.066*rhythm+.108*pumping*rhythm+.043*drive-.078*(1-run);
-     const h=y+.415+seatLift*.32+.48*pitch+.024*follow-.013*effort-.016*rhythm;
+     const x=thrust+.785-.035*cruise+.066*rhythm+.108*pumping*rhythm+.043*drive-.078*(1-run);
+     const h=y+.415+.054*cruise+seatLift*.32+.48*pitch+.024*follow-.013*effort-.016*rhythm;
      const target=[x-.046*k*signal-(right?.465*raise+.695*sweep:0),h+.023*k*signal+(right?.423*raise-.116*sweep:0),k*(.192+(right?.215*cue:0))];
      if(right&&salute){
        target[0]=lerp(target[0],sh[0]+.14+.041*cos(a),salute);
@@ -2579,11 +2580,14 @@ const Runners=(()=>{
    const breath=sin(t*2+e.phase*6)*(1-run);
    const y=1.306+path(strideCycle,ph,0)*run+.011*breath-.023*effort;
    const pitch=path(strideCycle,ph,1)*run;
-   const tilt=.83+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
-   const reach=1.034+.143*run+path(strideCycle,ph,2)*run+.041*effort;
+   // Settle after the break. Release the neck before the drive.
+   const cruise=run*ease(38,175,s.d)*(1-ease(D-e.move-145,D-e.move+145,s.d))*(1-effort);
+   const carriage=cruise*(.88+.12*cos(e.phase*TAU));
+   const tilt=.83+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
+   const reach=1.034-.038*carriage+.143*run+path(strideCycle,ph,2)*run+.041*effort;
    const nose=noseAt(tilt);
    const hx=lerp(reach,1.71-nose,1-ease(.5,10,Math.abs(s.d-D)));
-   const hy=y-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
+   const hy=y+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
    const legs=[];
    for(let i=0;i<4;i++){
      const side=i%2?1:-1;
@@ -2592,7 +2596,7 @@ const Runners=(()=>{
      const f=(ph+1-(i>1?.339+.147*leading:.142*leading))%1;
      legs.push(limbPose(i>1,side,f,run,y,pitch,e.stride/scale))
    }
-   return {run,ph,a,effort,scale,y,pitch,hx,hy,legs,tilt}
+   return {run,ph,a,effort,cruise,scale,y,pitch,hx,hy,legs,tilt}
  }
  function horse(g,s,t,cam,own=false){
    const e=s.e,h=e.h,course=s.pos,angle=course[3]-s.turn;
@@ -2696,12 +2700,27 @@ const Runners=(()=>{
      const shin=(u,r,w,c)=>[...mix(knee,ankle,u),r,w,c];
      g.loft([shin(0,.06,.056,white),shin(.123,.057,.054,white),shin(.128,.064,.057,sleeve),shin(.245,.062,.053,sleeve),
        shin(.249,.069,.061,ink),shin(.297,.068,.06,ink),shin(.54,.062,.051,ink),shin(.806,.043,.038,ink),shin(1,.042,.04,ink)],ink,10,3);
-     g.ball(add(ankle,[.042,-.018,.008*k]),.105,.041,.045,ink,.172,11,6,3);
-     if(detailed){
-       const bottom=add(ankle,[.093,-.047,.048*k]),top=[.123,y+.266,.302*k];
-       g.tube(add(bottom,[-.045,0,0]),top,.007,steel);
-       g.tube(add(bottom,[-.045,0,0]),add(bottom,[.035,.009,0]),.008,steel);
-       g.tube(add(bottom,[.035,.009,0]),top,.006,steel);
+     // Heel, instep and toe share the same ankle frame as the stirrup.
+     const foot=(x,h,z=0)=>add(ankle,[x,h-x*(.10+.065*m.cruise),k*(z+.085*x)]);
+     const boot=(x,h,r,w)=>[...foot(x,h),r,w];
+     g.loft([boot(-.061,-.016,.009,.018),boot(-.048,-.013,.037,.036),
+       boot(-.015,-.006,.045,.041),boot(.023,-.009,.042,.041),
+       boot(.072,-.022,.029,.044),boot(.113,-.027,.025,.046),
+       boot(.157,-.027,.022,.04),boot(.18,-.026,.015,.027),
+       boot(.187,-.025,.005,.009)],'#201e22',detailed?12:7,3);
+     if(!far){
+       g.loft([boot(-.056,-.05,.006,.033),boot(.008,-.051,.007,.038),
+         boot(.106,-.054,.006,.046),boot(.157,-.052,.006,.04),
+         boot(.18,-.044,.004,.025)],'#100f11',8);
+       g.loft([boot(-.056,-.06,.008,.031),boot(-.004,-.06,.009,.035)],ink,6);
+       const crown=foot(.095,.063);
+       g.tube(foot(.108,-.066,-.06),foot(.108,-.066,.06),.008,steel);
+       for(const side of [-1,1]){
+         const arch=foot(.102,.024,.058*side);
+         g.tube(foot(.108,-.066,.06*side),arch,.006,steel);
+         g.tube(arch,crown,.006,steel)
+       }
+       g.tube(crown,[.123,y+.266,.302*k],.012,leather)
      }
      g.ball(sh,.079,.084,.07,h.silk===1?pattern:sleeve,0,10,6);
      const armRow=(p,r,v)=>[...p,r,r,null,v];
