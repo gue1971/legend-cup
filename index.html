@@ -643,6 +643,87 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 }
 
 @media(any-pointer:coarse){body,body *:not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+
+#home .wordmark{font-family:Didot,"Bodoni 72","Times New Roman",serif;font-weight:500;letter-spacing:-.045em;line-height:.91;text-align:center;background:linear-gradient(#fffdf1 27%,#f0d59e 68%,#c69855);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 6px #071716)}
+.wordmark span{display:flex;align-items:center;gap:.15em;letter-spacing:.06em;font-size:.88em}
+.wordmark span:before,.wordmark span:after{content:"";height:1px;flex:1;background:#e5c887}
+#home h1{color:#fff3d9;letter-spacing:.26em}
+#entries .entry small{display:block;flex:0 0 3.2em;margin:0;text-align:center;font-size:.83em}
+#entries .entry strong{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis}
+#entries .entry .price{flex:0 0 4.35em;min-width:0;margin:0}
+#entries .entry .form{flex:0 0 3.4em;min-width:0;text-align:center}
+#entries .entry .star{display:block;flex:0 0 1.35em;text-align:center;color:#ffdc94}
+#entries .score{margin:0;flex:none}
+#entries .score>span{width:3.25em}
+#entries .entry strong:hover{color:#ffdf97}
+#sort{white-space:nowrap;min-width:7.6em}
+@media(max-width:1020px){
+ #entries{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none}
+ #entries .entry{min-height:46px}
+}
+@media(max-width:1280px){
+ #entries.scores{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none}
+}
+@media(max-width:550px){
+ #entries.scores .entry{display:grid;grid-template-columns:2em minmax(0,1fr) 3.5em 3em 4.25em 1.6em;grid-template-rows:auto auto;gap:.15em;padding:.45em .25em}
+ #entries.scores .entry .silk{display:none}
+ #entries.scores .score{grid-row:2;grid-column:2/-1;gap:1.2em}
+ #entries.scores .score>span{display:flex;gap:.4em;width:auto}
+}
+@media(max-width:380px){#entries .entry .silk{display:none}#entries .entry{font-size:11px;gap:.2em}}
+#overlay:has(#portrait){padding:20px;background:linear-gradient(145deg,#193f40,#081c22);width:min(94vw,560px);max-height:94svh}
+#detail:has(#portrait) h2{margin:.24em 0 .55em;font-size:clamp(19px,5vw,28px)}
+#detail:has(#portrait) .silk{float:right;margin-right:32px}
+.turntable{position:relative;margin:0 0 12px;overflow:hidden;border-radius:8px}
+#portrait{display:block;width:100%;height:clamp(154px,32svh,275px);touch-action:none;cursor:grab}
+#portrait:active{cursor:grabbing}
+.turntable small{position:absolute;bottom:6px;right:8px;background:#082521ca;padding:.3em .7em;border-radius:15px;font-size:10px;pointer-events:none}
+#detail .stat{display:grid;grid-template-columns:5.2em 1fr 2em;gap:.75em;font-variant-numeric:tabular-nums;text-align:right;color:#f6dfac}
+#detail .stat>span{width:auto;white-space:nowrap;text-align:left;color:white}
+#detail .stat i{height:6px}
+#detail:has(#portrait) p{font-size:14px;line-height:1.55;margin:.8em 0}
+@media(orientation:landscape) and (min-width:680px) and (max-height:560px){
+ #overlay:has(#portrait){width:96vw;padding:16px}
+ #detail:has(#portrait){padding-left:46%;position:relative}
+ #detail .turntable{position:absolute;left:0;top:0;width:43%}
+ #portrait{height:64svh}
+ #detail:has(#portrait) p{font-size:12px;margin:.4em 0}
+ #detail:has(#portrait) .stat{margin:.35em 0}
+}
+#announce{pointer-events:none;text-wrap:balance}
+#announce span{display:inline-block;background:linear-gradient(100deg,#041517e8,#0b2429d9);border-left:.21em solid #72ded1;padding:.37em .94em;box-shadow:0 3px 14px #00191f40;border-radius:3px}
+#announce.spotlight span{border-color:#ffc55c;background:linear-gradient(95deg,#50250cef,#211b13eb)}
+#split:not([hidden]){background:#071f25ea;margin-top:5px;padding:.42em .55em;border-radius:4px;--accent:#96e5c2;line-height:1.2;font-size:clamp(10px,1vw,16px);font-variant-numeric:tabular-nums}
+#split[data-tone=速い]{--accent:#ffad79}
+#split[data-tone=遅い]{--accent:#85d5ff}
+#split header{color:#c3d2d5}
+#split div{display:flex;gap:3%;justify-content:flex-end;align-items:end;height:3.35em;margin:.2em 0}
+#split i{display:flex;flex-direction:column;justify-content:end;width:17.6%;height:100%;font-style:normal;font-size:.91em}
+#split i:after{content:"";background:var(--ink);height:calc(var(--bar)*.63);border-radius:2px 2px 0 0}
+#split strong{display:block;color:var(--accent);font-size:1.6em}
+#split small{font-size:.65em}
+#split b{display:block;color:#fff}
+#turfRead{position:absolute;left:50%;top:17%;transform:translateX(-50%);display:flex;gap:1em;align-items:center;background:#071c20ed;border:1px solid #ffffff38;padding:.72em 1.1em;border-radius:6px;font-size:clamp(12px,1.4vw,22px);white-space:nowrap;pointer-events:none;--strip:#7afc99}
+#turfRead[data-worn=true]{--strip:#ffb572}
+#turfRead b{display:block;color:var(--strip)}
+#turfRead i{width:3.4em;height:2.4em;transform:skew(-16deg);border-left:3px solid white;background:linear-gradient(90deg,var(--strip) 32%,#447556 32% 66%,#538661 66%)}
+.clean #turfRead,#live:has(#infield:not([hidden])) #turfRead{display:none}
+@media(max-width:650px) and (orientation:portrait){#turfRead{top:35%}}
+@media(max-height:500px){#split div{height:2.6em}#announce{padding:0 12%}#announce span{font-size:13px}}
+@keyframes lapRise{from{transform:scaleY(.08)}}
+@keyframes callIn{from{opacity:0;transform:translateY(.45em)}}
+@keyframes lapFlash{from{transform:scale(1.14);text-shadow:0 0 12px currentColor}}
+@keyframes railGlow{50%{box-shadow:-5px 0 15px var(--strip);filter:brightness(1.4)}}
+@media(prefers-reduced-motion:no-preference){
+ #split i:last-child:after{transform-origin:bottom;animation:lapRise .62s ease-out}
+ #split strong,#paceAlert:not([hidden]) strong{animation:lapFlash .78s ease-out}
+ #announce span,#turfRead{animation:callIn .25s ease-out}
+ #turfRead i{animation:railGlow 1s ease-in-out 4}
+}
+@media(min-width:1281px){#entries.scores .entry{font-size:clamp(13px,1.02vw,17px);gap:.44em}}
+@media(max-width:550px){#entries.scores .entry .score span b{display:inline}}
+#turfRead:not([hidden]){animation-name:railGlowIn}
+@keyframes railGlowIn{from{opacity:0}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -668,8 +749,8 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 </nav>
 <main id="home" class="screen">
  <div class="hero">
-  <div class="racebrand">TOKYO　 /　 NAKAYAMA</div>
-  <div class="wordmark" lang="en">LEGEND<br>CUP</div>
+
+  <div class="wordmark" lang="en">LEGEND<span>CUP</span></div>
   <h1><span>レジェンドカップ</span></h1>
   <button class="primary start" id="start">スタート <svg viewBox="0 0 30 22"><path d="M4 2 13 11 4 20M15 2 24 11 15 20"/></svg></button>
   <button id="continueRoad" hidden></button><div class="links">
@@ -690,7 +771,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
     <label for="bed">BGM</label><input id="bed" type="range" min="0" max="140" step="5" value="100" aria-label="BGM音量">
     <output id="bedLabel" for="bed">100%</output>
    </div>
-   <div class="filters"><button id="ranking">総合順位 ›</button><select id="sort" aria-label="出馬表の並び順"><option value="num">馬番順</option><option value="pop">人気順</option><option value="day">調子順</option><option value="points">総合順位順</option></select></div>
+   <div class="filters"><button id="ranking">総合順位 ›</button><button id="sort" value="num" title="タップで並び順を切替">馬番順 ⇄</button></div>
    <div id="voiceStatus" hidden role="status"></div>
   </div>
   <button type="button" id="swapNews" hidden aria-live="assertive"></button>
@@ -716,7 +797,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 
  <div id="patrolPins" hidden><span id="actorPin">↓</span><span id="otherPin">○</span></div>
  <div id="sequence" hidden></div>
- <div id="announce" aria-live="polite"></div>
+ <div id="turfRead" hidden></div><div id="announce" aria-live="polite"></div>
 
  <div id="bottom">
   <div id="tune"><span id="modeDisplay"></span><span id="reach"></span></div>
@@ -825,7 +906,7 @@ const Cup = (() => {
     ['ディープインパクト','鹿毛',0,1,'#84422a','追込',26,740,99,100,97,0,4,7.92,'jc2006','後方で脚をため、コーナーの外から進出。長い直線で一気に差を詰める。'],
     ['オルフェーヴル','栗毛',0,2,'#a8542a','差し',19,720,97,98,99,5,8,7.62,'derby2011','馬場が渋っても力強く伸びる。折り合い次第で末脚の爆発力が大きく変わる。'],
     ['キタサンブラック','鹿毛',0,3,'#482921','逃げ・先行',1,710,97,87,100,4,3,7.82,'jc2016','長いストライドで淡々と刻む。ハナにこだわらず、番手からでも粘り込む。'],
-    ['ゴールドシップ','芦毛',0,4,'#d5d4cf','まくり',29,1060,93,87,100,6,10,7.42,'haruten2015','出脚が鈍くても向正面からロングスパート。消耗戦と道悪で浮上する。'],
+    ['ゴールドシップ','芦毛',0,4,'#aaaeb1','まくり',29,1060,93,87,100,6,10,7.42,'haruten2015','出脚が鈍くても向正面からロングスパート。消耗戦と道悪で浮上する。'],
     ['コントレイル','青鹿毛',0,5,'#282023','差し',15,555,96,98,92,-1,4,7.48,'jc2021','中団で折り合い、直線で素早く反応。良馬場での瞬発力勝負を得意とする。'],
     ['ハーツクライ','鹿毛',0,6,'#79412c','自在',18,730,95,92,98,0,5,7.8,'arima2005','後方からの持続力に加えて、時には意表を突く先行策。早めに動いて押し切る。'],
     ['ヴィクトワールピサ','黒鹿毛',0,7,'#482c29','先行',7,690,92,90,98,3,5,7.56,'arima2010','好位で器用に立ち回る。勝負どころで早めに押し上げ、内でしぶとく粘る。'],
@@ -1097,6 +1178,10 @@ const Cup = (() => {
     if(leader.e.clearRun&&d>D-54){
       const clear=ease(D-54,D-16,d)*ease(1.25,2.85,gap);
       leader.easeOff=clear;
+      if(leader.e.finishAction==='gather'){
+        leader.gather=clear*(1-ease(D+9,D+37,d));
+        leader.easeOff=clear-.86*leader.gather
+      }
       if(leader.e.finishAction==='after'){
         const after=ease(D,D+7,d)*(1-ease(D+29,D+43,d));
         leader.easeOff=after;
@@ -1601,7 +1686,8 @@ const Cup = (() => {
       if(revised&&winner.clearRun){
         const roll=rand(seed^0x76ba791a)();
         const gp=margin>3.15&&late>2.8&&early>2.2&&roll<.52;
-        winner.finishAction=gp?(roll<.04?'early':'after'):roll>.78?'drive':'ease';
+        const coast=rand(seed^0x2f83ce51)();
+        winner.finishAction=gp?(roll<.04?'early':'after'):coast<.4?'gather':coast<.7?'ease':'drive';
         winner.fist=gp;
         winner.clearRun=winner.finishAction!=='drive';
         winner.pat=gp&&roll>=.04&&winner.formType===5;
@@ -1902,7 +1988,7 @@ const Runners=(()=>{
  ].map(([sock,face,tack,fore,hind,hood,roll])=>({sock,face,tack,fore,hind,hood,roll}));
  function cropPhase(s){
    const D=s.e.D||2400;
-   if(s.easeOff>.1)return -1;
+   if(s.easeOff>.1||s.gather>.06)return -1;
    const {start,period}=s.e.crop||Cup.cropTiming(s.e);
    const x=(s.d-start)/period,j=Math.floor(x);
    if(x<0||j>4||start+(j+.32)*period>D-5)return -1;
@@ -2347,7 +2433,8 @@ const Runners=(()=>{
    hip[2]-=.012*armSide*wing;
    const baseLean=.069*cruise+drive*(low?0:[0,.018,-.08,.045][style])+.39*(s.easeOff||0)+accent*(low?0:[0,-.065,-.112,.052][flair])+.29+.28*(1-run)-.054*effort-(low?.013:.032)*rhythm-.171*pumping*rhythm+.121*cue;
    const ridingLean=clamp(baseLean+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
-   const lean=lerp(ridingLean,.61-.022*rhythm,brace),heading=.08*armSide*wing;
+   const gather=s.gather||0;
+   const lean=lerp(lerp(ridingLean,.36-.016*rhythm,gather),.61-.022*rhythm,brace),heading=.08*armSide*wing;
    const axis=[cos(lean)*cos(heading),sin(lean),cos(lean)*sin(heading)],up=[-sin(lean)*cos(heading),cos(lean),-sin(lean)*sin(heading)];
    const shoulder=add(hip,mul(axis,.499));
    const center=u=>add(add(hip,mul(axis,.499*u)),mul(up,(.041+.022*rear)*sin(u*PI)));
@@ -2365,6 +2452,11 @@ const Runners=(()=>{
      target[1]+=.175*brake-.044*hipDrive+.03*extra*follow;
      target[0]+=.082*urge*rhythm+.056*shipPush*follow;
      target[1]+=.049*(urge+shipPush)*follow;
+     if(gather){
+       target[0]=lerp(target[0],.61+.026*rhythm,gather);
+       target[1]=lerp(target[1],y+.505+.29*pitch+.012*follow,gather);
+       target[2]=lerp(target[2],k*.154,gather)
+     }
      if(k===armSide&&wing){
        target[0]=lerp(target[0],sh[0]+.092,wing);
        target[1]=lerp(target[1],sh[1]+.367+.018*follow,wing);
@@ -2722,7 +2814,7 @@ const Runners=(()=>{
    const reach=1.034+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+path(strideCycle,ph,2)*run+.041*effort;
    const nose=noseAt(tilt);
    const hx=lerp(reach,1.71-nose,1-ease(.5,10,Math.abs(s.d-D)));
-   const hy=y+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
+   const hy=y+.045*(s.gather||0)+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
    const legs=[];
    for(let i=0;i<4;i++){
      const side=i%2?1:-1;
@@ -2953,7 +3045,7 @@ const Tokyo=(()=>{
      const name=entries?.find(e=>e.i===i)?.h.name||'';
      // Keep the numeral clear of the boot and leave the name in a narrow hem.
      rect(i*128,0,128,96,'#302065');
-     label(i*128+9,8,110,68,'#302065','#ffffff',i+1,68);
+     label(i*128+9,8,110,68,'#302065','#ffffff',entries?.find(e=>e.i===i)?.portraitNum??i+1,68);
      label(i*128+9,75,110,15,'#302065','#eeeaf6',name,11,'Hiragino Sans,sans-serif');
      rect(i*128,100,128,96,'#dfc532');
      label(i*128+3,103,122,90,'#fff363','#131911',String(i+1),92,'Arial,Helvetica,sans-serif');
@@ -3348,7 +3440,7 @@ const View=(()=>{
  uniform bool screenOn;
  uniform vec3 eye;
  uniform float cloud;
- uniform float wear;
+ uniform float wear,railCue;
  uniform vec2 clearView;
  uniform vec4 beacon;
  uniform bool shadow;
@@ -3411,6 +3503,11 @@ const View=(()=>{
      col=mix(C,vec3(.515,.399,.234),min(.91,path*(.34+.65*torn)));
      col*=.758+.23*grain+.21*blade+.038*sin(coord.x*.57+sin(coord.y*.8));
      col=mix(col,col*vec3(.82,.87,.81),cloud);
+     if(railCue!=0.){
+       float band=smoothstep(0.,.32,lane)*(1.-smoothstep(3.,3.6,lane));
+       vec3 hint=railCue>0.?vec3(.29,1.,.46):vec3(1.,.51,.14);
+       col=mix(col,hint,abs(railCue)*band*(.34+.14*cos(raceTime*5.)));
+     }
      vec2 delta=posW.xz-beacon.xy,axis=beacon.zw;
      if(dot(axis,axis)>.5 && dot(delta,delta)<4.){
        vec2 local=vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x)))/vec2(1.92,.71);
@@ -3506,7 +3603,7 @@ const View=(()=>{
      gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const u={};
-     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','cloud','sheet','wear','beacon','sceneRGB','sceneZ','focal','aperture','pixel','video','screenOn','raceTime','clearView'])u[k]=gl.getUniformLocation(p,k);
+     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','cloud','sheet','wear','railCue','beacon','sceneRGB','sceneZ','focal','aperture','pixel','video','screenOn','raceTime','clearView'])u[k]=gl.getUniformLocation(p,k);
      return {p,u}
    }
    let scene=program(vert,frag),sky=program(skyV,skyF);
@@ -3582,7 +3679,7 @@ const View=(()=>{
        sceneCourse=Cup.course;({g,sections}=Tokyo.stadium());env.replace(g)
      }
      paint(group);
-     const w=innerWidth,h=innerHeight;
+     const w=cam.preview?.width||innerWidth,h=cam.preview?.height||innerHeight;
      const trackDetail=['rider','follow','side','chase','dash'].includes(cam.shot);
      const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*Math.max(scale,trackDetail?.90:.78);
      if(canvas.width!==Math.round(w*pixelRatio)||canvas.height!==Math.round(h*pixelRatio)){
@@ -3603,6 +3700,7 @@ const View=(()=>{
      bind(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
      gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform3fv(scene.u.eye,eye);gl.uniform1i(scene.u.shadow,0);const wear=.08+.13*ground+(worn?.45:0)+(.21+.06*ground)*ease(0,Cup.course.D,group[0].d);
      gl.uniform1f(scene.u.wear,wear);
+     gl.uniform1f(scene.u.railCue,t<-.3?(worn?-1:1)*ease(-4,-3.35,t)*(1-ease(-1,-.3,t)):0);
      const selected=cam.shot==='rider'?null:group.find(s=>s.e.i===focus);
      if(selected){
        const [x,,z,a]=selected.pos,angle=a-selected.turn;
@@ -3623,7 +3721,7 @@ const View=(()=>{
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
        gl.uniform2f(scene.u.clearView,broadcast&&!s.trackBed?depth*.84:0,clearHeight);
-       env.draw(s.first,s.count)
+       if(s.count)env.draw(s.first,s.count)
      }
      gl.uniform2f(scene.u.clearView,0,0);
      const pace=group[0].d;
@@ -3657,8 +3755,8 @@ const View=(()=>{
      gl.uniform4f(scene.u.plane,ax,1,az,-p[1]-p[0]*ax-p[2]*az);
      gl.uniform1i(scene.u.shadow,1);gl.enable(gl.STENCIL_TEST);gl.enable(gl.BLEND);
      gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
-     runners.draw();gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
-     gl.uniform1i(scene.u.shadow,0);runners.draw();
+     if(moving.count)runners.draw();gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
+     gl.uniform1i(scene.u.shadow,0);if(moving.count)runners.draw();
      // Capture a previous broadcast frame, never sample the framebuffer being written.
      if(rt&&Math.abs(t-lastVideo)>.145){
        const w=canvas.width,h=canvas.height;
@@ -4967,12 +5065,42 @@ function silk(h){
  return '<svg class="silk" viewBox="0 0 42 38" aria-hidden="true"><path fill="'+s+'" d="M13 5 5 8 1 30l8 2 4-14 3 1V7zm16 0 8 3 4 22-8 2-4-14-3 1V7z"/><path fill="'+b+'" d="'+((h.silk===3||h.silk===5)?'M6 10l7 2-1 3-7-2zm-1 7 6 2-1 3-6-2zm-2 7 7 2-1 3-7-2zM36 10l-7 2 1 3 7-2zm1 7-6 2 1 3 6-2zm2 7-7 2 1 3 7-2z':h.silk===2?'M7 9h3L6 31H3zm25 0h3l4 22h-3z':'M3.8 15l8.7 2-1 5-8.8-2zm34.4 0-8.7 2 1 5 8.8-2z')+'"/><path fill="'+c+'" d="M13 5h16v28H13z"/><g fill="'+p+'">'+motif+'</g><path d="M16 4q5 6 10 0" stroke="#0a193d" stroke-width="2.5" fill="none"/><path d="M13 32.5h16M2 29l7 2m24 0 7-2" stroke="#05102b55" stroke-width="2"/></svg>'
 }
 const pairing=h=>'<strong>'+h.name+'<span class="jockey">'+h.jockey.name+(h.previous?'<b class="swap" title="'+h.previous+' から変更">乗替</b>':'')+'</span></strong>';
+function portrait(h){
+ const canvas=$('portrait');
+ if(!canvas?.isConnected)return;
+ const ctx=canvas.getContext('2d'),d=Cup.course.D-115,pos=Cup.track(d,9);
+ const runner=page==='draw'?race.entries.find(entry=>entry.h.id===h.id):null;
+ const e={h,i:0,cap:runner?.cap||'#e6cf93',portraitNum:runner?.num??h.id+1,stride:h.stride,phase:0,move:h.move,D:Cup.course.D};
+ const horse={e,d,pos,turn:0,v:0},[x,y,z,a]=pos;
+ const target=[x-1.63*Math.cos(a),y+1.25,z+1.63*Math.sin(a)];
+ let angle=.24,dragX=null,queued=false;
+ function draw(){
+   queued=false;if(!canvas.isConnected||!$('overlay').open)return;
+   try{
+     renderer ||= View.init($('field'));
+     const w=canvas.clientWidth,height=canvas.clientHeight;
+     if(!w||!height)return;
+     const radius=Math.max(6.4,9.35*height/w),theta=angle-a;
+     const eye=[target[0]+radius*Math.sin(theta),y+1.72,target[2]+radius*Math.cos(theta)];
+     renderer.render([horse],0,{eye,target,fov:26,preview:{width:w,height},shot:'study',hideStand:true},0,1,false,0,true);
+     const field=$('field');
+     canvas.width=field.width;canvas.height=field.height;ctx.drawImage(field,0,0)
+   }catch(err){console.warn(err);canvas.parentElement.textContent='3D表示にはWebGL 2が必要です'}
+ }
+ function queue(){if(!queued){queued=true;requestAnimationFrame(draw)}}
+ canvas.onpointerdown=ev=>{dragX=ev.clientX;canvas.setPointerCapture(ev.pointerId)};
+ canvas.onpointermove=ev=>{if(dragX!=null){angle+=(ev.clientX-dragX)*5/canvas.clientWidth;dragX=ev.clientX;queue()}};
+ canvas.onlostpointercapture=()=>dragX=null;
+ canvas.onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();angle+=ev.key==='ArrowLeft'?-.25:.25;queue()}};
+ const observer=new ResizeObserver(queue);observer.observe(canvas);
+ $('overlay').addEventListener('close',()=>observer.disconnect(),{once:true});queue()
+}
 function profile(h){
- let html='<div class="kicker">HORSE PROFILE</div>'+silk(h)+'<h2>'+h.name+'</h2><div class="info"><span>'+(h.sex?'牝':'牡')+'　'+h.coat+'</span><span>'+h.style+'</span></div><p>'+h.note+'</p><p><b>鞍上　'+h.jockey.name+'</b><br>'+h.jockey.plan+'。</p>';
+ let html='<div class="kicker">HORSE PROFILE</div>'+silk(h)+'<h2>'+h.name+'</h2><div class="turntable"><canvas id="portrait" tabindex="0" aria-label="左右ドラッグまたは矢印キーで回転"></canvas><small>↔　ドラッグで回転</small></div><div class="info"><span>'+(h.sex?'牝':'牡')+'　'+h.coat+'</span><span>'+h.style+'</span></div><p>'+h.note+'</p><p><b>鞍上　'+h.jockey.name+'</b><br>'+h.jockey.plan+'。</p>';
  for(let [label,v] of [['スピード',h.speed],['瞬発力',h.kick],['持久力',h.stamina]]){
    html+='<div class="stat"><span>'+label+'</span><i style="--value:'+v+'%"></i>'+v+'</div>'
  }
- showDialog(html+'<a target="_blank" rel="noopener noreferrer" href="'+h.url+'">参考レース　'+h.reference+'（JRA）↗</a>')
+ showDialog(html+'<a target="_blank" rel="noopener noreferrer" href="'+h.url+'">参考レース　'+h.reference+'（JRA）↗</a>');portrait(h)
 }
 const pts=x=>String(+x.toFixed(2));
 const winners=()=>race.results.filter((e,i)=>i===0||e.place===1);
@@ -5004,7 +5132,7 @@ function newRace(reset=false){
  wake();if(reset||!road||road.rounds.length===3)road=Cup.series(seed32());
  race=Cup.heat(road);save('road',road);archive=false;roadReplay=false;replay=false;slow=false;
  focus=race.entries.findIndex(e=>e.h.id===selected);
- $('sort').value='num';showEntries(false);AudioTrack.effect('draw')
+ setOrder('num');showEntries(false);AudioTrack.effect('draw')
 }
 let roadReplay=false;
 function ranking(){
@@ -5039,7 +5167,14 @@ $('detail').onclick=ev=>{
  if(focus>=0)setCamera('standard',false)
 };
 $('totals').onclick=$('ranking').onclick=ranking;
-$('sort').onchange=()=>showEntries(false,true);
+const orders={num:'馬番順',pop:'人気順',day:'調子順',points:'総合順位順'};
+function setOrder(key){
+ $('sort').value=key;$('sort').textContent=orders[key]+' ⇄'
+}
+$('sort').onclick=()=>{
+ const keys=Object.keys(orders).slice(0,road.rounds.length?4:3);
+ setOrder(keys[(keys.indexOf($('sort').value)+1)%keys.length]);showEntries(false,true)
+};
 const notices=new WeakSet();
 function showEntries(profileMode,sorting=false){
  navigate(profileMode?'profile':'draw');
@@ -5081,13 +5216,13 @@ function showEntries(profileMode,sorting=false){
  $('entries').innerHTML=shown.map(e=>'<button class="entry" data-i="'+e.i+'">'+(profileMode?'':num(e))+silk(e.h)+pairing(e.h)+'<small>'+e.h.style+'</small>'+score(e)+(profileMode?'':'<span class="form '+(e.day>.25?'strong':'')+'">'+e.condition+'</span><span class="price">'+e.odds.toFixed(1)+'倍<em>'+e.pop+'番人気</em></span>')+'<span class="star">' +(profileMode?'›':'☆')+'</span></button>').join('');
  const list=Array.from($('entries').children);
  function mark(){
-   $('favTip').innerHTML=profileMode?'馬名を選ぶと、特徴と代表レースが見られます。':focus<0?'馬名を選ぶと、その馬を追跡できます。':'<b>★ '+race.entries[focus].h.name+'</b> を追跡　もう一度押すと解除';
+   $('favTip').innerHTML=profileMode?'馬名を選ぶと、特徴と代表レースが見られます。':focus<0?'馬名でプロフィール　☆で追跡':'<b>★ '+race.entries[focus].h.name+'</b> を追跡　★で解除';
    if(!profileMode)list.forEach((b,row)=>{const i=shown[row].i;b.classList.toggle('picked',focus===i);b.setAttribute('aria-pressed',String(focus===i));b.lastElementChild.textContent=focus===i?'★':'☆'})
  }
  list.forEach((b,row)=>{const i=shown[row].i;
    b.classList.toggle('switched',!!shown[row].h.previous);
     if(!profileMode&&!touchUI)b.animate?.([{opacity:0,transform:'translateY(-5px)'},{opacity:1,transform:'translateY(0)'}],{duration:230,delay:i*38,fill:'backwards'});
-    b.onclick=()=>{AudioTrack.effect('tap');if(profileMode)return profile(horses[i]);
+    b.onclick=ev=>{AudioTrack.effect('tap');if(profileMode||ev?.target?.closest?.('strong')||ev?.target?.closest?.('.silk'))return profile(shown[row].h);
       focus=focus===i?-1:i;selected=focus===-1?-1:race.entries[i].h.id;mark()}
  });
  mark()
@@ -5169,7 +5304,9 @@ function startRace(again,photo=false,from=null){
    console.error(err);showDialog('<h2>3D映像を開始できません</h2><p>WebGL 2に対応したSafari、Chrome、Edgeなどで開いてください。</p><p id="error" class="note"></p>');$('error').textContent=String(err.message);return
  }
  navigate('race');ranks();replay=again;slow=photo;finishedHorn=false;
- hideBoard();stage='';lastCue=null;prepareRace();calls=prepared;voiceLabel();
+ hideBoard();stage='';lastCue=null;lastSplit=-2;
+ $('turfRead').dataset.worn=String(!!race.worn);
+ $('turfRead').innerHTML='<i></i><div><small>内ラチ沿い　／　芝・'+going[race.ground]+'</small><b>'+(race.worn?'内側に傷み　外を回すか？':'グリーンベルト　内を取れるか？')+'</b></div>';prepareRace();calls=prepared;voiceLabel();
  $('sequence').hidden=true;$('quit').textContent='終了';
  t=from??(photo?race.win-1.54:preStart.at);
  $('onAir').textContent=course().name;
@@ -5583,7 +5720,28 @@ function markers(group,pick,project){
    return
  }
 }
+let lastSplit=-2;
+function lapPanel(j){
+ if(lastSplit===j)return;
+ lastSplit=j;
+ const box=$('split');
+ box.hidden=j<0;if(j<0)return;
+ const end=i=>i<0?0:race.marks?.[i]??(i+1)*200;
+ const lap=i=>race.splits[i]-(race.splits[i-1]||0);
+ const par=(59.9+[0,.73,1.85,3.34][race.ground])/5;
+ const delta=j>=2?+(lap(j-1).toFixed(1))-Number(lap(j).toFixed(1)):0;
+ const diff=par-lap(j),tone=j===0?'開幕':diff>.26?'速い':diff<-.26?'遅い':'標準';
+ const trend=j===0?'発走から'+end(0)+'m':j===1?'最初の加速':Math.abs(delta)<.15?'一定の流れ':(delta>0?'▲ 加速 ':'▼ 減速 ')+Math.abs(delta).toFixed(1)+'秒';
+ let bars='';
+ for(let i=Math.max(0,j-4);i<=j;i++){
+   const gap=par-lap(i);
+   bars+='<i style="--bar:'+ (i===0?20:clamp(52+gap*34,12,100))+'%;--ink:'+(i===0?'#bac7cc':gap>.26?'#ff9969':gap<-.26?'#71ceff':'#92e1b9')+'">'+lap(i).toFixed(1)+'</i>'
+ }
+ box.dataset.tone=tone;
+ box.innerHTML='<header>'+end(j).toLocaleString('ja-JP')+'m　'+clock(race.splits[j])+'</header><div>'+bars+'</div><strong>'+lap(j).toFixed(1)+'<small>秒 '+tone+'</small></strong><b>'+trend+'</b>'
+}
 function hud(group,pick,project,now){
+ $('turfRead').hidden=t>=-.32||!!inquiry||!!stage||slow;
  packView(group);
  $('paceAlert').hidden=t<(race.thousand??race.splits[4]);
  placeRanks(group,project,now);
@@ -5607,11 +5765,12 @@ function hud(group,pick,project,now){
  $('reach').textContent=stage||pending()||inquiry?'':(t>.1?rank+'番手　':'')+deficit+(pick.v*3.6).toFixed(1)+' km/h';
 
  const cue=t<0?preStart:calls(t);
- if(lastCue!==cue){$('announce').classList.toggle('spotlight',!!cue?.spotlight);$('announce').textContent=cue?.text||'';lastCue=cue}
+ if(lastCue!==cue){$('announce').classList.toggle('spotlight',!!cue?.spotlight);$('announce').innerHTML=cue?.text?'<span></span>':'';
+ if($('announce').firstElementChild)$('announce').firstElementChild.textContent=cue.text;lastCue=cue}
  $('announce').style.opacity=inquiry||paused||slow||stage||!cue||(singleShot(mode)&&!cue.spotlight)?0:1;
  if(!inquiry&&!paused&&!slow&&!stage)narrator.read(cue,t,voiceOn&&volume,speed,top.d>course().D-course().home-50);
  let j=race.splits.findLastIndex(v=>v<=t);
- $('split').textContent=j>=0?(race.marks?.[j]??(j+1)*200).toLocaleString('ja-JP')+'m　'+clock(race.splits[j])+'　'+(race.splits[j]-(race.splits[j-1]||0)).toFixed(1)+'秒':'';
+ lapPanel(j);
  drawMap(group)
 }
 function render(now,delta){
