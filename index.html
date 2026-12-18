@@ -542,13 +542,13 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 #infield{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;pointer-events:auto;background:linear-gradient(#03120fc4,#02130edf);backdrop-filter:blur(7px);animation:boardIn .36s ease-out}
 @keyframes boardIn{from{opacity:.15}to{opacity:1}}
 #live:has(#infield:not([hidden])) :is(#hud,#minimap,#bottom,#sequence,#announce,#restore){visibility:hidden}
-.scoreFrame{position:relative;width:10.5em;padding:.32em .38em .18em;font-size:min(7.85vw,4.7vh,42px);color:white;background:#09090e;border:.14em solid #81858a;box-shadow:0 0 0 .045em #242729,0 .6em 1.5em #000a,inset 0 0 0 .06em #27272e;font-family:Arial,"Hiragino Sans",sans-serif;font-weight:700;line-height:1}
+.scoreFrame{position:relative;width:10.5em;padding:.32em .38em .18em;font-size:min(7.85vw,4.7vh,42px);color:white;background:#09090e;border:.14em solid #81858a;box-shadow:0 0 0 .045em #242729,0 .6em 1.5em #000a,inset 0 0 0 .06em #27272e;font-family:Arial,"Hiragino Sans",sans-serif;font-weight:500;line-height:1}
 .scoreFrame:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#08081200 35%,#08081255 70%);background-size:3px 3px}
 .boardHead,.boardRow{display:grid;grid-template-columns:1.25em 3.8em 1fr;align-items:center;gap:.32em}
 .boardHead{height:2.15em}
 #venue{writing-mode:vertical-rl;font-size:.81em;justify-self:center;letter-spacing:.06em}
 #raceNo{font-size:1.52em;letter-spacing:.06em;text-align:center}
-#lights{font-size:1.32em;line-height:1.36;text-align:center;letter-spacing:.1em;text-indent:.1em;background:#292933;animation:lampOn .32s ease-out}
+#lights{font-weight:500;font-size:1.32em;line-height:1.36;text-align:center;letter-spacing:.1em;text-indent:.1em;background:#292933;animation:lampOn .32s ease-out}
 [data-state=official] #lights{background:#ed101f;text-shadow:0 0 .1em #fff9}
 [data-state=stewards] #lights{background:#1256e8;box-shadow:inset 0 0 .4em #30a5ff}
 [data-state=judging] #lights,[data-state=revised] #lights{background:#f1b12e;color:#180e05}
@@ -559,12 +559,12 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 .boardRow>span:first-child{display:grid;place-items:center;border-radius:50%;width:1.46em;height:1.46em;background:#106ada;box-shadow:inset 0 0 .2em #52adff;font:700 .86em/1 Georgia,serif}
 .scoreFrame b,.boardGap,#finishTrack,#raceNo{color:#ffb733;text-shadow:0 0 .13em #ff8b1b55;font-variant-numeric:tabular-nums}
 .boardRow b{font:600 1.49em/1.02 Menlo,monospace;text-align:right;padding-right:.15em;background:#202027;min-height:1.02em;letter-spacing:.04em}
-.boardGap{position:relative;font-size:.84em;white-space:nowrap;top:-1.06em;margin-left:1.16em;font-weight:600;text-align:center;line-height:1.2;min-height:1.2em;background:#1c1c23}
+.boardGap{position:relative;font-size:.84em;white-space:nowrap;top:-1.06em;margin-left:1.16em;font-weight:500;text-align:center;line-height:1.2;min-height:1.2em;background:#1c1c23}
 .boardGap:before{content:'>';position:absolute;right:calc(100% + .12em);color:#464650;font-size:1.18em;line-height:1}
 .boardFoot{display:grid;grid-template-columns:2.46em 1fr;gap:.34em;padding-top:.28em;border-top:1px solid #393944}
 .trackCell,.boardTimes{display:grid;align-items:center;text-align:center}
 .trackCell{font-size:.85em}
-#finishTrack{background:#202027;font-size:1.24em;line-height:1.35}
+#finishTrack{font-weight:500;background:#202027;font-size:1.24em;line-height:1.35}
 #boardDistance{font-size:.63em}
 .boardTimes{grid-template-columns:1.8em 1fr;text-align:right;gap:.06em}
 .boardTimes span{white-space:nowrap;font-size:.54em;text-align:center}
@@ -895,6 +895,19 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 
 #callSparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #callSparks i{position:absolute;left:-3px;top:-4px;width:6px;height:8px;background:currentColor;clip-path:polygon(50% 0,65% 37%,100% 50%,65% 63%,50% 100%,35% 63%,0 50%,35% 37%)}
+
+.visionWall{display:flex;align-items:stretch;max-width:96vw;box-shadow:0 .6em 2em #0009}
+.visionFilm{display:none;position:relative;overflow:hidden;background:#0b1014;border:solid #858c90;border-width:4px 0 4px 4px}
+#finishStill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reviewNotice{display:none}
+[data-state=stewards] .reviewNotice{position:absolute;inset:1.5%;display:grid;place-content:center;gap:.22em;text-align:center;letter-spacing:.38em;text-indent:.38em;font:600 min(7vw,13vh)/1.25 'Hiragino Sans',sans-serif;color:#fff7eb;background:linear-gradient(#981310,#bc3832 24%,#e7c9b4 52%,#b42a21 83%,#921311);border:3px solid #f5e7cc;box-shadow:0 0 0 5px #202e76;text-shadow:0 .05em .06em black;-webkit-text-stroke:.065em #19171e;paint-order:stroke fill}
+.reviewNotice small{font-size:.42em;letter-spacing:.06em;text-indent:0;-webkit-text-stroke:.12em #19171e}
+@media(min-aspect-ratio:6/5) and (min-width:600px){
+ .visionWall{width:min(94vw,188vh);border:2px solid #303338}
+ .visionFilm{display:block;flex:1}
+ #infield .visionWall .scoreFrame{font-size:min(2.05vw,4.1vh);box-shadow:none;flex:none}
+ .visionWall .scoreFrame:has(.boardRow:nth-child(6)){font-size:min(1.9vw,3.7vh)!important}
+}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -991,6 +1004,8 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   </div>
  </div>
  <div id="infield" hidden>
+   <div class="visionWall">
+   <div class="visionFilm"><canvas id="finishStill" aria-label="ゴール時の映像"></canvas><div class="reviewNotice">審議中<small>着順の確定をお待ちください</small></div></div>
    <div class="scoreFrame" role="status">
      <div class="boardHead"><span id="venue"></span><span id="raceNo"></span><strong id="lights"></strong></div>
      <div id="placings"></div>
@@ -999,6 +1014,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
        <div class="boardTimes"><span>タイム</span><b id="finishClock"></b><span>4F</span><b id="lastFour"></b><span>3F</span><b id="lastThree"></b></div>
      </div>
      <div id="raceName"></div>
+   </div>
    </div>
    <div id="decisionCall"></div><button id="toResult">結果へ　›</button>
  </div>
@@ -1321,13 +1337,19 @@ const Cup = (() => {
   }
   // Relaxation is confined to an unchallenged leader. Use a centred velocity
   // sample, so seeking and replaying a finish produce exactly the same pose.
-  function posture(pack,frames,k,c=courses[1]){
+  function posture(pack,frames,k,c=courses[1],thousand=60,ground=0){
     const {D,track}=c;
     const leader=pack[0],d=leader.d,i=leader.e.i;
     if(d<228){
       // Opening drives are visual only. Fade the effort as the lead settles.
       const contest=ease(22,65,d)*(1-ease(148,222,d))*(1-ease(.9,2.1,d-pack[1].d));
-      for(const s of pack)s.openingDrive=contest*(1-ease(1.1,2.1,d-s.d));
+      const par=59.9+[0,.73,1.85,3.34][ground];
+      const tempo=.65*ease(-1.65,1.35,par-thousand)+.35*ease(16.9,18.35,leader.v);
+      for(const s of pack){
+        const close=1-ease(1.1,2.1,d-s.d);
+        s.openingDrive=contest*close*(.12+.88*tempo);
+        s.earlyTempo=tempo
+      }
       const u=clamp((d-18)/210),shift=gatePitch*(1-u*u*(3-2*u));
       const drift=-gatePitch*6*u*(1-u)/210;
       for(const s of pack){
@@ -1934,7 +1956,7 @@ const Cup = (() => {
         if(Math.abs(uHit)<.26)l-=e.bump.dir*.137*(1-ease(0,.26,Math.abs(uHit)));
         const rock=uHit>=0&&uHit<.9?e.bump.dir*Math.sin(uHit*9)*(1-uHit/.9)*e.bump.loss*.29:0;
         return {e,d,l,v,after:t-e.finish,brake,...leadPose(e,d),turn:rock+(e.turnShock?.contact?-.085*brake:0)+Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
-      }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c)
+      }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c,thousand,ground)
     }
     return {surface,thousand,events,rain,turns:layout.turns,spec,course:c,D,marks,snow,entries,...ruling,ground,weather,pace,seed,sweep,rail,worn,sample,win,end:results.at(-1).finish,splits:marks.map((_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
   }
@@ -2050,7 +2072,7 @@ const Cup = (() => {
         let p=a[e.i],q=b[e.i];
         let d=p[0]+(q[0]-p[0])*u,l=p[1]+(q[1]-p[1])*u,v=p[2]+(q[2]-p[2])*u;
         return {e,d,l,v,turn:Math.atan2(q[1]-p[1],Math.max(.4,q[0]-p[0])),pos:track(d,l)}
-      }).sort((a,b)=>a.d>=2400&&b.d>=2400?a.e.finish-b.e.finish:b.d-a.d),frames,k)
+      }).sort((a,b)=>a.d>=2400&&b.d>=2400?a.e.finish-b.e.finish:b.d-a.d),frames,k,courses[1],Math.min(...entries.map(e=>e.splits[4])),ground)
     }
     dress(entries);
     return {entries,results,ground,weather,pace,seed,sample,win,end:results.at(-1).finish,splits:Array.from({length:12},(_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
@@ -2629,12 +2651,13 @@ const Runners=(()=>{
    const wing=s.wing||0,armSide=s.standArm||1,yaw=armSide*wing*.68;
    const shipPush=s.e.uchida?drive:0;
    const opening=(s.openingDrive||0)*run;
-   const urge=Math.max(opening*(low?.36:.8),low?0:s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0);
+   const cadence=1-(1-(s.earlyTempo??1))*(1-ease(155,225,s.d));
+   const urge=Math.max(opening*(low?.58:.9),cadence*(low?0:s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0));
    const rear=mode===2?(m.cruise||0):0,hipDrive=mode===3?drive:0;
    const kickBack=mode===4?drive*Math.max(0,sin(a-.46))**2:0;
    const spring=mode===1?drive:0;
    const extra=urge*.85+spring*.66+(mode===0?.64*surge:0);
-   const pumping=low?.20*power+.28*opening:extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
+   const pumping=low?.20*power+.46*opening:extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
    const rhythm=-cos(a-.01)*run,follow=sin(a-.23)*run;
    const stroke=cropPhase(s),beat=stroke<0?1:stroke%1;
    const raise=ease(.012,.116,beat)*(1-ease(.13,.22,beat));
@@ -3253,7 +3276,7 @@ const Tokyo=(()=>{
  const {Mesh,add,mul,sub,mix,unit,dot,cross,Y,tone,rgb,TAU}=Geo;
  const {sin,cos,PI}=Math,{track,height,rand,ease}=Cup;
  const finishColors=['#622c72','#142b4a','#aa2034'];
- function atlas(entries){
+ function atlas(entries,ground=0){
    const cse=Cup.course,place=cse.right?"NAKAYAMA":"TOKYO";
    const page=document.createElement('canvas');page.width=page.height=2048;
    const c=page.getContext('2d'),random=rand(178);
@@ -3282,6 +3305,12 @@ const Tokyo=(()=>{
    for(const x of [0,1616])label(x,500,432,70,'#888575','#fffdf4','LEGEND   CUP',37,'Georgia,serif');
    label(280,700,1180,170,'#10252c','#e0c389',cse.en+'   /   '+place+'    '+cse.D+' m',60);
    label(1470,700,564,170,'#142630','#f4e9d9','芝  '+cse.D+'m   '+cse.dir,54,'Hiragino Sans,sans-serif');
+   // Separate tiles for the live infield display and its race clock.
+   label(0,580,330,104,'#080910','#ffbf48',cse.city+'  '+(cse.round+1)+'R',72);
+   label(340,580,330,104,'#080910','#ffbf48','芝 '+Cup.going[ground]+' '+cse.D+'m',58);
+   for(let i=0;i<5;i++)label(680+i*80,580,76,104,'#1259aa','#ffffff',['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][i],63);
+   for(let i=0;i<11;i++)label(1080+i*64,580,62,104,'#080910','#ffb733',i===10?'.':String(i),88);
+   label(1790,580,250,104,'#080910','#f1f3fc','タイム',62);
    const ink=finishColors[cse.round];
    label(288,888,590,94,ink,'#fff5d8',cse.en,77,'Georgia,serif');
    if(cse.right){
@@ -3293,7 +3322,7 @@ const Tokyo=(()=>{
      for(let i=0;i<cse.name.length;i++){
        const ch=cse.name[i],x=1402-(i+.5)*step;
        c.save();c.translate(x,935);c.rotate(Math.PI/2);
-       if(ch==='ー')rect(-3,-step*.41,6,step*.82,'#fff5d8');
+       if(ch==='ー')rect(-6,-step*.44,12,step*.88,'#fff5d8');
        else{
          c.font='900 '+step+'px Hiragino Sans,sans-serif';
          c.fillStyle='#fff5d8';
@@ -3452,22 +3481,17 @@ const Tokyo=(()=>{
    sections.at(-1).grandstand=true;
    const standsEnd=g.count;
    const boardZ=R-86;
-   // Slender supports behind the video wall and two timing boards.
-   for(let x of [-119,-92,-65,-38,-11]){
-     g.box(x,2.8,boardZ,1.42,5.6,1.88,'#555d5b');
+   // From the stands the timing tower always sits on the viewer's right.
+   const dir=Cup.course.right?-1:1,wallX=u=>-65+dir*u;
+   for(const x of [-110,-86,-65,-44,-20]){
+     g.box(x,2,boardZ,1.42,4,1.88,'#555d5b');
      g.box(x,.45,boardZ,4.25,.9,3.5,'#6e776d')
    }
-   g.box(-65,13,boardZ,127,18.95,2.22,'#101c1f');
-   g.box(-65,22.52,boardZ,127.4,.31,2.5,'#c0cbc5');
-   g.box(-65,3.52,boardZ,127.4,.37,2.5,'#344a42');
-   g.quad([-101,22,boardZ+1.22],[-29,22,boardZ+1.22],[-29,4,boardZ+1.22],[-101,4,boardZ+1.22],
-     '#fafafa',7,Cup.course.right?[1,1,-1,-1]:[0,1,1,-1]);
-   for(let dx of [-1,1]){
-     const x=-65+dx*49.45,z=boardZ+1.19;
-     g.decal([x-12.72,21.8,z],[x+12.72,21.8,z],[x+12.72,15.1,z],[x-12.72,15.1,z],dx===1?1024:0,340,1024,150);
-     g.box(x,14.84,z,25.4,.12,.08,'#ddc48b');
-     g.decal([x-12.72,9,z],[x+12.72,9,z],[x+12.72,4.05,z],[x-12.72,4.05,z],dx===1?1470:280,700,dx===1?564:1180,170);
-   }
+   g.box(-65,13,boardZ,110,19.3,2.22,'#c0c5cc');
+   g.box(-65,13,boardZ+1.1,109,18.6,.15,'#090b10');
+   const wallZ=boardZ+1.22;
+   g.quad([wallX(-54),22,wallZ],[wallX(42),22,wallZ],[wallX(42),4,wallZ],[wallX(-54),4,wallZ],
+     '#fafafa',7,[0,1,1,-1]);
    g.ball([0,.065,0],137,.05,32,'#739699',0,28,4);
    section([0,0,0],3000,standsEnd);
    const slices=72;
@@ -3552,17 +3576,24 @@ const Tokyo=(()=>{
    section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
    return {g,sections}
  }
- // Turf Vision uses the live order, including in replays.
- function vision(g,group){
+ // Live top five and elapsed time. Never show a provisional order during review.
+ function vision(g,group,time=0){
    g.pose();
-   const z=Cup.R-86+1.26;
-   const half=group.length/2,cell=25.38/half;
-   for(let i=0;i<group.length;i++){
-     const e=group[i].e,x=-65+(i<half?-49.45:49.45)-12.65+cell*(i%half);
-     g.decal([x,14.14,z],[x+cell-.38,14.14,z],[x+cell-.38,9.9,z],[x,9.9,z],112*e.i,100,112,96);
-     g.box(x+(cell-.38)*.5,9.64,z,cell-.49,.21,.1,e.cap)
+   const z=Cup.R-86+1.28,dir=Cup.course.right?-1:1;
+   const tile=(x,y,w,h,u,width,v=580,height=104)=>{
+     const left=-65+dir*(42.4+x),right=left+dir*w;
+     g.quad([left,y,z],[right,y,z],[right,y-h,z],[left,y-h,z],'#ffffff',1,[u/2048,v/2048,width/2048,height/2048])
+   };
+   tile(0,22,10,2.1,0,330);
+   for(let i=0;i<5;i++){
+     const e=group[i].e,y=19.45-i*2.28;
+     tile(.3,y,2,2,680+i*80,76);
+     tile(4,y,3,2,112*e.i,112,100,96)
    }
-
+   tile(0,8,11,1.85,340,330);
+   tile(0,5.8,3,1.7,1790,250);
+   const digits=Cup.clock(Math.max(0,time)).replace(':','.');
+   for(let i=0;i<digits.length;i++)tile(3.1+i*1.28,5.8,1.27,1.7,1080+64*(digits[i]==='.'?10:Number(digits[i])),62)
  }
  function finishBoard(g,z){
    const {right,round}=Cup.course,ink=finishColors[round],gold='#f1cb79',rim='#fff5d8';
@@ -3813,7 +3844,7 @@ const View=(()=>{
    if(tex.z>7.5){
      col*=.88+.16*norm.y;
    }else if(tex.z>6.5){
-     col=screenOn?texture(video,vec2(tex.x,.5+(tex.y-.5)*min(1.,float(textureSize(video,0).x)/(4.*float(textureSize(video,0).y))))).rgb:texture(sheet,(vec2(0.,340.)+vec2(tex.x,1.-tex.y)*vec2(1024.,150.))/2048.).rgb;
+     col=screenOn?texture(video,vec2(tex.x,.5+(tex.y-.5)*min(1.,float(textureSize(video,0).x)/(5.333*float(textureSize(video,0).y))))).rgb:texture(sheet,(vec2(0.,340.)+vec2(tex.x,1.-tex.y)*vec2(1024.,150.))/2048.).rgb;
      col=col*.95+vec3(.013,.017,.022);
    }else if(tex.z>5.5){
      vec4 foliage=texture(sheet,tex.xy);
@@ -4025,10 +4056,10 @@ const View=(()=>{
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.activeTexture(gl.TEXTURE0);
    let drawn,lastVideo=-Infinity;
-   function paint(group){
+   function paint(group,ground){
      if(drawn===group.find(s=>s.e.i===0).e)return;
      drawn=group.find(s=>s.e.i===0).e;lastVideo=-Infinity;
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,Tokyo.atlas(group.map(s=>s.e)));
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,Tokyo.atlas(group.map(s=>s.e),ground));
      gl.generateMipmap(gl.TEXTURE_2D)
    }
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -4038,7 +4069,7 @@ const View=(()=>{
      if(sceneCourse!==Cup.course){
        sceneCourse=Cup.course;({g,sections}=Tokyo.stadium());env.replace(g)
      }
-     paint(group);
+     paint(group,ground);
      const w=innerWidth,h=innerHeight;
      const trackDetail=['rider','follow','side','chase','dash'].includes(cam.shot);
      const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*Math.max(scale,trackDetail?.90:.78);
@@ -4088,7 +4119,7 @@ const View=(()=>{
      gl.uniform2f(scene.u.clearView,0,0);
      const pace=group[0].d;
      props.clear();
-     if(!hideOrder)Tokyo.vision(props,group);
+     if(!hideOrder)Tokyo.vision(props,group,t);
      if(pace<170)Tokyo.gates(props,t,group.length);
      moving.clear();
      for(let s of group){
@@ -5057,7 +5088,7 @@ const Commentary=((Cup)=>{
        }
      }
      const duration=estimate(speechText);
-     if(time+duration>lastWord+.18)return false;
+     if(time+duration>stopAt+.18)return false;
      cue(time,()=>text,duration+.44);
      const c=cues.at(-1);
      Object.assign(c,{live:true,topic,powers,speechText,heat:Math.max(c.heat,topic==='dominant'?1:topic==='burst'?.99:.78)});
@@ -5071,7 +5102,14 @@ const Commentary=((Cup)=>{
      return true
    }
    for(const [id,time] of called)seen.set(id,time);
-   for(let time=start;time<lastWord-1.48;time+=.26){
+   // Reserve three breaths when a third horse is close or a late run joins the duel.
+   const dashStart=r.win-4.65;
+   const scramble=[dashStart,r.win-2.8,lastWord,r.win].some(time=>{
+     const [a,b,c]=r.sample(time);
+     return a.d-c.d<1.25
+   });
+   const stopAt=scramble?dashStart:lastWord;
+   for(let time=start;time<stopAt-1.48;time+=.26){
      if(time<quietUntil)continue;
      const g=r.sample(time),[a,b,c]=g,left=D-a.d,gap=a.d-b.d;
      const past=r.sample(time-2.4),soon=r.sample(Math.min(r.win,time+1.65)),next=r.sample(Math.min(r.win,time+4.5));
@@ -5170,9 +5208,28 @@ const Commentary=((Cup)=>{
      }
      if(time<quietUntil){lastLeader=id;lastSecond=b.e.i}
    }
-   const emphatic=celebrated&&cues.at(-1).text.includes('強さ');
-   cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?(emphatic?'圧倒的だ！':'強い！'):b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
-   Object.assign(cues.at(-1),{live:true,powers:{},topic:'post'});
+   if(scramble){
+     const named=new Set();
+     for(const time of [dashStart,r.win-3.1,r.win-1.55]){
+       const g=r.sample(time),a=g[0],soon=r.sample(Math.min(time+1.55,r.win));
+       const candidates=g.filter(s=>!named.has(s.e.i)).map(s=>{
+         const next=soon.find(u=>u.e===s.e);
+         const gap=a.d-s.d,closing=s.v-a.v,remaining=soon[0].d-next.d;
+         const repeat=time-(seen.get(s.e.i)??-99)<2.75;
+         return {s,gap,remaining,score:remaining+.22*gap-.65*closing+(repeat?3:0)}
+       }).filter(x=>x.gap<2.6||x.remaining<1.5).sort((u,v)=>u.score-v.score);
+       const s=candidates[0]?.s||a;
+       named.add(s.e.i);
+       const text=nm(s)+'！';
+       cue(time,()=>text,1.54);
+       Object.assign(cues.at(-1),{live:true,rapid:true,heat:1,topic:'sprint',
+         powers:{[s.e.i]:s===a&&a.d-g[1].d>2.4?0:2},speechText:(shortNames[nm(s)]||nm(s))+'！'})
+     }
+   }else{
+     const emphatic=celebrated&&cues.at(-1).text.includes('強さ');
+     cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?(emphatic?'圧倒的だ！':'強い！'):b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
+     Object.assign(cues.at(-1),{live:true,powers:{},topic:'post'});
+   }
    // Utility calls only displace a brief interjection, never the split or a roll call.
    const ev=r.events?.find(e=>e.time<r.win-3.8&&e.type==='ヨレ'&&r.events.some(x=>!x.turn&&x.actor===e.actor&&x.target!=null)&&r.sample(e.time).slice(0,6).some(s=>s.e.i===e.actor));
    if(ev){
@@ -6191,7 +6248,19 @@ function resultMargin(e,i,order,final){
  const prev=order.slice(0,i).findLast(x=>x.finish<=e.finish&&!x.penalty)||order[i-1];
  return gap(e.finish,final?prev.finish:order[i-1].finish)
 }
+function captureFinish(){
+ if(innerWidth<600&&innerHeight<600)return;
+ const photo=$('finishStill'),group=race.sample(race.win);
+ const cam=View.camera(group,race.win,'line',-1,0,1,innerWidth/innerHeight);
+ // Leave room for the goal arch when the wide display crops the vertical edges.
+ cam.fov*=1.32;
+ cam.target[1]+=.62;
+ renderer.render(group,race.win,cam,race.weather,resolution,race.worn,race.ground,true,-1,railSignal,race.surface);
+ photo.width=field.width;photo.height=field.height;
+ photo.getContext('2d').drawImage(field,0,0)
+}
 function board(next){
+ if($('infield').hidden)captureFinish();
  stage=next;boardTime=0;
  const final=stage==='revised'||stage==='official',official=stage==='official';
  const order=final?race.results:race.arrival;
