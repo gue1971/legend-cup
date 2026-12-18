@@ -542,40 +542,53 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 #infield{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;pointer-events:auto;background:linear-gradient(#03120fc4,#02130edf);backdrop-filter:blur(7px);animation:boardIn .36s ease-out}
 @keyframes boardIn{from{opacity:.15}to{opacity:1}}
 #live:has(#infield:not([hidden])) :is(#hud,#minimap,#bottom,#sequence,#announce,#restore){visibility:hidden}
-.scoreFrame{position:relative;width:18.8em;max-width:96vw;font-size:min(4.7vw,4.78vh,39px);background:linear-gradient(#35433f 0%,#232d2b 5%,#52615c 6%,#34453f 8%,#1b2a26 91%,#394a44);border-radius:.12em;border:1px solid #76827d;padding:.43em .55em .12em;box-shadow:0 .76em 1.65em #0009,0 0 0 .11em #14221d,inset 0 3px 1px #aaa9;transform:perspective(49em) rotateX(-2deg)}
-.boardHead{background:#195341;color:#f9f6e8;display:grid;align-items:center;text-align:center;grid-template-columns:4.4em 1fr 4.4em;border:1px solid #081a14;box-shadow:inset 0 1px 2px #b5c2b363;font-size:.68em;font-weight:800;line-height:2.25}
-#venue,#raceNo{background:#123c32;letter-spacing:.12em}
-#raceName{letter-spacing:.05em}
-.boardCore{position:relative;margin-top:.23em;background:#090e0f;color:#f9b95a;border:2px solid #101513;box-shadow:0 1px 2px #8e9187,inset 0 .16em .32em black;padding:.26em .45em}
-.boardCore:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#0004 72%);background-size:max(2px,.095em) max(2px,.095em)}
-#lights{display:grid;grid-template-columns:1.38fr 1fr 1fr;gap:.34em;margin-bottom:.24em}
-#lights span{box-shadow:inset 0 0 0 1px #64747165;background:#101719;text-align:center;font-weight:700;font-size:1.08em;letter-spacing:.24em;text-indent:.24em;color:#3a4243;line-height:1.62}
-[data-state=judging] #lights span:first-child{color:#ffcf57;background:#31250d;text-shadow:0 0 10px #fb9c1399;animation:lamp 1.04s ease-in-out infinite}
-@keyframes lamp{50%{color:#e29732;text-shadow:none}}
-[data-state=official] #lights span:last-child{background:#d6131b;color:white;box-shadow:inset 0 0 .37em #fb392b;outline:1px solid #ff5946;outline-offset:-1px;text-shadow:0 0 6px #ff6555,0 0 13px #f23620;animation:lightOn .28s ease-out}
-@keyframes lightOn{0%{filter:brightness(1.9)}100%{filter:none}}
-.boardRow{display:grid;grid-template-columns:3fr 5fr 4fr;align-items:stretch;text-align:center;line-height:1.25em;border-bottom:1px solid #63716878}
-.boardRow>*{display:flex;justify-content:center;align-items:center;height:1.62em;border-right:1px solid #63716875}
-.boardRow>*:last-child{border:0;font-size:.76em;height:auto}
-.boardRow b{height:auto;color:#ffd06b;font:bold 1.34em/1.2 ui-monospace,Menlo,monospace;letter-spacing:.035em;text-shadow:0 0 .25em #ff8e2363}
-.boardRow span:first-child{color:#d2e4df;font-family:Arial}
-.boardLabels span,.boardLabels span:last-child,.boardLabels span:first-child{font:600 .54em/1.8 system-ui;color:#c4d8cc;letter-spacing:.22em;height:auto}
-.boardFoot{display:flex;justify-content:space-between;padding:.54em .42em .22em;color:#e3eee8;font:600 .62em/1.3 Arial,sans-serif;letter-spacing:.065em}
-#finishClock{color:#ffcc6c}
-.plate{font:bold italic .35em/2 Georgia;text-align:center;letter-spacing:.34em;color:#bbc5b8}
+.scoreFrame{position:relative;width:10.5em;padding:.32em .38em .18em;font-size:min(7.85vw,4.7vh,42px);color:white;background:#09090e;border:.14em solid #81858a;box-shadow:0 0 0 .045em #242729,0 .6em 1.5em #000a,inset 0 0 0 .06em #27272e;font-family:Arial,"Hiragino Sans",sans-serif;font-weight:700;line-height:1}
+.scoreFrame:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#08081200 35%,#08081255 70%);background-size:3px 3px}
+.boardHead,.boardRow{display:grid;grid-template-columns:1.25em 3.8em 1fr;align-items:center;gap:.32em}
+.boardHead{height:2.15em}
+#venue{writing-mode:vertical-rl;font-size:.81em;justify-self:center;letter-spacing:.06em}
+#raceNo{font-size:1.52em;letter-spacing:.06em;text-align:center}
+#lights{font-size:1.32em;line-height:1.36;text-align:center;letter-spacing:.1em;text-indent:.1em;background:#292933;animation:lampOn .32s ease-out}
+[data-state=official] #lights{background:#ed101f;text-shadow:0 0 .1em #fff9}
+[data-state=stewards] #lights{background:#1256e8;box-shadow:inset 0 0 .4em #30a5ff}
+[data-state=judging] #lights,[data-state=revised] #lights{background:#f1b12e;color:#180e05}
+@keyframes lampOn{from{filter:brightness(2)}}
+#placings{margin:.18em 0 .28em}
+.boardRow{height:1.78em}
+.scoreFrame:has(.boardRow:nth-child(6)){font-size:min(7vw,4vh,40px)}
+.boardRow>span:first-child{display:grid;place-items:center;border-radius:50%;width:1.46em;height:1.46em;background:#106ada;box-shadow:inset 0 0 .2em #52adff;font:700 .86em/1 Georgia,serif}
+.scoreFrame b,.boardGap,#finishTrack,#raceNo{color:#ffb733;text-shadow:0 0 .13em #ff8b1b55;font-variant-numeric:tabular-nums}
+.boardRow b{font:600 1.49em/1.02 Menlo,monospace;text-align:right;padding-right:.15em;background:#202027;min-height:1.02em;letter-spacing:.04em}
+.boardGap{position:relative;font-size:.84em;white-space:nowrap;top:-1.06em;margin-left:1.16em;font-weight:600;text-align:center;line-height:1.2;min-height:1.2em;background:#1c1c23}
+.boardGap:before{content:'>';position:absolute;right:calc(100% + .12em);color:#464650;font-size:1.18em;line-height:1}
+.boardFoot{display:grid;grid-template-columns:2.46em 1fr;gap:.34em;padding-top:.28em;border-top:1px solid #393944}
+.trackCell,.boardTimes{display:grid;align-items:center;text-align:center}
+.trackCell{font-size:.85em}
+#finishTrack{background:#202027;font-size:1.24em;line-height:1.35}
+#boardDistance{font-size:.63em}
+.boardTimes{grid-template-columns:1.8em 1fr;text-align:right;gap:.06em}
+.boardTimes span{white-space:nowrap;font-size:.54em;text-align:center}
+.boardTimes b{font:600 1.13em/1.08 Menlo,monospace}
+#raceName{font-size:.49em;text-align:center;letter-spacing:.18em;color:#d0d1d9;line-height:1.8}
+@media(prefers-reduced-motion:no-preference){
+[data-state=stewards] #lights,[data-state=judging] #lights{animation:reviewLamp 1s steps(1,end) infinite}
+.boardRow b,.boardGap{animation:revealNumber .14s both}
+.boardRow:nth-child(2)>*{animation-delay:.08s}
+.boardRow:nth-child(3)>*{animation-delay:.16s}
+.boardRow:nth-child(4)>*{animation-delay:.24s}
+.boardRow:nth-child(n+5)>*{animation-delay:.32s}
+}
+@keyframes reviewLamp{70%{filter:brightness(.55)}}
+@keyframes revealNumber{from{color:transparent;text-shadow:none}}
 #decisionCall{height:2.4em;max-width:92vw;margin-top:1em;font-size:clamp(13px,min(2.1vw,2.6vh),28px);text-align:center;text-shadow:0 1px 4px black}
 #toResult{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:4vw;padding:.6em 1em;font-size:clamp(12px,1.5vw,17px);border:1px solid #ffffff62;border-radius:3px;background:#0f2727}
 @media(max-height:490px){.scoreFrame{font-size:4.38vh}#decisionCall{margin-top:.5em}}
 
-[data-state=stewards] #lights span:nth-child(2){background:#075bd7;color:white;box-shadow:inset 0 0 .38em #52adff;text-shadow:0 0 6px #9ae0ff}
-[data-state=stewards] .boardRow:not(.boardLabels)>:not(:first-child){animation:inquiryBlink .95s steps(1,end) infinite}
-@keyframes inquiryBlink{65%{opacity:.08}}
-[data-state=revised] .boardRow b,[data-state=arrival] .boardRow b{animation:lightOn .26s ease-out}
 #live.dissolve::after{content:'';position:fixed;inset:0;z-index:12;background:#081312;animation:veil .7s ease both;pointer-events:none}
 #finish:not([hidden]) .container{animation:veil .72s ease-out both}
 @keyframes veil{from{opacity:0}to{opacity:1}}
 @media(max-height:490px){#decisionCall{max-width:62vw;margin-top:.5em;font-size:12px}#infield .scoreFrame{font-size:4vh}}
-@media(prefers-reduced-motion:reduce){[data-state=stewards] .boardRow:not(.boardLabels)>:not(:first-child){animation:none;color:#90caff}#live.dissolve::after,#finish:not([hidden]) .container{animation:none}}
+@media(prefers-reduced-motion:reduce){#live.dissolve::after,#finish:not([hidden]) .container{animation:none}}
 
 #swapNews{position:fixed;inset:0;z-index:90;width:100%;height:100%;background:#020d16d9;backdrop-filter:blur(6px);display:grid;place-content:center;gap:1rem;color:#fff;overflow:auto}
 #swapNews[hidden]{display:none}
@@ -848,7 +861,7 @@ body[data-screen=profile] #entries .entry{grid-template-columns:2.8em 1fr 3.2em 
 #leaders.expanded.twoColumns{grid-template-columns:repeat(2,minmax(0,1fr))}
 #announce b{font-weight:inherit;color:#ffdf89}
 #reach b{color:var(--ink);text-shadow:0 1px 3px #000}
-body:not([data-screen=race]) #highlight{display:none}
+body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{display:none}
 #highlight[aria-pressed=true]{color:#ffdc89}
 #highlight[aria-pressed=false]{opacity:.6}
 @media(max-width:500px){#tools #highlight{position:absolute;top:48px;right:0}#minimap{margin-right:36px}}
@@ -979,13 +992,13 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  </div>
  <div id="infield" hidden>
    <div class="scoreFrame" role="status">
-     <div class="boardHead"><div id="venue"></div><div id="raceName"></div><span id="raceNo"></span></div>
-     <div class="boardCore">
-       <div id="lights"><span>写真判定</span><span>審議</span><span>確定</span></div>
-       <div id="placings"></div>
-       <div class="boardFoot"><span id="finishTrack"></span><span id="finishClock"></span></div>
+     <div class="boardHead"><span id="venue"></span><span id="raceNo"></span><strong id="lights"></strong></div>
+     <div id="placings"></div>
+     <div class="boardFoot">
+       <div class="trackCell">芝<strong id="finishTrack"></strong><small id="boardDistance"></small></div>
+       <div class="boardTimes"><span>タイム</span><b id="finishClock"></b><span>4F</span><b id="lastFour"></b><span>3F</span><b id="lastThree"></b></div>
      </div>
-     <div class="plate">LEGEND CUP</div>
+     <div id="raceName"></div>
    </div>
    <div id="decisionCall"></div><button id="toResult">結果へ　›</button>
  </div>
@@ -6186,22 +6199,29 @@ function board(next){
  $('toResult').textContent=official?'結果へ　›':'判定を進める　›';
  $('sequence').hidden=true;
  $('venue').textContent=course().city;
- $('raceNo').textContent='第'+(course().round+1)+'戦';
+ $('raceNo').textContent=(course().round+1)+'R';
+ $('lights').textContent=({judging:'写真',arrival:'入線',stewards:'審議',revised:'変更',official:'確定'})[stage];
  $('raceName').textContent=course().name;
- $('finishTrack').textContent='芝 '+meters()+'m　'+going[race.ground];
- $('finishClock').textContent='TIME　'+clock(order[0].finish);
+ $('finishTrack').textContent=going[race.ground];
+ $('boardDistance').textContent=meters()+'m';
+ $('finishClock').textContent=clock(order[0].finish).replace(':','.');
+ // Race sectionals use the first crossing at each pole, not one horse's splits.
+ const sectional=n=>((Math.round(race.splits.at(-1)*10)-Math.round(race.splits.at(-n-1)*10))/10).toFixed(1);
+ $('lastFour').textContent=sectional(4);
+ $('lastThree').textContent=sectional(3);
  $('infield').dataset.state=stage;
  $('decisionCall').textContent='';
- $('placings').innerHTML='<div class="boardRow boardLabels"><span>'+(final?'着順':'到達順位')+'</span><span>馬番</span><span>着差</span></div>'+
-   order.filter(e=>(final?e.place:e.arrived)<=5).map((e,i)=>{
-     const empty=stage==='judging'&&race.blanks.has(e.i);
-     const rank=empty?i+1:final?e.place:e.arrived;
-     const margin=empty?'':resultMargin(e,i,order,final);
-     return '<div class="boardRow"><span>'+rank+'</span><b>'+(empty?'':e.num)+'</b><span>'+margin+'</span></div>'
-   }).join('');
+ const top=order.filter(e=>(final?e.place:e.arrived)<=5);
+ const blank=e=>stage==='judging'&&race.blanks.has(e.i);
+ $('placings').innerHTML=top.map((e,i)=>{
+   const empty=blank(e),rank=empty?i+1:final?e.place:e.arrived;
+   const margin=!i||empty||blank(order[i-1])?'':resultMargin(e,i,order,final).replace('馬身','');
+   return '<div class="boardRow"><span>'+['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][rank-1]+'</span><b>'+(empty?'':e.num)+'</b>'+
+     (i?'<span class="boardGap">'+margin+'</span>':'')+'</div>'
+ }).join('');
  $('infield').hidden=false;
  if(official||stage==='arrival')AudioTrack.effect('tap');
- reviewLine(official?'confirm':stage)
+ reviewLine(official?(verdict.board?'confirm':'closing'):stage)
 }
 function nextPhase(){
  if(stage==='judging')return board('arrival');
@@ -6212,11 +6232,7 @@ function nextPhase(){
 }
 $('toResult').onclick=nextPhase;
 function resolveFilm(){
- if(verdict.board)board(race.blanks.size?'judging':'arrival');
- else{
-   stage='outro';boardTime=0;
-   reviewLine('closing')
- }
+ board(verdict.board?(race.blanks.size?'judging':'arrival'):'official')
 }
 function advanceShow(dt){
  if(inquiry){
@@ -6238,17 +6254,9 @@ function advanceShow(dt){
    return t>race.win+1.13
  }
  if(replay&&!verdict.photo)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
- if(stage==='outro'){
-   boardTime+=dt;
-   const title=calls.verdict.title;
-   if(title&&boardTime>=3.2)reviewLine('title');
-   const extra=title?4.8:0;
-   if(boardTime>2.72+extra)$('live').classList.add('dissolve');
-   return boardTime>3.45+extra
- }
  if(onBoard()){
    boardTime+=dt;
-   const delay={judging:calls.verdict.judging?.window||3.3,arrival:calls.verdict.arrival?.window||1.22,stewards:4.25,revised:calls.verdict.revised?.window||3.2,official:calls.verdict.confirm?.window||3.8};
+   const delay={judging:calls.verdict.judging?.window||3.3,arrival:calls.verdict.arrival?.window||1.22,stewards:4.25,revised:calls.verdict.revised?.window||3.2,official:calls.verdict.confirm?.window||3.45};
    if(stage==='official'&&calls.verdict.title){
      if(boardTime>=delay.official)reviewLine('title');
      delay.official+=4.8
@@ -6492,7 +6500,7 @@ function hud(group,pick,project,now,pulse){
 function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
- const shot=stage==='photo'||stage==='outro'&&verdict.second||slow&&mode==='line'?'photo':stage?'line':mode;
+ const shot=stage==='photo'||slow&&mode==='line'?'photo':stage?'line':mode;
  const shipShot=shot==='auto'&&!inquiry&&race.results[0].shipGP&&t>=race.win+.12&&t<race.win+5.3;
  let cam=View.camera(subjects,t,shipShot?'shipWin':shot,shipShot?race.results[0].i:focus,turn,zoom,innerWidth/innerHeight,tilt);
  $('live').classList.toggle('finishFilm',cam.shot==='photo'||cam.shot==='line');
@@ -6518,7 +6526,6 @@ function frame(now){
  if(page==='race'){
    if(!paused){
      if(onBoard()){/* The clock stops while the board is in shot. */}
-     else if(stage==='outro')t+=dt*.2;
      else if(hold>0)hold=Math.max(0,hold-dt);
      else if(freeze>0)freeze-=dt;
      else{
