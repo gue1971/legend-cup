@@ -879,6 +879,11 @@ body:not([data-screen=race]) #highlight{display:none}
 #highlight[aria-pressed=true] svg{filter:drop-shadow(0 0 4px #ffbb5077)}
 @media(max-height:520px) and (min-width:650px){#detail .dossier header{padding:0;grid-template-columns:auto minmax(0,1fr)}}
 @media(max-width:649px){.dossier{display:block}#overlay:has(.dossier){padding:14px}}
+
+#callSparks{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;filter:drop-shadow(0 0 3px #ffb000)}
+#callSparks::before,#callSparks::after{content:"";position:absolute;background:#fffbdc}
+#callSparks::before{width:3px;height:6px;left:-1.5px;top:-3px;border-radius:50%;box-shadow:-19px -7px #ffe57c,-13px -18px white,-5px -27px #fff298,6px -22px white,16px -15px #ffe065,21px -3px white,-24px 5px white,12px -30px #ffd54a}
+#callSparks::after{width:12px;height:10px;left:-6px;top:-14px;clip-path:polygon(0 0,50% 34%,100% 0,50% 100%);background:#ffeb85}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -951,6 +956,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  <div id="minimap"><canvas id="map" width="520" height="194"></canvas></div>
  <canvas id="pack" width="1200" height="160" hidden></canvas>
 
+ <div id="callSparks" hidden aria-hidden="true"></div>
  <div id="patrolPins" hidden><span id="actorPin">↓</span><span id="otherPin">○</span></div>
  <div id="sequence" hidden></div>
  <div id="announce" aria-live="polite"></div>
@@ -4693,6 +4699,7 @@ const Commentary=((Cup)=>{
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル'};
  const readings={
+   '逃げ切った':'にげきった','押し切った':'おしきった','続く':'つづく',
    '切り':'きり','来た':'きた','強い':'つよい','すごい脚':'すごいあし','突き放す':'つきはなす','突き抜け':'つきぬけ','最内':'さいうち','大外':'おおそと','急坂':'きゅうざか','あとわずか':'あとわずか',
    '交わし':'かわし','交わす':'かわす','捉え':'とらえ','保っ':'たもっ','残し':'のこし','残っ':'のこっ','残した':'のこした','残って':'のこって','粘り':'ねばり','粘っ':'ねばっ','前に':'まえに','先か':'さきか','先に':'さきに','入口':'いりぐち','狭く':'せまく','点灯':'てんとう','審議':'しんぎ','脚色':'あしいろ','際どい':'きわどい','並ん':'ならん','出て':'でて','一歩':'いっぽ','抜け':'ぬけ','進路':'しんろ','最後':'さいご','凌い':'しのい','差した':'さした','追い比べ':'おいくらべ','踏ん張':'ふんば','届いた':'とどいた',
    '乗り替わ':'のりかわ','総合優勝':'そうごうゆうしょう','決め':'きめ','決まり':'きまり','手綱':'たづな','最終戦':'さいしゅうせん','残して':'のこして','今回':'こんかい',
@@ -4869,27 +4876,23 @@ const Commentary=((Cup)=>{
      return '前半の1000メートルは、'+split(time)+'。'+(band==='ハイ'?choice('速い流れです。','かなり飛ばしています。'):
         band==='スロー'?choice('ゆったりと流れています。','スローペースです。'):choice('平均ペースです。','よどみのない流れです。'))
    },5.2);
-   const straight=D-home;
    const side=(s,a)=>s.l<a.l-1?'内から':s.l>a.l+1?'外から':'';
-   call(straight-(D===2000?167:213),(g,a,b)=>{
-     const compact=a.d-g.at(-1).d<17;
-     return compact?'馬群が固まって、第4コーナーへ。':
-       (D===2500?'中山の第4コーナー、':'第4コーナーを回ります。')+(a.d-b.d<1.2?'先頭は2頭。':nm(a)+'が先頭。')
-   });
-   if(D!==2000)call(straight-146,g=>{
-     const before=r.sample(at(straight-287));
-     const best=g.slice(1,10).map(s=>({s,n:before.findIndex(p=>p.e===s.e)-g.indexOf(s)})).sort((a,b)=>b.n-a.n)[0];
-     return best.n>=2?side(best.s,g[0])+nm(best.s)+'が進出！':null
-   },3);
+   // Leave room for the final backstretch roll call, including at Nakayama.
+   const corner=D===2500?590:620;
+   const cornerFive=r.sample(at(D-corner)).slice(0,5);
+   call(D-corner,()=>nm(cornerFive[0])+'が先頭！',3.4);
+   call(D-corner+51,()=> '続く'+nm(cornerFive[1])+'、'+nm(cornerFive[2])+'！',3.4);
+   call(D-corner+111,()=> 'その後ろに'+nm(cornerFive[3])+'、'+nm(cornerFive[4])+'！',3.45);
+   for(const c of cues.slice(-3))c.spotlight=true;
    // Select the subject by projected pressure, describe only visible moves.
-   const start=at(straight+1),lastWord=at(D-29);
+   const start=at(D-corner+177),lastWord=at(D-29);
    const seen=new Map(),lit=new Set(),bursts=new Set();
    let lastLeader=null,lastTopic='',quietUntil=0,packCalled=false;
    function live(time,text,topic,powers={}){
      const estimate=line=>Math.max(1.55,.111*reading(line).length+.49);
      const limit=Math.min(lastWord-time+.18,topic==='duel'?1.85:topic==='pair'?2.45:topic==='burst'?2.1:time>r.win-8?1.88:2.42);
      let speechText=text;
-     if(['duel','burst','pair','chase','pass'].includes(topic)){
+     if(['second','move','duel','burst','pair','chase','pass'].includes(topic)){
        for(const [full,short] of Object.entries(shortNames)){
          if(estimate(speechText)<=limit)break;
          speechText=speechText.replace(full,short)
@@ -4909,7 +4912,8 @@ const Commentary=((Cup)=>{
      lastTopic=topic;quietUntil=time+duration+.24;
      return true
    }
-   call(straight-84,(g,a,b)=>a.d-b.d<1.2?'先頭はこの2頭！':nm(a)+'が先頭！',3);
+   let lastSecond=cornerFive[1].e.i;
+   for(const s of cornerFive)seen.set(s.e.i,start-3);
    for(let time=start;time<lastWord-1.48;time+=.26){
      if(time<quietUntil)continue;
      const g=r.sample(time),[a,b,c]=g,left=D-a.d,gap=a.d-b.d;
@@ -4935,7 +4939,19 @@ const Commentary=((Cup)=>{
      const power=s=>lit.has(s.e.i)||left<125?0:1;
      const due=time>=quietUntil+(left<140?.58:1.1);
      const lead=(text,topic='lead')=>live(time,text,topic,{[id]:obvious?0:1});
-     if(time===start&&!best&&ahead&&gap<3){
+     const secondMove=past[0].e.i===id&&(lastSecond!==b.e.i||past[1].e.i!==b.e.i)&&recent(b)>=3&&
+       (soon[1].e.i===b.e.i||soon[0].e.i===b.e.i);
+     const pressing=gap<6&&b.v>a.v+.22&&margin<gap&&recent(b)>5;
+     const mover=g.slice(1,7).find(s=>recent(s)>5&&s.v>a.v+.28&&
+       past.indexOf(get(past,s))-g.indexOf(s)>=2&&a.d-s.d<9);
+     if((secondMove||pressing)&&!changed&&(!best||best.s===b||!best.burst)){
+       const phrase=gap<1.25&&b.v>a.v+.2?'、交わすか！':secondMove?'が2番手に進出！':'が迫る！';
+       live(time,lane(b)+nm(b)+phrase,'second',{[b.e.i]:2})
+     }else if(!best&&mover&&left<350){
+       live(time,lane(mover)+nm(mover)+'！','move',{[mover.e.i]:2})
+     }else if(lastTopic==='second'&&!changed&&ahead&&gap<4&&recent(a)>4&&!best){
+       lead('粘る'+nm(a)+'！')
+     }else if(time===start&&left<home&&!best&&ahead&&gap<3){
        live(time,D===2500?'さあ、最後の直線！':'府中の長い直線へ！','home')
      }else if(best&&(best.burst||!ahead||best.score>1.35||due)){
        const {s,burst,behind,closing}=best,k=s.e.i;
@@ -4968,7 +4984,7 @@ const Commentary=((Cup)=>{
        const shout=gap<.8?'さあ、どっちだ！':gap>3.5&&margin>=gap?'突き放した！':gap>2.4&&recent(a)>3?nm(a)+'！':gap>2.4?'まだ先頭！':b.v>a.v+.22?'差が詰まる！':'踏ん張る！';
        live(time,shout,'drive')
      }
-     if(time<quietUntil)lastLeader=id
+     if(time<quietUntil){lastLeader=id;lastSecond=b.e.i}
    }
    cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?'強い！':b.v>a.v+.38&&a.d-b.d<2?'届くか！':'あとわずか！',1.6);
    Object.assign(cues.at(-1),{live:true,powers:{},topic:'post'});
@@ -4976,7 +4992,7 @@ const Commentary=((Cup)=>{
    const ev=r.events?.find(e=>e.time<r.win-3.8&&e.type==='ヨレ'&&r.events.some(x=>!x.turn&&x.actor===e.actor&&x.target!=null)&&r.sample(e.time).slice(0,6).some(s=>s.e.i===e.actor));
    if(ev){
      const s=r.entries[ev.actor],when=ev.time+.28;
-     const line=cues.find(c=>!c.live&&c.at>=when&&c.at-when<2.85&&c.at<r.win-3);
+     const line=cues.find(c=>!c.live&&!c.spotlight&&c.at>=when&&c.at-when<2.85&&c.at<r.win-3);
      if(line)line.text='おっと、'+s.h.name+'、少し'+(s.swerve.side>0?'外':'内')+'にヨレた！'
    }
    const decision=Cup.decision(r),film=Cup.presentation(r);
@@ -5003,7 +5019,9 @@ const Commentary=((Cup)=>{
    cue(r.win+.014,()=>decision.close?
      multi?packCall():film.photo?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
      half:
-     film.inquiry?'先頭でゴール板を通過！':decision.lengths>=3?winner+'、圧勝のゴールイン！':
+     film.inquiry?'先頭でゴール板を通過！':
+     defend&&[600,500,400,300,200].every(m=>r.sample(at(D-m))[0].e.i===first.i)?
+       winner+choice('、逃げ切った！','、押し切った！','、粘った！'):decision.lengths>=3?winner+'、圧勝のゴールイン！':
      winner+(defend?'、先頭でゴールイン！':'、差し切ってゴールイン！'),3.18);
    const phrase=(text,heat=.82,window=3.4)=>({at:0,text,heat,window,goal:true});
    const verdict={};
@@ -5139,6 +5157,8 @@ const Commentary=((Cup)=>{
      c.mentions=hits.map((m,i)=>({id:m.id,start:Math.min(reading(spoken.slice(0,m.at)).length/reading(spoken).length*span,(i+.35)*span/hits.length),power:c.live?(c.powers[m.id]||0):hot&&i===0?2:1,hot:hot&&i===0}))
    }
    const lookup=t=>{const i=cues.findLastIndex(c=>c.at<=t);return i>=0&&t<cues[i].at+cues[i].life?cues[i]:null};
+   const lights=cues.flatMap(c=>c.mentions.map(m=>({...m,at:c.at+m.start-.42}))).sort((a,b)=>a.at-b.at);
+   lookup.lightAt=t=>lights.findLast(m=>m.at<=t);
    lookup.lampAt=cues.find(c=>c.lamp)?.at??Infinity;lookup.liveTitle=liveTitle;lookup.bigMiss=cues.some(c=>c.text.includes('大きく出遅れ'));
    lookup.preStart=preStart;lookup.cues=cues;lookup.verdict=verdict;return lookup
  }
@@ -6148,22 +6168,30 @@ highlight.onclick=()=>{showCalls=!showCalls;syncPin();try{localStorage.setItem('
 const gentle=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
 function callLight(group){
  if(!showCalls||stage||slow||inquiry||singleShot(mode)||document.body.classList.contains('clean')||t<0||t>=race.win)return null;
- const line=calls(t),elapsed=t-(line?.at||0);
- const hit=line?.mentions?.findLast(m=>elapsed>=m.start);
+ const hit=calls.lightAt(t);
  if(!hit?.power)return null;
  const [a,b]=group;
  if(a.e.i===hit.id&&a.d-b.d>2.4&&race.D-a.d<550)return null;
  const strong=hit.power===3&&!gentle.matches;
- const age=elapsed-hit.start,attack=strong?.095:.27,life=strong?.84:1.12;
+ const age=t-hit.at,attack=strong?.14:.22,life=strong?1.28:1.48;
  if(age>=life)return null;
- const gain=gentle.matches?.23:[0,.46,.73,1.42][hit.power];
- return {id:hit.id,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
+ const gain=gentle.matches?.23:[0,.79,1.06,1.52][hit.power];
+ return {id:hit.id,age,strong,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
 }
-function markers(group,pick,project){
+function markers(group,pick,project,pulse){
  const above=s=>{
    const [x,y,z]=Cup.track(s.d-1.18,s.l);
    return project([x,y+2.32,z])
  };
+ const sparks=$('callSparks');
+ const horse=pulse&&group.find(s=>s.e.i===pulse.id);
+ const pos=horse&&!gentle.matches&&above(horse);
+ sparks.hidden=!pos;
+ if(pos){
+   const spread=ease(0,.76,pulse.age);
+   sparks.style.transform='translate('+pos[0]+'px,'+pos[1]+'px) scale('+((pulse.strong?1.35:1)*(.38+.75*spread))+')';
+   sparks.style.opacity=Math.min(1,pulse.light*1.45)*(1-ease(.56,1.22,pulse.age))
+ }
  $('patrolPins').hidden=!inquiry;
  if(inquiry){
    const pins=[inquiry.actor,inquiry.target].map((id,i)=>{
@@ -6241,12 +6269,12 @@ function subtitle(cue){
    shownLines=visible
  }
 }
-function hud(group,pick,project,now){
+function hud(group,pick,project,now,pulse){
  packView(group);
  $('paceAlert').hidden=t<(race.thousand??race.splits[4]);
  placeRanks(group,project,now);
  let top=group[0],done=t>=race.win;
- markers(group,pick,project);
+ markers(group,pick,project,pulse);
  if(now-lastUI<80&&lastUI>0&&!paused&&t>=0)return;
  lastUI=now;
  $('turnLamp').hidden=inquiry!=null||!!stage||slow||t<calls.lampAt||done;
@@ -6294,8 +6322,9 @@ function render(now,delta){
    }
  }
  cam.anchor=Cup.track(group[0].d,0);oldCamera=cam;lastShot=cam.shot;
- let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,callLight(group));
- drawWeather();hud(group,pick,project,now);
+ const pulse=callLight(group);
+ let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
+ drawWeather();hud(group,pick,project,now,pulse);
  AudioTrack.update(t,group[0].d,pick.v,mode==='rider',paused,pick,speed,race.sweep?.time,calls.bigMiss);
  if(!inquiry&&!finishedHorn&&t>=race.win){finishedHorn=true;AudioTrack.effect('win')}
  renderNeeded=false
