@@ -3265,11 +3265,6 @@ const Tokyo=(()=>{
    for(const x of [0,1616])label(x,500,432,70,'#888575','#fffdf4','LEGEND   CUP',37,'Georgia,serif');
    label(280,700,1180,170,'#10252c','#e0c389',cse.en+'   /   '+place+'    '+cse.D+' m',60);
    label(1470,700,564,170,'#142630','#f4e9d9','芝  '+cse.D+'m   '+cse.dir,54,'Hiragino Sans,sans-serif');
-   for(let i=1;i<=5;i++){
-     let x=i*300;
-     label(x,585,280,100,'#123d38','#fff5d1',i*100,88);
-     rect(x,585,9,100,'#efbd59');rect(x,680,280,5,'#efbd59')
-   }
    const ink=finishColors[cse.round];
    label(288,888,590,94,ink,'#fff5d8',cse.en,77,'Georgia,serif');
    if(cse.right){
@@ -3841,8 +3836,8 @@ const View=(()=>{
    if(accent>.5){
      float edge=pow(1.-abs(clamp(dot(norm,dir),-1.,1.)),1.65);
      float stripe=flash.y<0.?0.:1.-smoothstep(.0,.26,abs(posW.y-flash.y*6.));
-     vec3 sheen=flash.x<0.?vec3(1.,.57,.09):vec3(.76,.91,1.);
-     col+=abs(flash.x)*(sheen*(.12+.82*edge)+vec3(.28)*stripe);
+     vec3 sheen=vec3(.76,.91,1.);
+     col+=flash.x*(sheen*(.12+.82*edge)+vec3(.28)*stripe);
    }
    float haze=1.-exp(-max(distanceV-26.,0.)*.00165);
    col=mix(col,mix(vec3(.783,.853,.891),vec3(.71,.77,.8),cloud),haze);
@@ -4030,7 +4025,7 @@ const View=(()=>{
      gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform3fv(scene.u.eye,eye);gl.uniform1i(scene.u.shadow,0);const wear=.08+.13*ground+(worn?.45:0)+(.21+.06*ground)*ease(0,Cup.course.D,group[0].d);
      gl.uniform1f(scene.u.stripWidth,surface?.width||4.7);
      gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
-     gl.uniform2f(scene.u.flash,pulse?(pulse.grey?-pulse.light:pulse.light):0,pulse?.sweep??-1);
+     gl.uniform2f(scene.u.flash,pulse?.light||0,pulse?.sweep??-1);
      gl.uniform1f(scene.u.railCue,signal&&t<-.3?signal*ease(-3.95,-2.1,t)*(1-ease(-2.1,-.3,t)):0);
      const selected=cam.shot==='rider'?null:group.find(s=>s.e.i===focus);
      if(selected){
@@ -4057,23 +4052,6 @@ const View=(()=>{
      gl.uniform2f(scene.u.clearView,0,0);
      const pace=group[0].d;
      props.clear();
-     if(!Cup.course.right&&!hideOrder&&cam.solo==null&&pace>Cup.course.D-610){
-       props.pose();
-       for(let m=500;m>=100;m-=100){
-         const d=Cup.course.D-m;
-         if(Math.abs(d-pace)>105)continue;
-         const pt=(x,l)=>add(track(d+x,l),[0,.048,0]);
-         const bar=(x,w,l,h,c)=>props.quad(pt(x,l),pt(x+w,l),pt(x+w,h),pt(x,h),c,2,null,Y);
-         // The line passes through the distance post. Lay the digits on the
-         // spectator side of the turf, oriented to the current camera.
-         bar(-.075,.15,0,31,'#fffbe5');
-         const across=unit(sub(pt(0,1),pt(0,0))),along=unit(sub(pt(1,0),pt(0,0)));
-         const rx=dot(rightV,along),rz=dot(rightV,across);
-         const lane=dot(sub(eye,pt(0,10)),across)>0?21:4.5;
-         const corner=(u,v)=>pt(rx*u-rz*v,lane+rz*u+rx*v);
-         props.decal(corner(-3.5,-3.8),corner(3.5,-3.8),corner(3.5,3.8),corner(-3.5,3.8),m*3,585,280,100)
-       }
-     }
      if(!hideOrder)Tokyo.vision(props,group);
      if(pace<170)Tokyo.gates(props,t,group.length);
      moving.clear();
@@ -5080,22 +5058,36 @@ const Commentary=((Cup)=>{
      const rush=g.slice(1,8).filter(s=>recent(s)>2.8&&s.v>a.v+.58&&
        get(soon,s).v>get(soon,a).v+.25&&next[0].d-get(next,s).d<3.4)
        .sort((u,v)=>get(next,v).d-get(next,u).d)[0];
+     // Weight the gap more heavily as the available closing time runs out.
+     const seconds=Math.min(r.win-time,left/Math.max(1,a.v));
+     const danger=left<=145&&g.slice(1).map(s=>{
+       const gap=a.d-s.d,rate=s.v-a.v;
+       const sustained=.45*rate+.55*(get(soon,s).v-get(soon,a).v);
+       const deficit=gap-sustained*seconds;
+       const projected=next[0].d-get(next,s).d;
+       return {s,rate,gap,deficit,score:projected+.6*deficit+gap/seconds}
+     }).filter(x=>x.rate>.16&&x.deficit<1.2&&x.gap<seconds*1.7)
+       .sort((u,v)=>u.score-v.score)[0];
      if(changed&&ahead){
        lead(nm(a)+'が先頭！','pass')
+     }else if(danger&&recent(danger.s)>2.1){
+       const {s,gap,deficit}=danger;
+       const phrase=gap<.42?'、並んだ！':deficit<0&&gap<1.7?'、交わすか！':'が迫る！';
+       live(time,(left>85?lane(s):'')+nm(s)+phrase,'finishRun',{[s.e.i]:2})
      }else if(challenge&&lastTopic!=='challenge'){
        live(time,nm(b)+(gap<.4?'、並んだ！':'、交わすか！'),'challenge',{[b.e.i]:2})
-     }else if(left<195&&rush&&rush!==b&&(!best||!best.burst)){
+     }else if(left>145&&left<195&&rush&&rush!==b&&(!best||!best.burst)){
        live(time,lane(rush)+nm(rush)+'が迫る！','move',{[rush.e.i]:2})
-     }else if((secondMove||pressing)&&!changed&&(!best||best.s===b||!best.burst)){
+     }else if(left>145&&(secondMove||pressing)&&!changed&&(!best||best.s===b||!best.burst)){
        const phrase=gap<1.25&&b.v>a.v+.2?'、交わすか！':secondMove?'が2番手に進出！':'が迫る！';
        live(time,lane(b)+nm(b)+phrase,'second',{[b.e.i]:2})
-     }else if(!best&&mover&&left<350){
+     }else if(!best&&mover&&left>145&&left<350){
        live(time,lane(mover)+nm(mover)+'！','move',{[mover.e.i]:2})
      }else if(lastTopic==='second'&&!changed&&ahead&&gap<4&&recent(a)>4&&!best){
        lead('粘る'+nm(a)+'！')
      }else if(time===start&&left<home&&!best&&ahead&&gap<3){
        live(time,D===2500?'さあ、最後の直線！':'府中の長い直線へ！','home')
-     }else if(best&&(best.burst||!ahead||best.score>1.35||due)){
+     }else if(best&&(left>145||danger?.s===best.s)&&(best.burst||!ahead||best.score>1.35||due)){
        const {s,burst,behind,closing}=best,k=s.e.i;
        const partner=threats.find(x=>x!==best&&x.score>1&&recent(x.s)>5&&Math.abs(x.s.l-s.l)>2);
        if(partner&&!partner.burst&&!burst&&left>260&&behind>2&&partner.behind>2&&ahead){
@@ -6316,7 +6308,7 @@ function callLight(group){
  const age=t-hit.at,attack=strong?.14:.22,life=strong?1.28:1.48;
  if(age>=life)return null;
  const gain=gentle.matches?.23:[0,.79,1.06,1.52][hit.power];
- return {id:hit.id,grey:race.entries[hit.id].h.coat==='芦毛',age,strong,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
+ return {id:hit.id,age,strong,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
 }
 function markers(group,pick,project,pulse){
  const above=s=>{
@@ -6327,9 +6319,9 @@ function markers(group,pick,project,pulse){
  const horse=pulse&&group.find(s=>s.e.i===pulse.id);
  sparks.hidden=!horse||gentle.matches;
  if(!sparks.hidden){
-   const {age,grey,strong}=pulse;
-   sparks.style.color=grey?'#ffd264':'#effaff';
-   sparks.style.filter=grey?'drop-shadow(0 0 2px #e98816)':'drop-shadow(0 0 2px #68caff)';
+   const {age,strong}=pulse;
+   sparks.style.color='#effaff';
+   sparks.style.filter='drop-shadow(0 0 2px #68caff)';
    const n=strong?20:14;
    while(sparks.children.length<n)sparks.appendChild(document.createElement('i'));
    for(let i=0;i<sparks.children.length;i++){
