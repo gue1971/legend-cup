@@ -3237,6 +3237,7 @@ const Runners=(()=>{
 const Tokyo=(()=>{
  const {Mesh,add,mul,sub,mix,unit,dot,cross,Y,tone,rgb,TAU}=Geo;
  const {sin,cos,PI}=Math,{track,height,rand,ease}=Cup;
+ const finishColors=['#622c72','#142b4a','#aa2034'];
  function atlas(entries){
    const cse=Cup.course,place=cse.right?"NAKAYAMA":"TOKYO";
    const page=document.createElement('canvas');page.width=page.height=2048;
@@ -3271,6 +3272,10 @@ const Tokyo=(()=>{
      label(x,585,280,100,'#123d38','#fff5d1',i*100,88);
      rect(x,585,9,100,'#efbd59');rect(x,680,280,5,'#efbd59')
    }
+   const ink=finishColors[cse.round];
+   label(288,888,590,94,ink,'#fff5d8',cse.en,77,'Georgia,serif');
+   label(890,888,520,94,ink,'#fff5d8',cse.name,73,'Hiragino Mincho ProN,serif');
+   label(1430,888,520,94,ink,'#f5d483','GⅠ  ·  '+cse.D+' m',82,'Georgia,serif');
    // Fine noise for grass and track texture.
    for(let k=0;k<65536;k++){
      let a=Math.floor(60+random()*175);
@@ -3532,6 +3537,83 @@ const Tokyo=(()=>{
    }
 
  }
+ function finishBoard(g,z){
+   const {right,round}=Cup.course,ink=finishColors[round],gold='#f1cb79',rim='#fff5d8';
+   const foot=right?1.05:.71,shoulder=right?1.05:1.2;
+   // Slit camera, paired uprights and a recessed service hatch.
+   g.box(0,.48,z,2*foot+.54,.96,.72,'#e7e6da');
+   g.box(0,.12,z,2*foot+.68,.24,.83,'#738d81');
+   g.box(0,.56,z,.48,.65,.75,'#277158');
+   g.box(0,.57,z,.23,.39,.77,'#182e31');
+   g.box(0,2.29,z,.21,2.68,.23,'#102e2a');
+   for(const s of [-1,1]){
+     g.box(s*.142,2.29,z,.095,2.76,.3,'#46915c');
+     g.box(s*.27,1.85,z,.046,1.9,.12,'#92ab8e')
+   }
+   g.box(0,3.69,z,.43,.21,.38,'#408459');
+   // A continuous gold-edged fascia with separate front and rear faces.
+   const nodes=[[-foot,.84,.28],[-shoulder,3.65,.37]];
+   for(let i=1;i<=32;i++){
+     const a=PI*(1-i/32),x=cos(a),y=sin(a);
+     const profile=v=>right?Math.sign(v)*Math.abs(v)**.48:v;
+     nodes.push([shoulder*profile(x),3.65+1.21*profile(y),.37])
+   }
+   nodes.push([foot,.84,.28]);
+   const edge=(i,f,d)=>{
+     const [x,y,w]=nodes[i],a=nodes[Math.max(0,i-1)],b=nodes[Math.min(nodes.length-1,i+1)];
+     const dx=b[0]-a[0],dy=b[1]-a[1],k=w*f/Math.hypot(dx,dy);
+     return [x-k*dy,y+k*dx,z+d]
+   };
+   for(let i=1;i<nodes.length;i++){
+     for(const side of [-1,1]){
+       g.quad(edge(i-1,side,-.14),edge(i,side,-.14),edge(i,side,.14),edge(i-1,side,.14),rim);
+       const e=(j,f)=>edge(j,f,side*.14);
+       for(const [lo,hi,color] of [[-1,-.94,rim],[-.94,-.86,gold],[-.86,.86,ink],[.86,.94,gold],[.94,1,rim]])
+         g.quad(e(i-1,lo),e(i-1,hi),e(i,hi),e(i,lo),color,2)
+     }
+   }
+   if(right){
+     g.box(0,4.89,z,2.8,.99,.35,ink);
+     for(const y of [4.42,5.36])g.box(0,y,z,2.8,.04,.39,gold)
+   }else{
+     g.ball([0,5.02,z],1.01,.59,.21,gold,0,36,16);
+     g.ball([0,5.02,z],.96,.54,.23,ink,0,36,16)
+   }
+   for(const face of [-1,1]){
+     const panel=(x,y,w,h,angle,d,u,width)=>{
+       const pt=(a,b)=>[x+face*a*cos(angle)-b*sin(angle),y+face*a*sin(angle)+b*cos(angle),z+face*d];
+       g.decal(pt(-w,h),pt(w,h),pt(w,-h),pt(-w,-h),u,888,width,94)
+     };
+     if(right){
+       const d=z+face*.18;
+       g.quad([-1.4,5.33,d],[1.4,5.33,d],[1.4,4.45,d],[-1.4,4.45,d],ink,2);
+       for(const s of [-1,1])for(let k=0;k<8;k++){
+         const a=k*PI/4;
+         const petal=(u,v)=>[s*1.04+u*cos(a)-v*sin(a),4+u*sin(a)+v*cos(a),z+face*.16];
+         g.quad(petal(0,0),petal(.13,.045),petal(.25,0),petal(.13,-.045),k%2?gold:rim,2)
+       }
+     }
+     // Gilded laurel leaves follow the shoulders of the arch.
+     if(!right)for(const s of [-1,1])for(let j=0;j<5;j++){
+       const a=.22+j*.165,x=s*shoulder*cos(a),y=3.65+1.21*sin(a);
+       for(const k of [-1,1]){
+         const dir=PI/2+a+k*.62;
+         const pt=(u,v)=>[x+s*(u*cos(dir)-v*sin(dir)),y+u*sin(dir)+v*cos(dir),z+face*.155];
+         g.quad(pt(0,0),pt(.11,.044),pt(.24,0),pt(.11,-.044),j%2?gold:rim,2)
+       }
+     }
+     panel(0,right?4.89:5.02,right?1.23:.76,.235,0,.235,288,590);
+     for(const s of [-1,1]){
+       const x=s*(foot+shoulder)/2;
+       panel(x,2.34,1.00,.213,Math.atan2(2.81,s*(shoulder-foot)),.152,s<0?890:1430,520);
+       const xx=s*(foot+(shoulder-foot)*2.66/2.81);
+       g.box(xx,3.5,z+face*.16,.145,.145,.022,gold,PI/4)
+       g.box(s*2.12,1.16,z+face*.24,3.56,.19,.14,ink);
+       g.box(s*2.12,1.25,z+face*.24,3.56,.024,.15,gold);
+       panel(s*2.12,1.16,.65,.075,0,.318,288,590)
+     }
+   }
+ }
  function startFinish(g){
    for(let k=1;k<17;k++){
      let p=Cup.course.oval(Cup.course.D-k*100,-.76);g.pose(p,p[3]);
@@ -3555,11 +3637,7 @@ const Tokyo=(()=>{
    let outer;
    for(let z of [-1.2,33]){
      if(z===33)outer=g.count;
-     g.box(0,2.46,z,.86,5,.65,'#ebe7c2');
-     g.box(0,2.46,z,.32,5,.75,'#c32c40');
-     g.ball([0,5.43,z],.81,.81,.21,'#e8ae46',0,16,10);
-     g.ball([0,5.43,z],.58,.58,.26,'#de3149',0,16,10);
-     g.box(0,.41,z,3.2,.84,1.4,'#155449')
+     finishBoard(g,z)
    }
    g.pose();return outer
  }
@@ -4621,7 +4699,7 @@ const Booth=(()=>{
  function make(mix,status,create=renderer){
    let ticket=0,selected='',work=null,queue=[],source=null,waiting=null,voiceEngine;
    const lines=new Map();
-   const key=c=>[selected,c.speechText||c.text,Math.round((c.heat||0)*10),Math.round((c.window||6)*10)].join('|');
+   const key=c=>[selected,!!c.rapid,c.speechText||c.text,Math.round((c.heat||0)*10),Math.round((c.window||6)*10)].join('|');
    function stop(){
      waiting=null;
      if(source){const s=source;source=null;s.stop()}
@@ -4658,7 +4736,7 @@ const Booth=(()=>{
          const buf=await mix.decode(wav);
          if(session!==ticket)continue;
          const hz=buf.sampleRate;
-         const data=master(buf.getChannelData(0),hz,cue.heat||0,cue.window||7);
+         const data=master(buf.getChannelData(0),hz,cue.heat||0,cue.window||7,cue.rapid?1.18:1);
          lines.set(id,{data,hz});
          if(lines.size>90)lines.delete(lines.keys().next().value);
          report();
@@ -4765,6 +4843,16 @@ const Commentary=((Cup)=>{
    const heat=Cup.clamp(.08+.36*Cup.ease(1250,1940,dist)+.34*Cup.ease(1870,2350,dist)
      +.25*duel+.14*surge+(at<1?.48:0));
    return {heat,duel,goal:at>=win}
+ }
+ function cornerCount(field){
+   // Stop at a clear break even if the group behind it is tightly bunched.
+   let n=1;
+   while(n<7&&n<field.length){
+     const gap=field[n-1].d-field[n].d,span=field[0].d-field[n].d;
+     if(gap>(n===1?7:4.9)||span>(n<5?13:8.5))break;
+     n++
+   }
+   return n
  }
  function build(r){
    const cues=[],rnd=Cup.rand(r.seed^0x5bf3c1ab),choice=(...a)=>a[Math.floor(rnd()*a.length)];
@@ -4879,15 +4967,24 @@ const Commentary=((Cup)=>{
    const side=(s,a)=>s.l<a.l-1?'内から':s.l>a.l+1?'外から':'';
    // Leave room for the final backstretch roll call, including at Nakayama.
    const corner=D===2500?590:620;
-   const cornerFive=r.sample(at(D-corner)).slice(0,5);
-   call(D-corner,()=>nm(cornerFive[0])+'が先頭！',3.4);
-   call(D-corner+51,()=> '続く'+nm(cornerFive[1])+'、'+nm(cornerFive[2])+'！',3.4);
-   call(D-corner+111,()=> 'その後ろに'+nm(cornerFive[3])+'、'+nm(cornerFive[4])+'！',3.45);
-   for(const c of cues.slice(-3))c.spotlight=true;
+   const field=r.sample(at(D-corner));
+   const count=cornerCount(field),compact=count>5,firstCall=cues.length;
+   const cornerPack=field.slice(0,count);
+   const names=(a,b)=>cornerPack.slice(a,b).map(nm).join('、');
+   if(compact){
+     call(D-corner,()=>nm(cornerPack[0])+'先頭、'+nm(cornerPack[1])+'！',3.4);
+     call(D-corner+54,()=>names(2,count-2)+'！',4.1);
+     call(D-corner+123,()=> '続く'+names(count-2,count)+'！',3.4)
+   }else{
+     call(D-corner,()=>nm(field[0])+(count===1?'、'+length(field[0].d-field[1].d)+'のリード！':'が先頭！'),3.6);
+     if(count>=2)call(D-corner+51,()=> '続く'+names(1,3)+'！',3.4);
+     if(count>=4)call(D-corner+111,()=> 'その後ろに'+names(3,5)+'！',3.45)
+   }
+   for(const c of cues.slice(firstCall))Object.assign(c,{spotlight:true,corner:true,rapid:compact});
    // Select the subject by projected pressure, describe only visible moves.
-   const start=at(D-corner+177),lastWord=at(D-29);
+   const start=at(D-corner+(count===1?70:count<=3?112:177)),lastWord=at(D-29);
    const seen=new Map(),lit=new Set(),bursts=new Set();
-   let lastLeader=null,lastTopic='',quietUntil=0,packCalled=false;
+   let lastLeader=field[0].e.i,lastTopic='',quietUntil=0,packCalled=false;
    function live(time,text,topic,powers={}){
      const estimate=line=>Math.max(1.55,.111*reading(line).length+.49);
      const limit=Math.min(lastWord-time+.18,topic==='duel'?1.85:topic==='pair'?2.45:topic==='burst'?2.1:time>r.win-8?1.88:2.42);
@@ -4912,8 +5009,8 @@ const Commentary=((Cup)=>{
      lastTopic=topic;quietUntil=time+duration+.24;
      return true
    }
-   let lastSecond=cornerFive[1].e.i;
-   for(const s of cornerFive)seen.set(s.e.i,start-3);
+   let lastSecond=field[1].e.i;
+   for(const s of cornerPack)seen.set(s.e.i,start-3);
    for(let time=start;time<lastWord-1.48;time+=.26){
      if(time<quietUntil)continue;
      const g=r.sample(time),[a,b,c]=g,left=D-a.d,gap=a.d-b.d;
@@ -5216,7 +5313,7 @@ const Commentary=((Cup)=>{
        const rate=1.035+.226*heat+.085*(cue.duel||0)+urgent+accent+Math.max(0,cadence)-(goal?.115:0);
        const pitch=.952+.155*heat+.049*(cue.duel||0)+accent+.026*Math.sin(cue.at*1.3);
        u.lang='ja-JP';u.voice=voice;u.volume=.9+.1*heat;
-       u.rate=Cup.clamp(rate*speed,.98,1.94);
+       u.rate=Cup.clamp(rate*speed*(cue.rapid?1.18:1),.98,1.94);
        u.pitch=Cup.clamp(pitch-(goal?.102:0),.87,1.29);
        u.onend=()=>{
          if(active!==u||serial!==ticket)return;
@@ -5239,7 +5336,7 @@ const Commentary=((Cup)=>{
    return {read,stop,load,available:()=>!!voice,voiceName:()=>voice?.name,
      select(name){stop();load()}}
  }
- return {build,announcer,reading}
+ return {build,announcer,reading,cornerCount}
 })(typeof Cup==="undefined"?require("./race.js"):Cup);
 if(typeof module!=='undefined')module.exports=Commentary;
 
