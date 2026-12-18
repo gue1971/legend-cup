@@ -3421,6 +3421,22 @@ const Tokyo=(()=>{
        g.quad([x-dx,y+h,dz+z],[x+dx,y+h,z-dz],[x+dx,b,z-dz],[x-dx,b,z+dz],tint,6,[1711/2048,1796/2048,318/2048,238/2048])
      }
    }
+   // Clipped hedge beds with a low curb, dark skirt and rounded shoulders.
+   function hedge(d,length){
+     const profile=[[-1.08,.12],[-1.03,1.06],[-.84,1.28],[-.48,1.37],[.48,1.37],[.84,1.28],[1.03,1.06],[1.08,.12]];
+     const shades=['#28492e','#406237','#56793d','#678943','#597e42','#436839','#2b5636'];
+     const p=track(d,-41);
+     g.pose(p,p[3]);
+     g.box(0,.05,0,length+.16,.26,2.48,'#928874');
+     g.box(0,.53,0,length-.03,.94,2.01,'#274c2b');
+     const end=length/2;
+     for(let i=1;i<profile.length;i++){
+       const [a,h]=profile[i-1],[b,k]=profile[i];
+       g.quad([-end,h,a],[-end,k,b],[end,k,b],[end,h,a],shades[i-1],9);
+       for(const x of [-end,end])g.quad([x,h,a],[x,k,b],[x,.15,b],[x,.15,a],'#345b32',9)
+     }
+     g.pose()
+   }
    // Render distant objects as a single batch.
    for(let x=-1440;x<1440;x+=80)for(let z=-1440;z<1440;z+=80)
      g.quad([x,-.15,z],[x+80,-.15,z],[x+80,-.15,z+80],[x,-.15,z+80],'#64883e',4,[0,-2,1,1],Y);
@@ -3527,11 +3543,12 @@ const Tokyo=(()=>{
          }
        }
        if(j%5!==1){
-         const p=track(d,-41-r()*6);
-         tree(add(p,[0,-1.5,0]),2.7+r()*1.67,3+r()*2,[.74,.86,.88]);
+         const p=track(d,-41);
+         const length=ds/6;
+         hedge(d,length-(k===5?1.45:.025));
          if(k%3===0&&!(p[2]>0&&p[0]>-159&&p[0]<30)){
            const q=track(d,-54-r()*10),h=3.4+r()*4;
-           tree(q,q[2]<0?h*.65:h+5,4.2+r()*3,[.69+.41*r(),.77+.37*r(),.77+.56*r()]);
+           tree(q,q[2]<0?h+3:h+5,3.1+r()*1.9,[.69+.41*r(),.77+.37*r(),.77+.56*r()]);
          }
        }
        if(k===0&&j%3===0){
@@ -3801,7 +3818,7 @@ const View=(()=>{
  void main(){
    vec3 p=pos;
    accent=step(12.,uvMat.z);
-   if(uvMat.z>7.5&&accent<.5){
+   if(uvMat.z>7.5&&uvMat.z<8.5){
      float phase=uvMat.x+raceTime*(3.3+uvMat.y);
      p.y+=uvMat.y*(.067+.065*sin(phase));
      p.x+=.047*sin(.68*phase);
@@ -3841,7 +3858,11 @@ const View=(()=>{
    float diffuse=max(dot(norm,light),0.);
    vec3 lit=vec3(.88,.932,1.)*amb+vec3(.54,.462,.371)*diffuse*(1.-cloud*.52);
    col*=lit;
-   if(tex.z>7.5){
+   if(tex.z>8.5){
+     vec2 leaf=vec2(posW.x+.67*posW.z,posW.y+.41*posW.z);
+     float speckle=texture(sheet,(vec2(7.,702.)+fract(leaf*.064)*236.)/2048.).r;
+     col=C*(.82+.4*speckle+.04*sin(leaf.x*3.7));
+   }else if(tex.z>7.5){
      col*=.88+.16*norm.y;
    }else if(tex.z>6.5){
      col=screenOn?texture(video,vec2(tex.x,.5+(tex.y-.5)*min(1.,float(textureSize(video,0).x)/(5.333*float(textureSize(video,0).y))))).rgb:texture(sheet,(vec2(0.,340.)+vec2(tex.x,1.-tex.y)*vec2(1024.,150.))/2048.).rgb;
@@ -4884,7 +4905,7 @@ const Commentary=((Cup)=>{
    '先着':'せんちゃく','突き放し':'つきはなし',
    '届く':'とどく','先頭に立':'せんとうにた','先頭に替わ':'せんとうにかわ',
    '並びかけ':'ならびかけ','追い比べ':'おいくらべ','直後':'ちょくご',
-   '真ん中':'まんなか','間を割':'あいだをわ','横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
+   '争い':'あらそい','迫った':'せまった','重なって':'かさなって','二着':'にちゃく','二頭':'にとう','逃げた':'にげた','同時':'どうじ','鼻面':'はなづら','並べて':'ならべて','離れ':'はなれ','併せて':'あわせて','馬体':'ばたい','その間':'そのあいだ','一頭':'いっとう','何頭':'なんとう','真ん中':'まんなか','間を割':'あいだをわ','横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
    '勝利':'しょうり','制した':'せいした','見事':'みごと',
    '先行':'せんこう','集団':'しゅうだん','進出':'しんしゅつ','攻防':'こうぼう',
    '一気':'いっき','勝った':'かった'
@@ -5094,6 +5115,7 @@ const Commentary=((Cup)=>{
      Object.assign(c,{live:true,topic,powers,speechText,heat:Math.max(c.heat,topic==='dominant'?1:topic==='burst'?.99:.78)});
      for(const e of r.entries)if(text.includes(e.h.name)){
        seen.set(e.i,time);
+       if(/^(さらに外|大外|外|最内|内|真ん中)から/.test(text))lastPath={at:time,id:e.i,outside:/^(さらに外|大外|外)/.test(text)};
        if(powers[e.i])lit.add(e.i);
        if(topic==='burst')bursts.add(e.i)
      }
@@ -5103,12 +5125,28 @@ const Commentary=((Cup)=>{
    }
    for(const [id,time] of called)seen.set(id,time);
    // Reserve three breaths when a third horse is close or a late run joins the duel.
-   const dashStart=r.win-4.65;
+   const decision=Cup.decision(r),film=Cup.presentation(r);
+   const arrival=r.arrival||r.results,first=arrival[0],winner=first.h.name,official=r.results[0];
+   const runIn=r.sample(r.win-1.55),finisher=runIn.find(s=>s.e.i===first.i);
+   // Plan the breath from the arrival order, without announcing the verdict.
+   const late=!film.photo&&!film.inquiry&&runIn[0]!==finisher&&finisher.v>runIn[0].v;
+   const dashEnd=r.win-(late?.64:0),dashStart=dashEnd-4.65;
+   let lastPath=null;
+   function path(s,g,time){
+     const front=g[0],outer=s.l>4&&g.every(x=>x.l<=s.l+.35);
+     const prior=lastPath&&time-lastPath.at<7?g.find(x=>x.e.i===lastPath.id):null;
+     if(prior&&prior!==s&&lastPath.outside&&s.l>front.l+.55){
+       if(s.l<prior.l-.65)return '真ん中から';
+       if(s.l>prior.l+.65)return outer?'大外から':'さらに外から';
+       return ''
+     }
+     return s.l<2&&g.every(x=>x.l>=s.l-.35)?'最内から':outer?'大外から':side(s,front)
+   }
    const scramble=[dashStart,r.win-2.8,lastWord,r.win].some(time=>{
      const [a,b,c]=r.sample(time);
      return a.d-c.d<1.25
    });
-   const stopAt=scramble?dashStart:lastWord;
+   const stopAt=scramble?dashStart:late?dashEnd:lastWord;
    for(let time=start;time<stopAt-1.48;time+=.26){
      if(time<quietUntil)continue;
      const g=r.sample(time),[a,b,c]=g,left=D-a.d,gap=a.d-b.d;
@@ -5116,8 +5154,7 @@ const Commentary=((Cup)=>{
      const get=(pack,s)=>pack.find(x=>x.e.i===s.e.i);
      const recent=s=>time-(seen.get(s.e.i)??-99);
      const ahead=soon[0].e.i===a.e.i,margin=soon[0].d-soon[1].d;
-     const wide=s=>s.l>4&&g.every(x=>x.l<=s.l+.35);
-     const lane=s=>s.l<2&&g.every(x=>x.l>=s.l-.35)?'最内から':wide(s)?'大外から':side(s,a);
+     const lane=s=>path(s,g,time);
      const threats=g.slice(1).map((s,i)=>{
        const rank=i+1,behind=a.d-s.d,closing=s.v-a.v;
        const gain=past[0].d-get(past,s).d-behind;
@@ -5163,7 +5200,10 @@ const Commentary=((Cup)=>{
      }else if(danger&&recent(danger.s)>2.1){
        const {s,gap,deficit}=danger;
        const phrase=gap<.42?'、並んだ！':deficit<0&&gap<1.7?'、交わすか！':recent(s)<4?'、届くか！':'が迫る！';
-       live(time,(left>85?lane(s):'')+nm(s)+phrase,'finishRun',{[s.e.i]:2})
+       const route=left>85?lane(s):'';
+       if(!live(time,route+nm(s)+phrase,'finishRun',{[s.e.i]:2})&&route==='真ん中から'){
+         live(time,route+nm(s)+'！','finishRun',{[s.e.i]:2})
+       }
      }else if(challenge&&lastTopic!=='challenge'){
        live(time,nm(b)+(gap<.4?'、並んだ！':'、交わすか！'),'challenge',{[b.e.i]:2})
      }else if(left>145&&left<195&&rush&&rush!==b&&(!best||!best.burst)){
@@ -5210,7 +5250,7 @@ const Commentary=((Cup)=>{
    }
    if(scramble){
      const named=new Set();
-     for(const time of [dashStart,r.win-3.1,r.win-1.55]){
+     for(const time of [dashStart,dashEnd-3.1,dashEnd-1.55]){
        const g=r.sample(time),a=g[0],soon=r.sample(Math.min(time+1.55,r.win));
        const candidates=g.filter(s=>!named.has(s.e.i)).map(s=>{
          const next=soon.find(u=>u.e===s.e);
@@ -5225,7 +5265,7 @@ const Commentary=((Cup)=>{
        Object.assign(cues.at(-1),{live:true,rapid:true,heat:1,topic:'sprint',
          powers:{[s.e.i]:s===a&&a.d-g[1].d>2.4?0:2},speechText:(shortNames[nm(s)]||nm(s))+'！'})
      }
-   }else{
+   }else if(!late){
      const emphatic=celebrated&&cues.at(-1).text.includes('強さ');
      cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?(emphatic?'圧倒的だ！':'強い！'):b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
      Object.assign(cues.at(-1),{live:true,powers:{},topic:'post'});
@@ -5237,8 +5277,6 @@ const Commentary=((Cup)=>{
      const line=cues.find(c=>!c.live&&!c.spotlight&&c.at>=when&&c.at-when<2.85&&c.at<r.win-3);
      if(line)line.text='おっと、'+s.h.name+'、少し'+(s.swerve.side>0?'外':'内')+'にヨレた！'
    }
-   const decision=Cup.decision(r),film=Cup.presentation(r);
-   const arrival=r.arrival||r.results,first=arrival[0],winner=first.h.name,official=r.results[0];
    // A brief lead on the last stride is still a late pass.
    const defend=[160,115,75,40,15].every(m=>r.sample(at(D-m))[0].e.i===first.i);
    const atPost=r.sample(r.win),lane=e=>atPost.find(s=>s.e.i===e.i).l;
@@ -5258,7 +5296,16 @@ const Commentary=((Cup)=>{
      choice('わずかに'+edge+'、'+winner+'が交わしたか！',edge+'から'+winner+'、捉えたか！',
        '内か外か、わずかに'+edge+'か！',winner+'、届いたか！',edge+'の'+winner+'、わずかに前か！');
 
-   cue(r.win+.014,()=>decision.close?
+   if(late){
+     const g=r.sample(dashEnd),s=g.find(x=>x.e.i===first.i);
+     const rivals=g.filter(x=>x!==s&&g[0].d-x.d<7);
+     const inside=rivals.some(x=>x.l<s.l-.55),outside=rivals.some(x=>x.l>s.l+.55);
+     const direction=inside&&outside?'真ん中':inside?'外':outside?'内':'';
+     const name=winner==='リバティアイランド'?'リバティ':shortNames[winner]||winner;
+     const prefix=direction?direction+'、':'';
+     cue(dashEnd,()=>prefix+winner+'ーー！！',3.4);
+     Object.assign(cues.at(-1),{goal:true,shout:true,heat:1,caption:prefix+name+'ーー！！',speechText:prefix+name+'ーー！'})
+   }else cue(r.win+.014,()=>decision.close?
      multi?packCall():film.photo?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
      half:
      film.inquiry?'先頭でゴール板を通過！':
@@ -5394,7 +5441,7 @@ const Commentary=((Cup)=>{
      const span=Math.min(c.life,c.window,reading(spoken).length*.112+.28)*.91;
      for(const m of hits){
        const name=r.entries[m.id].h.name;
-       m.at=spoken.indexOf(spoken.includes(name)?name:shortNames[name])
+       m.at=c.shout?spoken.indexOf('、')+1:spoken.indexOf(spoken.includes(name)?name:shortNames[name])
      }
      c.mentions=hits.map((m,i)=>({id:m.id,start:Math.min(reading(spoken.slice(0,m.at)).length/reading(spoken).length*span,(i+.35)*span/hits.length),power:c.live?(c.powers[m.id]||0):hot&&i===0?2:1,hot:hot&&i===0}))
    }
@@ -5444,7 +5491,7 @@ const Commentary=((Cup)=>{
      const heat=cue.heat??(finishRun?.88:.17);
      const speech=reading(cue.speechText||cue.text);
      const parts=speech.split(/(?<=[！。])(?=.)/u);
-     if(heat>.67&&parts.length===1&&/、/.test(speech)&&speech.length>9){
+     if(!cue.shout&&heat>.67&&parts.length===1&&/、/.test(speech)&&speech.length>9){
        const split=speech.indexOf('、')+1;
        if(split>=5&&speech.length-split>=4)parts.splice(0,1,speech.slice(0,split),speech.slice(split))
      }
@@ -5452,7 +5499,7 @@ const Commentary=((Cup)=>{
      const urgent=Cup.clamp((speech.length*.093+parts.length*.13)/available-.88,0,.24);
      function native(i){
        const u=active=new Voice(parts[i]),tail=i===parts.length-1;
-       const goal=cue.goal&&tail,shout=parts[i].includes('！');
+       const goal=cue.goal&&!cue.shout&&tail,shout=parts[i].includes('！');
        const accent=(tail&&parts.length>1?.064:-.008)+(shout?.038:0);
        const cadence=speech.length>22?Math.min(.26,speech.length/available*.12-.68):0;
        const rate=1.035+.226*heat+.085*(cue.duel||0)+urgent+accent+Math.max(0,cadence)-(goal?.115:0);
@@ -6495,7 +6542,7 @@ function subtitle(cue){
    const cap=clamp(Math.floor(width*.78/(width<660?14:clamp(width*.0164,16,32))),13,25);
    lines=[];
    let line='';
-   for(let part of (cue?.text||'').match(/[^、。！？]+[、。！？]*/g)||[]){
+   for(let part of (cue?.caption||cue?.text||'').match(/[^、。！？]+[、。！？]*/g)||[]){
      if(line&&(line.length+part.length>cap||line.length>=9||/[。！？]$/.test(line))){
        lines.push(line);line=''
      }
@@ -6515,14 +6562,14 @@ function subtitle(cue){
  }
  const span=Math.max(.45,Math.min(cue?.life||5,cue?.window||5));
  const elapsed=t-(cue?.at||0)+.32;
- const total=cue?.text?.length||1;
+ const total=(cue?.caption||cue?.text)?.length||1;
  let n=0,letters=0;
  while(n<lines.length&&elapsed>=letters/total*span*.84)letters+=lines[n++].length;
  const visible=lines.slice(Math.max(0,n-3),n).join('\n');
  if(visible!==shownLines){
    const box=$('announce'),before=shownLines.split('\n'),next=visible?visible.split('\n'):[];
    const shared=next.length>1&&next.at(-2)===before.at(-1);
-   box.innerHTML=next.map(line=>'<span>'+line.replace(/。/g,' ').replace(namePattern,'<b>$1</b>').replace(/、<b>/g,' <b>').replace(/<\/b>、/g,'</b> ').trim()+'</span>').join('');
+   box.innerHTML=next.map(line=>'<span>'+line.replace(/。/g,' ').replace(cue?.shout?/([^、]+)ーー/ :namePattern,cue?.shout?'<b>$1ーー</b>':'<b>$1</b>').replace(/、<b>/g,' <b>').replace(/<\/b>、/g,'</b> ').trim()+'</span>').join('');
    if(!paused&&next.length&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
      box.animate?.([{transform:'translateY('+(shared?1.38:.62)+'em)'},{transform:'translateY(0)'}],{duration:Math.min(310,330/speed),easing:'cubic-bezier(.2,.7,.3,1)'});
      box.lastElementChild?.animate?.([{opacity:0},{opacity:1}],{duration:210})
