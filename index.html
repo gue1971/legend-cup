@@ -1312,6 +1312,9 @@ const Cup = (() => {
     const {D,track}=c;
     const leader=pack[0],d=leader.d,i=leader.e.i;
     if(d<228){
+      // Opening drives are visual only. Fade the effort as the lead settles.
+      const contest=ease(22,65,d)*(1-ease(148,222,d))*(1-ease(.9,2.1,d-pack[1].d));
+      for(const s of pack)s.openingDrive=contest*(1-ease(1.1,2.1,d-s.d));
       const u=clamp((d-18)/210),shift=gatePitch*(1-u*u*(3-2*u));
       const drift=-gatePitch*6*u*(1-u)/210;
       for(const s of pack){
@@ -2612,12 +2615,13 @@ const Runners=(()=>{
    const mode=low?-1:s.e.formType,brake=s.brake||0;
    const wing=s.wing||0,armSide=s.standArm||1,yaw=armSide*wing*.68;
    const shipPush=s.e.uchida?drive:0;
-   const urge=low?0:s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0;
+   const opening=(s.openingDrive||0)*run;
+   const urge=Math.max(opening*(low?.36:.8),low?0:s.e.uchida&&s.e.urge?run*ease(18,78,s.d)*(1-ease(650,910,s.d))*(.79+.21*cos(s.d*.048)):s.e.urge?ease(35,115,s.d)*(1-ease(520,810,s.d)):0);
    const rear=mode===2?(m.cruise||0):0,hipDrive=mode===3?drive:0;
    const kickBack=mode===4?drive*Math.max(0,sin(a-.46))**2:0;
    const spring=mode===1?drive:0;
    const extra=urge*.85+spring*.66+(mode===0?.64*surge:0);
-   const pumping=low?.20*power:extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
+   const pumping=low?.20*power+.28*opening:extra+basePump*(1-(strong||bounce?.5:low?.24:0))+surge*(strong?1.08:bounce?.83:0);
    const rhythm=-cos(a-.01)*run,follow=sin(a-.23)*run;
    const stroke=cropPhase(s),beat=stroke<0?1:stroke%1;
    const raise=ease(.012,.116,beat)*(1-ease(.13,.22,beat));
@@ -3619,9 +3623,28 @@ const Tokyo=(()=>{
      for(const s of [-1,1]){
        const x=s*(foot+shoulder)/2;
        if(!right)panel(x,2.34,1.00,.19,Math.atan2(2.81,s*(shoulder-foot)),.152,s<0?890:1430,520);
-       else for(let i=0;i<7;i++){
-         const y=1.51+i*.285;
-         for(const k of [-1,1])g.box(x+k*.089,y,z+face*.155,.215,.033,.02,i%2?gold:rim,k*.67)
+       else for(const y of [1.95,2.87]){
+         // Paired holly sprigs, berries and a flared brass bell.
+         const pt=(u,v,d=.164)=>[x+u,y+v,z+face*d];
+         for(const k of [-1,1]){
+           for(const tier of [0,1]){
+             const leaf=(u,v)=>pt(k*(u-.45*v),tier*.17+u*(tier?.78:.24)+v,.17+tier*.008);
+             for(const sign of [-1,1]){
+               const green=sign===1?'#48b666':'#08754c';
+               for(const [a,b,h] of [[0,.115,.09],[.095,.205,.099],[.18,.285,.078]]){
+                 g.quad(leaf(a,0),leaf(a+.045,sign*h*.6),leaf(b,sign*h),leaf(b-.025,0),green,2)
+               }
+             }
+             g.quad(leaf(0,0),leaf(.22,.012),leaf(.29,0),leaf(.22,-.012),'#a7da75',2)
+           }
+           g.ball(pt(k*.055,.105,.211),.045,.046,.038,'#ff4735',0,8,5,2)
+         }
+         g.ball(pt(0,.045,.215),.049,.05,.039,'#e82022',0,8,5,2);
+         g.ball(pt(0,-.12,.19),.128,.135,.055,gold,0,14,7,2);
+         g.quad(pt(-.126,-.11,.2),pt(.126,-.11,.2),pt(.193,-.297,.2),pt(-.193,-.297,.2),'#ffbf35',2);
+         g.quad(pt(-.08,-.11,.246),pt(-.035,-.11,.246),pt(-.058,-.274,.246),pt(-.125,-.274,.246),rim,2);
+         g.ball(pt(0,-.312,.209),.049,.055,.04,gold,0,10,5,2);
+         g.box(x,y-.29,z+face*.23,.39,.038,.04,'#fff2a1')
        }
        const xx=s*(foot+(shoulder-foot)*2.66/2.81);
        g.box(xx,3.5,z+face*.16,.145,.145,.022,gold,PI/4)
@@ -4813,7 +4836,7 @@ const Commentary=((Cup)=>{
    '直線':'ちょくせん','最後':'さいご','各馬':'かくば','伸び':'のび','坂':'さか','駆け':'かけ',
    '馬体':'ばたい','並ん':'ならん','並べ':'ならべ','差':'さ','詰め':'つめ','馬身':'ばしん',
    '外':'そと','内':'うち','出':'で','前':'まえ','粘る':'ねばる','迫る':'せまる',
-   '譲らない':'ゆずらない',
+   '譲らない':'ゆずらない','押して':'おして','両者':'りょうしゃ','独走':'どくそう','強さ':'つよさ','圧倒的':'あっとうてき','差を広げる':'さをひろげる',
    '先着':'せんちゃく','突き放し':'つきはなし',
    '届く':'とどく','先頭に立':'せんとうにた','先頭に替わ':'せんとうにかわ',
    '並びかけ':'ならびかけ','追い比べ':'おいくらべ','直後':'ちょくご',
@@ -4901,7 +4924,19 @@ const Commentary=((Cup)=>{
      if(a.d-last.d>4)return 'ばらついたスタート。好ダッシュは'+nm(a)+'！';
      return choice(number(a)+'、好ダッシュ。','好スタートを切ったのは'+nm(a)+'。')
    },4.75);
-   call(103,front);
+   const openingTime=at(103)+.012;
+   cue(openingTime,(g,a,b)=>{
+     const locked=a.d-b.d<.9&&[-1.55,0,1.15,2.2].every(dt=>{
+       const [u,v]=r.sample(openingTime+dt);
+       return u.openingDrive>.5&&v.openingDrive>.5&&
+         (u.e===a.e&&v.e===b.e||u.e===b.e&&v.e===a.e)
+     });
+     if(!locked)return front(g,a,b);
+     const [inside,outside]=a.l<b.l?[a,b]:[b,a];
+     return nm(inside)+'、'+nm(outside)+'！両者押して、ハナは譲らない！'
+   });
+   const opening=cues.at(-1);
+   if(opening.text.includes('両者押して'))Object.assign(opening,{heat:.86,rapid:true,spotlight:true});
    call(188,g=>(D===2000?'左にカーブを切って、3番手に':'3番手に')+nm(g[2])+'、その後ろに'+nm(g[3])+'。');
    call(263,(g,a,b)=>D===2400?choice('大歓声の中、最初のスタンド前です。','正面スタンドの前を通過していきます。'):
      D===2000?(a.d-b.d<1?'第2コーナー、まだ先頭は並んでいます。':'第2コーナーをカーブして、向正面へ。'):
@@ -4997,12 +5032,12 @@ const Commentary=((Cup)=>{
    // Select the subject by projected pressure, describe only visible moves.
    const start=cut??at(D-corner+(count===1?70:count<=3?112:177)),lastWord=at(D-29);
    const seen=new Map(),lit=new Set(),bursts=new Set();
-   let lastTopic='',quietUntil=0,packCalled=false;
+   let lastTopic='',quietUntil=0,packCalled=false,celebrated=false;
    function live(time,text,topic,powers={}){
      const estimate=line=>Math.max(1.55,.111*reading(line).length+.49);
      const limit=Math.min(lastWord-time+.18,topic==='duel'?1.85:topic==='pair'?2.45:topic==='burst'?2.1:time>r.win-8?1.88:2.42);
      let speechText=text;
-     if(['second','move','duel','burst','pair','chase','pass'].includes(topic)){
+     if(['dominant','second','move','duel','burst','pair','chase','pass'].includes(topic)){
        for(const [full,short] of Object.entries(shortNames)){
          if(estimate(speechText)<=limit)break;
          speechText=speechText.replace(full,short)
@@ -5012,7 +5047,7 @@ const Commentary=((Cup)=>{
      if(time+duration>lastWord+.18)return false;
      cue(time,()=>text,duration+.44);
      const c=cues.at(-1);
-     Object.assign(c,{live:true,topic,powers,speechText,heat:Math.max(c.heat,topic==='burst'?.99:.78)});
+     Object.assign(c,{live:true,topic,powers,speechText,heat:Math.max(c.heat,topic==='dominant'?1:topic==='burst'?.99:.78)});
      for(const e of r.entries)if(text.includes(e.h.name)){
        seen.set(e.i,time);
        if(powers[e.i])lit.add(e.i);
@@ -5068,11 +5103,15 @@ const Commentary=((Cup)=>{
        return {s,rate,gap,deficit,score:projected+.6*deficit+gap/seconds}
      }).filter(x=>x.rate>.16&&x.deficit<1.2&&x.gap<seconds*1.7)
        .sort((u,v)=>u.score-v.score)[0];
-     if(changed&&ahead){
+     const clear=gap>=5&&ahead&&next[0].e.i===id&&next[0].d-next[1].d>=5;
+     if(!celebrated&&left<=79&&clear&&recent(a)>2){
+       const cry=margin>gap+.35?'、まだ差を広げる！':r.seed%2?'、なんという強さ！':'、独走だ！';
+       celebrated=live(time,nm(a)+cry,'dominant')||live(time,nm(a)+'！','dominant')
+     }else if(changed&&ahead){
        lead(nm(a)+'が先頭！','pass')
      }else if(danger&&recent(danger.s)>2.1){
        const {s,gap,deficit}=danger;
-       const phrase=gap<.42?'、並んだ！':deficit<0&&gap<1.7?'、交わすか！':'が迫る！';
+       const phrase=gap<.42?'、並んだ！':deficit<0&&gap<1.7?'、交わすか！':recent(s)<4?'、届くか！':'が迫る！';
        live(time,(left>85?lane(s):'')+nm(s)+phrase,'finishRun',{[s.e.i]:2})
      }else if(challenge&&lastTopic!=='challenge'){
        live(time,nm(b)+(gap<.4?'、並んだ！':'、交わすか！'),'challenge',{[b.e.i]:2})
@@ -5112,13 +5151,14 @@ const Commentary=((Cup)=>{
      }else if(due&&time>quietUntil+2.5&&left>160&&!packCalled&&recent(b)>5&&ahead&&soon[1].e.i===b.e.i){
        live(time,'2番手は'+nm(b)+'！','pack',{[b.e.i]:power(b)})
      }
-     if(time>=quietUntil&&left<125&&time>quietUntil+.14&&lastTopic!=='drive'){
+     if(time>=quietUntil&&left<125&&time>quietUntil+.14&&lastTopic!=='drive'&&!celebrated&&!(clear&&left<102)){
        const shout=gap<.8?'さあ、どっちだ！':gap>3.5&&margin>=gap?'突き放した！':gap>2.4&&recent(a)>3?nm(a)+'！':gap>2.4?'まだ先頭！':b.v>a.v+.22?'差が詰まる！':'踏ん張る！';
        live(time,shout,'drive')
      }
      if(time<quietUntil){lastLeader=id;lastSecond=b.e.i}
    }
-   cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?'強い！':b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
+   const emphatic=celebrated&&cues.at(-1).text.includes('強さ');
+   cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?(emphatic?'圧倒的だ！':'強い！'):b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
    Object.assign(cues.at(-1),{live:true,powers:{},topic:'post'});
    // Utility calls only displace a brief interjection, never the split or a roll call.
    const ev=r.events?.find(e=>e.time<r.win-3.8&&e.type==='ヨレ'&&r.events.some(x=>!x.turn&&x.actor===e.actor&&x.target!=null)&&r.sample(e.time).slice(0,6).some(s=>s.e.i===e.actor));
