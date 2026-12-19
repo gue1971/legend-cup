@@ -3900,7 +3900,10 @@ const Tokyo=(()=>{
    if(join){
      section([0,0,0],3000,spurStart);sections.at(-1).trackBed=true;
    }
-   const outer=startFinish(g);
+   const outer=startFinish(g,first=>{
+     section([0,0,0],3000,first);
+     sections.at(-1).distanceMarkers=true
+   });
    sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
    section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
    return {g,sections,seats:new Float32Array(seats)}
@@ -4030,7 +4033,8 @@ const Tokyo=(()=>{
      }
    }
  }
- function startFinish(g){
+ function startFinish(g,finishMarkers){
+   const first=g.count;
    for(let k=1;k<17;k++){
      let p=Cup.course.oval(Cup.course.D-k*100,-.76);g.pose(p,p[3]);
      for(let j=0;j<7;j++)g.tube([0,j*.59,0],[0,(j+1)*.59,0],.117,j%2?'#fffefa':'#df2339',.117,10);
@@ -4048,6 +4052,7 @@ const Tokyo=(()=>{
        }
      }
    }
+   finishMarkers(first);
    let p=track(Cup.course.D,0);g.pose(p);
    g.box(0,.013,16,.125,.022,32,'#fffad1');
    let outer;
@@ -4606,7 +4611,7 @@ const View=(()=>{
        if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
-       gl.uniform2f(scene.u.clearView,s.trackBed?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       gl.uniform2f(scene.u.clearView,s.trackBed||s.distanceMarkers?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
        if(s.count)env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
          crowd[z<136?1:0](s);
@@ -5232,7 +5237,7 @@ const Booth=(()=>{
  function make(mix,status,create=renderer){
    let ticket=0,selected='',work=null,queue=[],source=null,waiting=null,voiceEngine;
    const lines=new Map();
-   const key=c=>[selected,!!c.rapid,c.speechText||c.text,Math.round((c.heat||0)*10),Math.round((c.window||6)*10)].join('|');
+   const key=c=>[selected,c.tempo||1,!!c.rapid,c.speechText||c.text,Math.round((c.heat||0)*10),Math.round((c.window||6)*10)].join('|');
    function stop(){
      waiting=null;
      if(source){const s=source;source=null;s.stop()}
@@ -5269,7 +5274,7 @@ const Booth=(()=>{
          const buf=await mix.decode(wav);
          if(session!==ticket)continue;
          const hz=buf.sampleRate;
-         const data=master(buf.getChannelData(0),hz,cue.heat||0,cue.window||7,cue.rapid?1.18:1);
+         const data=master(buf.getChannelData(0),hz,cue.heat||0,cue.window||7,(cue.rapid?1.18:1)*(cue.tempo||1));
          lines.set(id,{data,hz});
          if(lines.size>90)lines.delete(lines.keys().next().value);
          report();
@@ -5310,6 +5315,7 @@ const Commentary=((Cup)=>{
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル'};
  const readings={
+   '一騎打ち':'いっきうち','大混戦':'だいこんせん','混戦':'こんせん','加わる':'くわわる','独走':'どくそう','追う':'おう','三つ巴':'みつどもえ',
    '逃げ切った':'にげきった','押し切った':'おしきった','押し切る':'おしきる','続く':'つづく',
    '切り':'きり','来た':'きた','強い':'つよい','すごい脚':'すごいあし','突き放す':'つきはなす','突き抜け':'つきぬけ','最内':'さいうち','大外':'おおそと','急坂':'きゅうざか','あとわずか':'あとわずか',
    '交わし':'かわし','交わす':'かわす','捉え':'とらえ','保っ':'たもっ','残し':'のこし','残っ':'のこっ','残した':'のこした','残って':'のこって','粘り':'ねばり','粘っ':'ねばっ','前に':'まえに','先か':'さきか','先に':'さきに','入口':'いりぐち','狭く':'せまく','点灯':'てんとう','審議':'しんぎ','脚色':'あしいろ','際どい':'きわどい','並ん':'ならん','出て':'でて','一歩':'いっぽ','抜け':'ぬけ','進路':'しんろ','最後':'さいご','凌い':'しのい','差した':'さした','追い比べ':'おいくらべ','踏ん張':'ふんば','届いた':'とどいた',
@@ -5376,6 +5382,67 @@ const Commentary=((Cup)=>{
    const heat=Cup.clamp(.08+.36*Cup.ease(1250,1940,dist)+.34*Cup.ease(1870,2350,dist)
      +.25*duel+.14*surge+(at<1?.48:0));
    return {heat,duel,goal:at>=win}
+ }
+ // Reassess at each breath. A runner closing fast can join the fight
+ // before drawing level, but a distant chase pack is not a blanket finish.
+ function battle(g){
+   const [a,b,c]=g,gap=a.d-b.d;
+   const threats=g.slice(1).filter(s=>{
+     const d=a.d-s.d;
+     return d<=2.45||d<5&&s.v>a.v+.45&&d-1.65*(s.v-a.v)<=2.45
+   });
+   if(!threats.length)return gap>=5?'solo':'lead';
+   if(threats.length===1)return gap<=2.45&&b.d-c.d>2.45?'match':'lead';
+   return threats.length===2?'trio':threats.length===3?'pack':'wide'
+ }
+ function callBattle(cues,r){
+   const phrases={solo:'独走だ！',match:'一騎打ちだ！',trio:'三つ巴だ！',pack:'混戦だ！',wide:'大混戦だ！'};
+   const intensity={solo:.82,lead:.84,match:.93,trio:.95,pack:.98,wide:1};
+   // Reserve a short call before the sprint only if the preceding names fit.
+   const index=cues.findIndex(c=>c.topic==='sprint');
+   if(index>0){
+     const prev=cues[index-1],at=cues[index].at-1.38,room=at-prev.at-.15;
+     const field=r.sample(at),spoken=prev.speechText||prev.text;
+     if(prev.live&&room>=Math.max(1.5,reading(spoken).length*.093+.24)&&
+        battle(field)==='wide'&&field[0].d-field[4].d<3.4){
+       prev.window=room;
+       prev.life=Math.min(prev.life,room+.15);
+       const text=phrases.wide;
+       cues.splice(index,0,{at,text,speechText:text,live:true,topic:'blanket',
+         powers:{},life:1.38,window:1.23,heat:1,duel:1})
+     }
+   }
+   let previous='',last=-Infinity;
+   const announced=new Set();
+   for(const c of cues){
+     if(!c.live)continue;
+     const g=r.sample(c.at),left=r.D-g[0].d;
+     if(left>400)continue;
+     const mode=c.battle=battle(g),pressure=intensity[mode];
+     c.tempo=1+(pressure-.88)*.7;
+     if(c.topic!=='dominant'&&c.topic!=='sprint')c.heat=Math.min(1,pressure+.06*(1-left/400));
+     const joining=previous==='match'&&['trio','pack','wide'].includes(mode);
+     previous=mode;
+     if(['sprint','dominant','post'].includes(c.topic)||!phrases[mode]||announced.has(mode)||c.at-last<3.2)continue;
+     const gap=g[0].d-g[1].d;
+     // State the count only once the group is visibly together.
+     if(mode==='solo'&&(gap<6||g[1].v>g[0].v+.15)||mode==='trio'&&g[0].d-g[2].d>2.75||
+        mode==='wide'&&g[0].d-g[4].d>3.4||mode==='pack'&&g[0].d-g[3].d>3.2)continue;
+     if(mode==='solo'&&(left<110||c.topic==='drive'))continue;
+     if(mode==='match'&&g.slice(2).some(s=>c.text.includes(s.e.h.name)))continue;
+     if(cues[index]?.topic==='blanket'&&(mode==='wide'||cues[index].at-c.at<3.6))continue;
+     const phrase=joining?'いや、'+phrases[mode]:phrases[mode];
+     const spoken=c.speechText||c.text;
+     const bare=['drive','distance','home'].includes(c.topic)&&!r.entries.some(e=>c.text.includes(e.h.name));
+     if(!bare&&(!['second','lead','move','chase','duel','pair','challenge','finishRun'].includes(c.topic)||mode==='solo'&&c.topic!=='lead'))continue;
+     const line=bare?phrase:phrase+spoken;
+     if(reading(line).length*.088+.23>c.window)continue;
+     c.text=bare?phrase:phrase+c.text;
+     c.speechText=line;
+     if(!bare)c.rapid=true;
+     last=c.at;
+     announced.add(mode)
+   }
  }
  function cornerCount(field){
    // Stop at a clear break even if the group behind it is tightly bunched.
@@ -5905,6 +5972,7 @@ const Commentary=((Cup)=>{
      c.heat=.84;c.spotlight=true;c.life=5.8
    }
    cues.forEach((c,i)=>c.window=Math.max(1,(cues[i+1]?.at??c.at+4)-c.at-.15));
+   callBattle(cues,r);
    for(const c of cues){
      const hits=r.entries.map(e=>({id:e.i,at:c.text.indexOf(e.h.name)})).filter(m=>m.at>=0).sort((a,b)=>a.at-b.at);
      const hot=/すごい脚|一気に|仕掛け|突っ込|伸びて|飛んで/.test(c.text);
@@ -5976,8 +6044,8 @@ const Commentary=((Cup)=>{
        const rate=1.035+.226*heat+.085*(cue.duel||0)+urgent+accent+Math.max(0,cadence)-(goal?.115:0);
        const pitch=.952+.155*heat+.049*(cue.duel||0)+accent+.026*Math.sin(cue.at*1.3);
        u.lang='ja-JP';u.voice=voice;u.volume=.9+.1*heat;
-       u.rate=Cup.clamp(rate*speed*(cue.rapid?1.18:1),.98,1.94);
-       u.pitch=Cup.clamp(pitch-(goal?.102:0),.87,1.29);
+       u.rate=Cup.clamp(rate*speed*(cue.rapid?1.18:1)*(cue.tempo||1),.98,1.94);
+       u.pitch=Cup.clamp(pitch+((cue.tempo||1)-1)*.6-(goal?.102:0),.87,1.29);
        u.onend=()=>{
          if(active!==u||serial!==ticket)return;
          if(tail||last!==cue){finish();return}
@@ -5999,7 +6067,7 @@ const Commentary=((Cup)=>{
    return {read,stop,load,available:()=>!!voice,voiceName:()=>voice?.name,
      select(name){stop();load()}}
  }
- return {build,announcer,reading,cornerCount}
+ return {build,announcer,reading,cornerCount,battle}
 })(typeof Cup==="undefined"?require("./race.js"):Cup);
 if(typeof module!=='undefined')module.exports=Commentary;
 
