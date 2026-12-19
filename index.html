@@ -1214,7 +1214,7 @@ const Cup = (() => {
       const x=phase(d),arc=(LAP/2-STR)/2;
       return d>=D?'ゴール':d>=D-home?'最後の直線':x<STR?'スタンド前':x<STR+arc?'1コーナー':x<LAP/2?'2コーナー':x<LAP/2+STR?'向正面':x<LAP/2+STR+arc?'3コーナー':'4コーナー'
     };
-    return {round,name,en,D,right,LAP,STR,R,START,home,phase,approach,join,oval,track,fork,outerStart,outer,height,zone,city:right?'中山':'東京',dir:right?'右':'左'}
+    return {round,name,en,raceNo:[11,12,11][round],D,right,LAP,STR,R,START,home,phase,approach,join,oval,track,fork,outerStart,outer,height,zone,city:right?'中山':'東京',dir:right?'右':'左'}
   });
   let course=courses[1];
   const track=(d,l)=>course.track(d,l),height=d=>course.height(d);
@@ -3330,19 +3330,41 @@ const Tokyo=(()=>{
    }
    c.restore();
    for(let i=0;i<16;i++)label(i*128,200,128,128,'#ffffff','#d51e36',i+1,i<9?86:70)
-   label(0,340,1024,150,'#182a49','#f6d48a','L E G E N D   C U P',89,'Georgia,serif');
-   label(1024,340,1024,150,'#00734f','#fff',place+'   RACECOURSE',78);
-   label(0,500,2048,70,'#888575','#fffdf4',cse.en+'   (GⅠ)    '+cse.D.toLocaleString('ja-JP')+' m   Turf',46);
-   for(const x of [0,1616])label(x,500,432,70,'#888575','#fffdf4','LEGEND   CUP',37,'Georgia,serif');
+   const ink=finishColors[cse.round],gold='#efcb84';
+   // Two alternating trackside ribbons, with the same enamel and gilding as the post.
+   for(const side of [0,1]){
+     const ox=side*1024;
+     rect(ox,340,1024,150,ink);
+     for(const y of [347,481])rect(ox,y,1024,3,gold);
+     for(const s of [-1,1]){
+       c.save();c.translate(ox+512+s*447,415);
+       c.fillStyle=gold;
+       const count=[16,4,6][cse.round];
+       for(let i=0;i<count;i++){
+         c.rotate(TAU/count);
+         if(cse.right){
+           c.fillRect(-2,0,4,48);
+           for(const a of [-1,1]){c.save();c.translate(0,23);c.rotate(a*.77);c.fillRect(-2,0,4,20);c.restore()}
+         }else{
+           c.beginPath();c.ellipse(0,27,cse.round?6:3.8,21,0,0,TAU);c.fill()
+         }
+       }
+       c.restore()
+     }
+     c.font=side?'bold 68px Helvetica,Arial,sans-serif':'bold 87px Georgia,serif';
+     c.textBaseline='middle';c.textAlign='center';c.fillStyle=side?gold:'#fff8e9';
+     c.fillText(side?place+'   ·   '+cse.raceNo+'R   ·   GⅠ':cse.en,ox+512,419,772)
+   }
+   label(0,500,2048,70,ink,'#fffdf4',cse.en+'   (GⅠ)    '+cse.D.toLocaleString('ja-JP')+' m   Turf',46);
+   for(const x of [0,1616])label(x,500,432,70,ink,gold,cse.en,37,'Georgia,serif');
    label(280,700,1180,170,'#10252c','#e0c389',cse.en+'   /   '+place+'    '+cse.D+' m',60);
    label(1470,700,564,170,'#142630','#f4e9d9','芝  '+cse.D+'m   '+cse.dir,54,'Hiragino Sans,sans-serif');
    // Separate tiles for the live infield display and its race clock.
-   label(0,580,330,104,'#080910','#ffbf48',cse.city+'  '+(cse.round+1)+'R',72);
+   label(0,580,330,104,'#080910','#ffbf48',cse.city+'  '+cse.raceNo+'R',77);
    label(340,580,330,104,'#080910','#ffbf48','芝 '+Cup.going[ground]+' '+cse.D+'m',58);
    for(let i=0;i<5;i++)label(680+i*80,580,76,104,'#1259aa','#ffffff',['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][i],63);
    for(let i=0;i<11;i++)label(1080+i*64,580,62,104,'#080910','#ffb733',i===10?'.':String(i),88);
    label(1790,580,250,104,'#080910','#f1f3fc','タイム',62);
-   const ink=finishColors[cse.round];
    label(288,888,590,94,ink,'#fff5d8',cse.en,77,'Georgia,serif');
    if(cse.right){
      label(890,888,520,94,ink,'#fff5d8','WINTER GRAND PRIX',73,'Georgia,serif');
@@ -3368,25 +3390,27 @@ const Tokyo=(()=>{
      let a=Math.floor(60+random()*175);
      rect(k%256,696+(k>>8),1,1,'rgb('+a+','+a+','+a+')')
    }
-   // Painted audience arranged by row; baked once, mipmapped at distance.
-   rect(0,1000,2048,1024,'#253349');
-   const jackets=['#27436a','#619bcb','#f3ebd7','#30313c','#344259','#848795','#b4bfcb','#3d4859','#1e283b','#d9b374','#b24150','#498168','#f8f7ef','#e8e6df'];
+   // Cutouts with transparent gaps between heads. Each strip is used on a
+   // single vertical riser, so the crowd keeps its proportions at grazing angles.
+   const jackets=['#234170','#5894c0','#ebdfcd','#302d37','#34425b','#767580','#b4bfcb','#3d4859','#1e283b','#d9b374','#b24150','#397568','#f8f7ef','#e8e6df'];
    const oval=(x,y,w,h,col)=>{
      c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fill()
    };
-   for(let j=0;j<21;j++)for(let i=-1;i<87;i++){
-     const x=i*24+j%2*12+random()*10,y=1001+j*24+random()*10;
-     const coat=jackets[Math.floor(random()*jackets.length)];
-     oval(x,y+23,13,13,coat);
-     rect(x-1,y+11,2,15,random()>.78?'#eae1c8':'#434353');
-     oval(x,y+6,6.6,8.1,random()>.24?'#d8b397':'#ad8779');
-     oval(x,y+1,7.4,5.1,random()>.15?'#24212a':jackets[i%9+1]);
-     if(random()<.24){
-       rect(x-7,y+6,14,4,'#282833');rect(x-4,y+7,2,1,'#8babbb')
-     }
-     if(random()<.22){
-       rect(x+9,y-3,4,21,coat);rect(x+9,y-6,4,5,'#edc7a5');
-       if(j>0)rect(x+6,y-9,11,6,'#fffbed')
+   c.clearRect(0,996,2048,528);
+   for(let row=0;row<6;row++)for(let i=0;i<85;i++){
+     const x=i*24+15+random()*5,y=1017+row*86+random()*8;
+     const coat=jackets[Math.floor(random()*jackets.length)],skin=random()>.24?'#d8b397':'#ad8779';
+     const hair=random()>.2?'#25212a':random()>.5?'#6e6056':'#d4d4d7';
+     rect(x-8,y+33,7,26,'#252937');rect(x+1,y+33,7,26,'#343642');
+     oval(x,y+18,11,10,coat);rect(x-10,y+18,20,21,coat);
+     rect(x-1,y+11,1,27,random()>.78?'#eae1c8':'#434353');
+     oval(x,y+4,5.1,6.6,skin);oval(x,y-.4,5.7,3.8,hair);
+     if(random()<.2)rect(x-6,y+3,12,3,'#272935');
+     for(const side of [-1,1]){
+       const up=random()<.22,u=x+side*10;
+       rect(u-2,up?y-3:y+15,4,up?22:17,coat);
+       rect(u-2,up?y-7:y+32,4,4,skin);
+       if(up&&random()<.48)rect(u-5,y-11,10,6,'#f8f4ea')
      }
    }
    // One UV island per silk, with a separate sleeve strip. The texture follows the joints.
@@ -3453,7 +3477,7 @@ const Tokyo=(()=>{
      g.tube(add(p,[0,.04,0]),add(p,[0,1.07,0]),.052,l===-8?'#f4f4ec':'#20846c',.052,5);
      g.tube(add(p,[0,.99,0]),add(q,[0,.99,0]),.035,'#197a64',.035,4)
    }
-   const fans=rand(65804),coats=['#22323e','#cfb997','#37465b','#7c8787','#9d5241','#697861','#ddd7bf','#3b4353','#23272d'];
+   const fans=rand(65804),coats=['#22323e','#cfb997','#37465b','#7c8787','#9d5241','#697861','#ddd7bf','#3b4353','#23272d','#f9f8ef','#dfded5'];
 
    const g=new Mesh(540000),r=rand(2603),sections=[];
    function section(pos,radius,start){sections.push({pos,radius,first:start,count:g.count-start})}
@@ -3548,60 +3572,119 @@ const Tokyo=(()=>{
      path([[x+6,back],[x+6,front]],8,'#999e99')
    }
    section([0,0,0],3000,0);
-   const standsStart=g.count,blocks=right?10:14;
+   // Apron, open grandstand and the enclosed boxes are separate in depth.
+   // All z offsets are measured from the turf's inside rail.
+   const blocks=right?10:14,concrete=right?'#f7f5ef':'#e7e1d6',steel='#48525a';
    for(let j=0;j<blocks;j++){
-     const x=(j-(blocks-1)/2)*39,z=R+50,mid=[x,4,z];
-     g.pose(mid);
-     g.box(0,1,9,39.2,9,20,'#63747b');
-     g.box(0,-1,-3,39,3,6,'#396775');
-     // Packed standing gallery, extending down to the apron fence.
-     function crowd(y,z,h,d,rows,light){
-       const u=fans()*.21,v=.49+fans()*(.22-rows*.0118);
-       g.quad([19.45,y+h,z+d],[-19.45,y+h,z+d],[-19.45,y,z],[19.45,y,z],
-         [light,light,light],1,[u,v,.765,rows*.0118])
+     const start=g.count,x=(j-(blocks-1)/2)*39-(right?0:24);
+     const wing=right?j===0:j<2;
+     const apron=track(x+STR/2-START)[1],floor=right?3.5:3;
+     g.pose([x,0,R]);
+     const slab=(y,z,h,d,color)=>g.box(0,y,z,39,h,d,color);
+     function people(y,z,left,w,brightness){
+       const width=w*40,offset=Math.floor(fans()*(2030-width));
+       const row=Math.floor(fans()*6);
+       g.quad([left+w,y+1.96,z],[left,y+1.96,z],[left,y,z],[left+w,y,z],
+         [brightness,brightness,brightness],10,[offset/2048,(1000+86*row)/2048,width/2048,83/2048])
      }
-     crowd(-2.65,-10.5,2.5,3.7,6,1);
-     crowd(-.25,-6.4,3.66,1.8,9,.9);
-     g.box(0,-2.3,-10.7,39,.13,.14,'#eaeef0');
-     for(let i=-19;i<20;i+=3)g.box(i,-3.3,-10.7,.09,2.1,.09,'#718489');
-     for(let k=0;k<4;k++){
-       const y=k*8.1,back=6*k;
-       g.box(0,y+1.5,back+9,39.05,5,16,'#24394d');
-       g.box(0,y+4,back+6,39.15,.75,26,'#dbe2e0');
-       g.box(0,y+4.4,back-6.9,39,.46,.48,'#6596b4');
-       // Receding terraces. Each spectator shares one animation phase across its vertices.
-       for(let row=0;row<3;row++){
-         const z=back-6.5+row*2.8,yy=y+4.58+row*1.12;
-         g.box(0,yy-.42,z+1,39, .79,2.9,'#465359');
-         crowd(yy+.17,z+.36,1.95,2.28,5,1-.07*row);
-         g.tube([-19.5,yy+.57,z-.27],[19.5,yy+.57,z-.27],.036,'#c0cccb',.036,4);
-         if(row>0)continue;
-         for(let i=0;i<66;i++){
-           if(i===33)continue;
-           const x=-19.19+i*.586+fans()*.11,h=yy+.84+fans()*.28,t=z+fans()*.22;
-           const coat=tone(coats[Math.floor(fans()*coats.length)],(1.14-.14*row)*(.79+.34*fans()));
-           const face=tone('#cb9e80',.68+fans()*.46),phase=fans()*TAU*4,amp=.36+fans()*1.23;
-           const mark=g.n;
-           g.ball([x,h-.28,t],.263,.43,.19,coat,0,5,3,8);
-           g.ball([x,h+.155,t],.136,.166,.132,face,0,5,3,8);
-           if(fans()<.31)g.tube([x+.17,h-.08,t],[x+.3,h+.38,t-.14],.067,coat,.044,4,8);
-           for(let m=mark;m<g.n;m++){
-             const v=m*12;g.v[v+9]=phase;g.v[v+10]=amp;g.v[v+11]=8;
-             if(g.v[v+1]>h+4.18)for(let cc=6;cc<9;cc++)g.v[v+cc]*=.28
-           }
-         }
+     function glass(y,z,h,tint){
+       g.quad([-19.5,y+h,z],[19.5,y+h,z],[19.5,y,z],[-19.5,y,z],tint,11);
+       for(let k=0;k<13;k++)g.box(k*3-19.5,y+h/2,z-.07,.095,h,.12,'#71828a');
+       slab(y,z,.23,.36,'#92a5a9')
+     }
+     function deck(y,z,rows,step,shade){
+       for(let i=0;i<rows;i++){
+         const h=y+i*step,d=z+i*.86;
+         slab(h-.25,d,.51,.88,i%2?'#a8abab':'#c3c1b8');
+         const gap=i>4&&i<10&&rows>12?3.1:.86;
+         for(const left of [-19.3,gap])people(h-.17,d,left,19.3-gap,shade*(.88+fans()*.17));
+         if(i%3===0)g.box(.65,h+.38,d,.055,.88,.06,steel)
        }
-       for(let a=-18;a<19;a+=6)g.box(a,y+1.7,back+.68,.22,5,.39,'#94a7af');
+       g.tube([.65,y+.78,z],[.65,y+.78+step*(rows-1),z+.86*(rows-1)],.043,'#d6d6ca');
+       if(rows>12){
+         g.box(0,y+step*5+.65,z+5.2,5.7,1.65,2.14,'#25303c');
+         g.box(0,y+step*5+1.64,z+5.1,6.6,.38,2.9,concrete);
+         for(const dir of [-1,1])g.box(3*dir,y+step*5+.67,z+5,.35,1.85,2.65,concrete)
+       }
      }
-     g.box(0,34,17,39.3,2.25,49,'#647684');
-     g.box(0,35.4,14,39.3,.58,54,'#eef6f9');
-     g.box(0,33.78,-8,39.3,1,1,'#468998');
-     for(let k=-18;k<=19;k+=12){g.tube([k,34,-11],[k,39,27],.27,'#d2dbe3');g.tube([k,39,27],[k,32,25],.26,'#7a8695')}
-     for(let k=1;k<4;k++)crowd(k*8.1-1.47,k*6-5.82,5.1,1,9,.72);
+     function balcony(y,z,rows){
+       slab(y-.08,z+12,.74,25,concrete);
+       slab(y-.48,z+12,.14,25,'#687278');
+       slab(y+.54,z-.35,.56,.13,'#92a9ac');
+       slab(y+.89,z-.35,.085,.16,'#353e43');
+       for(let k=-18;k<=18;k+=3){
+         g.box(k,y+.55,z-.39,.057,.75,.15,steel);
+         g.box(k,y-.59,z+1.2,.48,.08,.29,'#fff8cb');
+       }
+       if(rows)deck(y+.38,z+.55,rows,.34,.79)
+     }
+     const base=apron+.11;
+     slab(base-.3,45,.6,15,'#adaba1');
+     slab(base+.44,37.85,1.04,.36,'#364449');
+     slab(base+1.02,37.85,.09,.39,'#dbe0dd');
+     for(let i=0;i<8;i++)people(base+i*.055,38.45+i*.77,-19.45,38.9,1);
+     // Lively front row at the rail. Darker heads, jackets and raised arms.
+     for(let i=0;i<66;i++){
+       const u=-19.2+i*.586+fans()*.13,y=base+1.33+fans()*.22,z=38.22+fans()*.14;
+       const coat=coats[Math.floor(fans()*coats.length)],phase=fans()*TAU,amp=.3+fans()*.95;
+       const mark=g.n;
+       g.ball([u,y-.23,z],.251,.386,.18,coat,0,6,3,8);
+       g.ball([u,y+.143,z],.125,.16,.13,'#c89e83',0,6,4,8);
+       if(fans()<.36)g.tube([u+.15,y-.14,z],[u+.28,y+.42,z-.13],.062,coat,.044,4,8);
+       for(let m=mark;m<g.n;m++){
+         const v=m*12;g.v[v+9]=phase;g.v[v+10]=amp;
+         if(g.v[v+1]>y+.18)for(let cc=6;cc<9;cc++)g.v[v+cc]*=.24
+       }
+     }
+     slab((floor-.5)/2,60,floor+.5,18,concrete);
+     // Stepped access to the first bank behind the apron.
+     for(let k=0;k<5;k++){
+       const y=base+.43+(floor-base-.43)*k/5;
+       slab(y-.23,47.3+k*.82,.46,.86,'#918f88');
+       people(y-.1,47.3+k*.82,-19.4,38.8,.94)
+     }
+     const roof=wing?(right?25:33):right?30:40;
+     const face=right?68:75;
+     slab(roof/2-1,face+14,roof-1,28,'#28313b');
+     deck(floor,51,right?18:26,right?.36:.395,.99);
+     if(wing){
+       glass(right?10:13,face-3,right?11:15,'#426779');
+       for(let i=0;i<3;i++)slab(12+5*i,face-3.3,.56,.78,concrete);
+       slab(roof-2,face+9,2.7,24,'#7898a6')
+     }else if(right){
+       slab(10.1,67,1,4,concrete);
+       glass(10.55,65.1,9.7,'#355668');
+       balcony(20.8,64,5);balcony(25.35,65,4);
+       for(let k=-18;k<20;k+=6.5){
+         g.box(k,roof+.71,50,.32,.8,.3,steel);
+         g.box(k,roof+1.14,49.92,.52,.45,.57,'#343d42')
+       }
+     }else{
+       balcony(15.35,65.5,9);balcony(21.17,67,9);
+       balcony(27,68.6,3);glass(28.4,72,3.91,'#446375');
+       balcony(32.53,68.5,0);glass(33.21,72.4,3,'#334452');
+       slab(36.65,82,1.2,27,concrete)
+     }
+     // Thin overhang, open skylight, paired webs and a continuous fascia.
+     const lip=wing?57:right?50:43,slot=right||wing?0:6;
+     slab(roof,(lip+slot+103)/2,.67,103-lip-slot,'#c5c9ca');
+     slab(roof-.38,(lip+slot+103)/2,.15,103-lip-slot,'#828b90');
+     slab(roof,lip,.73,.44,concrete);
+     for(let i=1;i<slot;i++)slab(roof,lip+i,.15,.22,steel);
+     for(let a=-19.5;a<19;a+=9.75){
+       g.box(a,roof-.55,(lip+95)/2,.36,.76,95-lip,steel);
+       g.tube([a,roof-.84,lip+2],[a,roof-2.45,78],.18,'#2e3b45',.33,5);
+       g.tube([a,roof-2.4,78],[a,roof-.9,86],.24,steel)
+     }
+     if(j===0||j===blocks-1||j===(right?1:2)){
+       const end=j===blocks-1?19.45:-19.45;
+       g.quad([end,roof-1,face-6],[end,roof-1,100],[end,0,100],[end,0,face-6],'#55798b',11);
+       for(let k=face-6;k<100;k+=2.8)g.box(end,roof/2,k,.28,roof,.2,concrete)
+     }
+     g.pose();
+     section([x,roof*.5,R+70],49,start);
+     sections.at(-1).grandstand=true
    }
-   g.pose();
-   section([0,0,0],3000,standsStart);
-   sections.at(-1).grandstand=true;
    const standsEnd=g.count;
    const boardZ=R-86;
    // From the stands the timing tower always sits on the viewer's right.
@@ -3614,7 +3697,7 @@ const Tokyo=(()=>{
    g.box(-65,13,boardZ+1.1,109,18.6,.15,'#090b10');
    const wallZ=boardZ+1.22;
    g.quad([wallX(-54),22,wallZ],[wallX(42),22,wallZ],[wallX(42),4,wallZ],[wallX(-54),4,wallZ],
-     '#fafafa',7,[0,0,1,1]);
+     '#fafafa',7,[0,1,1,-1]);
    // Rear service walkway and panel seams on the back of the video wall.
    for(let i=-53;i<=53;i+=5.3)g.box(i-65,13,boardZ-1.22,.18,19.12,.26,'#879499');
    for(const y of [4,10,16,22])g.box(-65,y,boardZ-1.36,109,.23,.64,'#758286');
@@ -3674,7 +3757,10 @@ const Tokyo=(()=>{
        g.pose(p,p[3]);
        g.box(0,.56,0,5.1,1.31,2,'#264636');
        for(let j=0;j<9;j++)g.ball([-2.28+j*.57,1.23,-.74+r()*.29],.41,.14+r()*.09,.39,['#c79d53','#9d5343','#ece2c5','#753239'][(k+j)%4],0,6,4);
-       if(k%2===0)g.decal([4.83,1.6,-1.08],[-4.83,1.6,-1.08],[-4.83,.17,-1.08],[4.83,.17,-1.08],((j+k)%2)*1024,340,1024,150);
+       if(k%2===0){
+         const half=ds/6*(1+35*(p[3]%PI>0?1/R:0))-.05;
+         g.decal([half,.97,-1.08],[-half,.97,-1.08],[-half,.07,-1.08],[half,.07,-1.08],((j*3+k/2)%2)*1024,340,1024,150)
+       }
        g.pose();
        // Outside only. Keep a wide sightline through the first and fourth turns.
        const bend=Math.abs(p[0])>STR/2;
@@ -3714,7 +3800,7 @@ const Tokyo=(()=>{
        if(l===0&&(clearance(q)<32||clearance(p)<32))continue;
        if(l===32&&right&&d>begin+4&&d<join-4){
          const a=route(d,34),b=route(next,34);
-         g.quad(a,b,add(b,[0,.68,0]),add(a,[0,.68,0]),'#385649');
+         g.quad(a,b,add(b,[0,.68,0]),add(a,[0,.68,0]),finishColors[Cup.course.round]);
          if(Math.floor((d-begin)/18)%3===1)
            g.quad(add(a,[0,.68,0]),add(b,[0,.68,0]),add(b,[0,.83,0]),add(a,[0,.83,0]),'#e5cf94')
        }
@@ -3728,63 +3814,6 @@ const Tokyo=(()=>{
    sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
    section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
    return {g,sections}
- }
- // A separate, shallow side-on feed. Reuse the actual gait, lane and silks
- // so the board never films itself or the viewer's controls and camera cuts.
- function feed(c,group,t){
-   const width=c.canvas.width,height=c.canvas.height,lead=group[0].d;
-   const span=Math.max(20,Math.min(48,(lead-group.at(-1).d+3.8)/.89));
-   const px=width/span,dir=Cup.course.right?-1:1;
-   const scale=Math.min(46,px);
-   const lanes=Math.max(10,...group.map(s=>s.l)),depth=(height-2.6*scale-22)/lanes;
-   const x=d=>width/2+dir*(width*.39+(d-lead)*px);
-   const band=(y,h,col)=>{c.fillStyle=col;c.fillRect(0,y,width,h)};
-   band(0,height,'#86a34d');
-   c.fillStyle='#779746';
-   for(let d=Math.floor((lead-span)/10)*10;d<lead+span;d+=10)c.fillRect(x(d),0,dir*px*5,height);
-   band(0,18,'#af956f');band(18,6,'#577443');
-   band(1,4,'#f4c85e');band(5,2,'#83704f');
-   c.fillStyle='#285f45';
-   for(let d=Math.floor((lead-span)/3)*3;d<lead+span;d+=3)c.fillRect(x(d),18,4,31);
-   band(17,7,'#fffef2');band(25,3,'#506b5c');
-   const oval=(x,y,w,h,col,a=0)=>{
-     c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,a,0,TAU);c.fill()
-   };
-   const stroke=(col,w,...points)=>{
-     c.strokeStyle=col;c.lineWidth=w;c.beginPath();
-     for(const p of points)c.lineTo(p[0],p[1]);
-     c.stroke()
-   };
-   c.lineCap='round';c.lineJoin='round';
-   for(const s of [...group].sort((a,b)=>a.l-b.l)){
-     const m=Runners.motion(s,t),{y,hx,hy,tilt}=m;
-     const {hip,face,shoulder,limbs}=Runners.riderPose(m,s);
-     const h=s.e.h,coat=h.color,dark='#251d20',[shirt,mark,sleeve]=Cup.silks[h.silk];
-     const k=scale*m.scale;
-     c.save();c.translate(x(s.d)-dir*1.71*k,height-12-depth*(lanes-s.l));c.scale(dir*k,-k);
-     oval(-.18,.01,1.46,.105,'#172a2380');
-     for(const leg of m.legs){
-       stroke(dark,.082,leg.root,leg.joint,leg.ankle,leg.foot);
-       stroke(coat,.145,leg.root,mix(leg.root,leg.joint,.58))
-     }
-     stroke(dark,.108,[-.72,y+.13],[-1.14,y+.03],[-1.61,y-.23+.09*sin(m.a)]);
-     oval(-.14,y,.92,.32,coat,m.pitch);
-     oval(-.68,y,.37,.37,coat);oval(.49,y,.33,.36,coat);
-     stroke(dark,.21,[.45,y+.23],[hx,hy+.02]);
-     stroke(coat,.35,[.48,y+.06],[hx,hy]);
-     stroke(coat,.195,[hx,hy],[hx+.56*cos(tilt),hy-.56*sin(tilt)]);
-     oval(hx,hy,.17,.155,coat);
-     stroke(dark,.04,[hx-.07,hy+.06],[hx-.08,hy+.22]);
-     stroke('#2a1e20',.022,[hx+.46*cos(tilt),hy-.46*sin(tilt)],limbs[0].wrist);
-     stroke('#402b86',.38,[-.38,y+.13],[.12,y+.13]);
-     const {knee,ankle,elbow,wrist}=limbs[0];
-     stroke('#f0f1ea',.146,hip,knee);stroke(dark,.107,knee,ankle);
-     stroke(shirt,.27,hip,shoulder);stroke(mark,.08,mix(hip,shoulder,.42),mix(hip,shoulder,.61));
-     stroke(sleeve,.095,shoulder,elbow,wrist);
-     oval(face[0],face[1],.119,.143,dark);
-     oval(face[0],face[1]+.082,.153,.098,s.e.cap);
-     c.restore()
-   }
  }
  // Live top five and elapsed time. Never show a provisional order during review.
  function vision(g,group,time=0){
@@ -3991,7 +4020,7 @@ const Tokyo=(()=>{
    }
    g.pose()
  }
- return {atlas,stadium,gates,fabric,vision,feed};
+ return {atlas,stadium,gates,fabric,vision};
 })();
 
 const View=(()=>{
@@ -4045,7 +4074,9 @@ const View=(()=>{
  uniform float raceTime;
  out vec4 outCol;
  void main(){
-   if(distanceV<clearView.x && posW.y>clearView.y)discard;
+   // On an orbit remove complete foreground props, including the bases of
+   // fences and signs. Terrain (material 4) must still reach the camera.
+   if(distanceV<clearView.x && (clearView.y<0.?tex.z!=4.:posW.y>clearView.y))discard;
    if(shadow){outCol=vec4(.05,.09,.12,.46-cloud*.21);return;}
    vec3 norm=normalize(N),dir=normalize(eye-posW);
    vec3 light=normalize(vec3(.57,1.0,-.38));
@@ -4054,7 +4085,22 @@ const View=(()=>{
    float diffuse=max(dot(norm,light),0.);
    vec3 lit=vec3(.88,.932,1.)*amb+vec3(.54,.462,.371)*diffuse*(1.-cloud*.52);
    col*=lit;
-   if(tex.z>8.5){
+   if(tex.z>10.5){
+     float horizon=smoothstep(.28,.75,tex.y+.065*sin(posW.x*.035));
+     float glint=pow(1.-abs(dot(norm,dir)),3.);
+     col=mix(C*1.19,C*.62,horizon)+vec3(.12,.17,.19)*glint;
+     vec2 seats=vec2(fract(posW.x/47.),.492+tex.y*.20);
+     vec4 interior=texture(sheet,seats);
+     col=mix(col,interior.rgb*.69,.32*interior.a*smoothstep(.42,.85,tex.y));
+     col+=.038*step(.46,fract(posW.x/6.));
+     col+=vec3(.04,.045,.05)*step(.984,fract(tex.y*4.));
+   }else if(tex.z>9.5){
+     vec2 uv=tex.xy;
+     uv.y+=.00058*sin(uv.x*440.+raceTime*4.7+posW.z);
+     vec4 people=texture(sheet,uv);
+     if(people.a<.42)discard;
+     col=people.rgb*C;
+   }else if(tex.z>8.5){
      // A single facade surface prevents thin window strips flickering.
      vec2 cell=vec2(posW.x+posW.z,posW.y)/vec2(3.1,3.04);
      vec2 window=abs(fract(cell)-.5);
@@ -4272,14 +4318,23 @@ const View=(()=>{
    let {g,sections}=Tokyo.stadium(),sceneCourse=Cup.course;
    let env=batch(g,true),moving=new Mesh(70000),runners=batch(moving),props=new Mesh(6500),details=batch(props);
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
-   const video=gl.createTexture(),feed=document.createElement('canvas');
-   feed.width=1024;feed.height=192;
-   const pen=feed.getContext('2d',{alpha:false});
+   // The infield camera shares the live runner buffers. Its render target
+   // contains only track geometry and horses, never the board or HUD.
+   const video=gl.createTexture(),feed=gl.createFramebuffer(),vw=1024,vh=192;
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,video);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,feed.width,feed.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,vw,vh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    for(const side of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,side,gl.CLAMP_TO_EDGE);
    gl.generateMipmap(gl.TEXTURE_2D);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,feed);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,video,0);
+   const feedDepth=gl.createRenderbuffer();
+   gl.bindRenderbuffer(gl.RENDERBUFFER,feedDepth);
+   gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH24_STENCIL8,vw,vh);
+   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.RENDERBUFFER,feedDepth);
+   const feedReady=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+   gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    gl.activeTexture(gl.TEXTURE0);
    let drawn,lastVideo=-Infinity;
    function paint(group,ground){
@@ -4291,6 +4346,44 @@ const View=(()=>{
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+   function drawField(s,first,count){
+     if(!count)return;
+     runners.bind();
+     const p=s.pos,dy=(height(s.d)-height(s.d-12))/12;
+     const ax=-cos(p[3])*dy,az=sin(p[3])*dy;
+     gl.uniform4f(scene.u.plane,ax,1,az,-p[1]-p[0]*ax-p[2]*az);
+     gl.uniform1i(scene.u.shadow,1);gl.enable(gl.STENCIL_TEST);gl.enable(gl.BLEND);
+     gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
+     runners.draw(first,count);gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
+     gl.uniform1i(scene.u.shadow,0);runners.draw(first,count)
+   }
+   function film(group,skip){
+     const first=group[0],span=clamp(first.d-group.at(-1).d+7,21,34);
+     const pack=group.filter(s=>first.d-s.d<span-3);
+     const low=Math.min(...pack.map(s=>s.l)),high=Math.max(...pack.map(s=>s.l));
+     const mid=first.d-span*.39,point=track(mid,(low+high)/2),a=point[3];
+     const target=add(point,[0,1.26,0]),range=66;
+     const rise=clamp((span*vh/vw-3.15)/(high-low+1),.075,.25);
+     const eye=add(target,[range*sin(a+.12),range*rise,range*cos(a+.12)]);
+     const forward=unit(sub(target,eye)),across=unit(cross(forward,Y)),up=cross(across,forward);
+     const sx=2*range/span,u=scene.u;
+     gl.bindFramebuffer(gl.FRAMEBUFFER,feed);
+     gl.viewport(0,0,vw,vh);
+     gl.clearColor(.48,.59,.31,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+     gl.uniform1i(u.video,0);
+     gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.forward,forward);gl.uniform3fv(u.upV,up);
+     gl.uniform3fv(u.rightV,Cup.course.right?mul(across,-1):across);
+     gl.uniform2f(u.lens,sx,sx*vw/vh);gl.uniform1f(u.nearClip,.6);
+     gl.uniform1f(u.railCue,0);gl.uniform2f(u.flash,0,-1);gl.uniform4f(u.beacon,0,0,0,0);
+     gl.uniform2f(u.clearView,0,0);
+     env.bind();
+     for(const s of sections)if(s.trackBed&&(s.radius>100||Math.hypot(...sub(s.pos,target))<78))
+       env.draw(s.first,s.count);
+     drawField(first,skip,moving.count-skip);
+     gl.bindFramebuffer(gl.FRAMEBUFFER,rt);
+     gl.activeTexture(gl.TEXTURE2);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+     gl.viewport(0,0,canvas.width,canvas.height)
+   }
    function render(group,t,cam,weather,scale=1,worn=false,ground=0,hideOrder=false,focus=-1,signal=0,surface=null,pulse=null){
      if(sceneCourse!==Cup.course){
        sceneCourse=Cup.course;({g,sections}=Tokyo.stadium());env.replace(g)
@@ -4316,54 +4409,25 @@ const View=(()=>{
      gl.clear(gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
      bind(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
      gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform3fv(scene.u.eye,eye);gl.uniform1i(scene.u.shadow,0);const wear=.08+.13*ground+(worn?.45:0)+(.21+.06*ground)*ease(0,Cup.course.D,group[0].d);
-     gl.uniform1f(scene.u.nearClip,nearClip(cam));
-     gl.uniform1f(scene.u.stripWidth,surface?.width||4.7);
-     gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
-     gl.uniform2f(scene.u.flash,pulse?.light||0,pulse?.sweep??-1);
-     gl.uniform1f(scene.u.railCue,signal&&t<-.3?signal*ease(-3.95,-2.1,t)*(1-ease(-2.1,-.3,t)):0);
      const selected=cam.shot==='rider'?null:group.find(s=>s.e.i===focus);
-     if(selected){
-       const [x,,z,a]=selected.pos,angle=a-selected.turn;
-       const offset=1.71*Runners.motion(selected,t).scale;
-       gl.uniform4f(scene.u.beacon,x-offset*cos(angle),z+offset*sin(angle),cos(angle),-sin(angle))
-     }else gl.uniform4f(scene.u.beacon,0,0,0,0);
-     gl.uniform1i(scene.u.video,2);gl.uniform1f(scene.u.raceTime,t);
-     // Only refresh when the wall is in the camera frustum, at most 12 Hz.
-     const wall=sub([-65,13,Cup.R-86],eye),range=dot(wall,forward);
-     const visible=range>-56&&Math.abs(dot(wall,rightV))<Math.max(0,range)/sx+56&&Math.abs(dot(wall,upV))<Math.max(0,range)/sy+56;
-     if(visible&&(t<lastVideo||t-lastVideo>=1/12)){
-       Tokyo.feed(pen,group,t);
-       gl.activeTexture(gl.TEXTURE2);
-       gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,feed);
-       gl.generateMipmap(gl.TEXTURE_2D);
-       gl.activeTexture(gl.TEXTURE0);lastVideo=t
-     }
-     // Only scenery in front of the field. Keep the turf and the infield backdrop.
-     const lineView=cam.shot==='photo'||cam.shot==='line';
-     const broadcast=['pan','standard','tower','start'].includes(cam.shot);
-     const depth=Math.hypot(...sub(target,eye));
-     const clearHeight=height(group[0].d)+.28;
-     env.bind();
-     for(let s of sections){
-       if(s.outerPost&&(lineView||broadcast))continue;
-       if(s.grandstand&&(cam.hideStand||lineView))continue;
-       const to=sub(s.pos,eye),z=dot(to,forward);
-       if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
-       gl.uniform2f(scene.u.clearView,broadcast&&!s.trackBed?depth*.84:0,clearHeight);
-       if(s.count)env.draw(s.first,s.count)
-     }
-     gl.uniform2f(scene.u.clearView,0,0);
      const pace=group[0].d;
      props.clear();
      if(!hideOrder)Tokyo.vision(props,group,t);
      if(pace<170)Tokyo.gates(props,t,group.length);
      moving.clear();
-     for(let s of group){
+     // A rider's first-person mesh omits the rider and legs. Put this
+     // partial mesh first so the board can skip it and use the whole horse.
+     let partial=0;
+     const visibleHorses=new Set();
+     const ordered=own==null?group:[...group].sort((a,b)=>(b.e.i===own)-(a.e.i===own));
+     for(let s of ordered){
        if(cam.solo!=null&&s.e.i!==cam.solo)continue;
        let d=sub(s.pos,eye),z=dot(d,forward),x=dot(d,rightV);
        if(z<-3.7||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
+       if(s.e.i!==own)visibleHorses.add(s);
        const start=moving.n;
        Runners.horse(moving,s,t,Math.hypot(...d),s.e.i===own);
+       if(s.e.i===own)partial=moving.count;
        // Tag only coat vertices. Depth testing keeps the glint behind other runners.
        if(s===selected)for(let k=start*12+11;k<moving.n*12;k+=12)
          if(moving.v[k]===3)moving.v[k]=-3;
@@ -4378,16 +4442,57 @@ const View=(()=>{
        }
      }
      props.pose();
-     if(props.count){details.upload();details.draw()}
+     const mainCount=moving.count;
+     const wall=sub([-65,13,Cup.R-84.78],eye),range=dot(wall,forward);
+     // Project all four corners. A grazing view can put only one edge on screen.
+     let left=false,rightEdge=false,top=false,bottom=false;
+     if(wall[2]<0&&range>-56)for(const x of [-55,55])for(const y of [-10,10]){
+       const corner=add(wall,[x,y,0]),z=dot(corner,forward);
+       const u=dot(corner,rightV)*sx,v=dot(corner,upV)*sy;
+       left||=u>-z;rightEdge||=u<z;top||=v<z;bottom||=v>-z
+     }
+     const visible=left&&rightEdge&&top&&bottom;
+     const refresh=feedReady&&visible&&(t<lastVideo||t-lastVideo>=1/12);
+     if(refresh){
+       // Append missing runners only for the board. Never change the primary camera's draw range.
+       for(const s of group)if(!visibleHorses.has(s)&&group[0].d-s.d<34)
+         Runners.horse(moving,s,t,66,false)
+     }
      runners.upload();
-     // A single stencil pass prevents overlapping parts from casting multiple shadows.
-     const s=cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0],p=s.pos,dy=(height(s.d)-height(s.d-12))/12;
-     const ax=-cos(p[3])*dy,az=sin(p[3])*dy;
-     gl.uniform4f(scene.u.plane,ax,1,az,-p[1]-p[0]*ax-p[2]*az);
-     gl.uniform1i(scene.u.shadow,1);gl.enable(gl.STENCIL_TEST);gl.enable(gl.BLEND);
-     gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
-     if(moving.count)runners.draw();gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
-     gl.uniform1i(scene.u.shadow,0);if(moving.count)runners.draw();
+     gl.uniform1f(scene.u.raceTime,t);
+     gl.uniform1f(scene.u.stripWidth,surface?.width||4.7);
+     gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
+     if(refresh){
+       film(group,partial);lastVideo=t;
+       bind(scene);gl.uniform3fv(scene.u.eye,eye)
+     }
+     gl.uniform1f(scene.u.nearClip,nearClip(cam));
+     gl.uniform2f(scene.u.flash,pulse?.light||0,pulse?.sweep??-1);
+     gl.uniform1f(scene.u.railCue,signal&&t<-.3?signal*ease(-3.95,-2.1,t)*(1-ease(-2.1,-.3,t)):0);
+     if(selected){
+       const [x,,z,a]=selected.pos,angle=a-selected.turn;
+       const offset=1.71*Runners.motion(selected,t).scale;
+       gl.uniform4f(scene.u.beacon,x-offset*cos(angle),z+offset*sin(angle),cos(angle),-sin(angle))
+     }else gl.uniform4f(scene.u.beacon,0,0,0,0);
+     gl.uniform1i(scene.u.video,2);
+     // Only scenery in front of the field. Keep the turf and the infield backdrop.
+     const lineView=cam.shot==='photo'||cam.shot==='line';
+     const broadcast=['pan','standard','tower','start'].includes(cam.shot);
+     const orbit=cam.shot==='follow';
+     const depth=Math.hypot(...sub(target,eye));
+     const clearHeight=height(group[0].d)+.28;
+     env.bind();
+     for(let s of sections){
+       if(s.outerPost&&(lineView||broadcast||orbit))continue;
+       if(s.grandstand&&(cam.hideStand||lineView))continue;
+       const to=sub(s.pos,eye),z=dot(to,forward);
+       if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
+       gl.uniform2f(scene.u.clearView,orbit?depth*.9:broadcast&&!s.trackBed?depth*.84:0,orbit?-1:clearHeight);
+       if(s.count)env.draw(s.first,s.count)
+     }
+     gl.uniform2f(scene.u.clearView,0,0);
+     if(props.count){details.upload();details.draw()}
+     drawField(cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0],0,mainCount);
      develop(cam);
      return p=>{
        let d=sub(p,eye),z=dot(d,forward);
@@ -4540,7 +4645,11 @@ const View=(()=>{
      case 'aerial':return look(aim(-wide-1,12,15+wide*1.15),aim(-wide,d<200?10:5,.1),47);
      case 'follow':{
        let a=rotate+.27,x=sin(a)*7.6*zoom,z=cos(a)*7.6*zoom;
-       return look(pt(pick.d+x-1.4,pick.l+z,2.1+.34*zoom+7.6*zoom*Math.tan(tilt)),pt(pick.d-1.24,pick.l,1.23),26)
+       const eye=pt(pick.d+x-1.4,pick.l+z,2.1+.34*zoom+7.6*zoom*Math.tan(tilt));
+       const target=pt(pick.d-1.24,pick.l,1.23);
+       // The orbit can cross the apron at full zoom. Keep the requested lens
+       // and angle, omitting only the grandstand between the lens and field.
+       return {...look(eye,target,26),hideStand:eye[2]>=Cup.R+36&&target[2]<eye[2]}
      }
    }
  }
@@ -6530,7 +6639,7 @@ function board(next){
  $('toResult').textContent=official?'結果へ　›':'判定を進める　›';
  $('sequence').hidden=true;
  $('venue').textContent=course().city;
- $('raceNo').textContent=(course().round+1)+'R';
+ $('raceNo').textContent=course().raceNo+'R';
  $('lights').textContent=({judging:'写真',arrival:'入線',stewards:'審議',revised:'変更',official:'確定'})[stage];
  $('raceName').textContent=course().name;
  $('finishTrack').textContent=going[race.ground];
