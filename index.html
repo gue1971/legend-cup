@@ -912,6 +912,15 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 #finish header{gap:8px;flex-wrap:wrap;height:auto}
 #copyRace{margin-right:auto}
 @media(max-width:500px){#copyRace{font-size:12px;padding-inline:8px}#finish header{padding-right:0;margin-top:42px}}
+#momentEditor{width:min(440px,94vw);max-height:90dvh;padding:18px;background:linear-gradient(145deg,#163b39,#091d24 75%);border-color:#bb995c}
+#momentTitle{margin:0;font:700 16px/1.4 system-ui;color:#f0d391}
+#momentCall{font-size:14px;line-height:1.5;margin:10px 0;max-height:5em;overflow:auto}
+#momentEditor label{display:block;margin:10px 0 5px;font-size:13px}
+#momentMemo{width:100%;display:block;font:400 16px/1.45 system-ui;padding:9px;color:white;background:#051417;border:1px solid #77928c;border-radius:6px;resize:vertical;user-select:text;-webkit-user-select:text}
+#momentMemo:focus{outline:2px solid #e2c88d}
+#momentEditor form>div{display:flex;gap:10px;margin-top:14px}
+#momentEditor button{flex:1;padding:10px 4px;font-size:14px;min-height:44px;white-space:nowrap}
+@media(max-height:450px){#momentEditor{padding:10px 16px}#momentMemo{height:58px}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -1044,6 +1053,16 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  <p class="note">区間を選ぶとその馬の並走映像を再生します。単位は秒です。</p>
  <div class="lap-head"><span>区間終点</span><span>レース</span><span>選択馬</span><span>順位</span><span>先頭差</span><span></span></div>
  <div id="lapRows"></div>
+</dialog>
+<dialog id="momentEditor" aria-labelledby="momentTitle">
+ <form method="dialog">
+  <h2 id="momentTitle"></h2>
+  <p id="momentCall"></p>
+  <label for="momentMemo">メモ（任意）</label>
+  <textarea id="momentMemo" autofocus rows="3" placeholder="例　コントレイルはもう差を広げている"></textarea>
+  <div><button class="sub" value="cancel" type="button" id="momentCancel">キャンセル</button>
+  <button class="primary" value="save" id="momentSave">保存</button></div>
+ </form>
 </dialog>
 <dialog id="overlay">
  <form method="dialog"><button aria-label="閉じる" class="icon close">×</button></form>
@@ -6295,7 +6314,7 @@ function showDialog(html){
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&(e.offsetX<0||e.offsetX>e.target.clientWidth||e.offsetY<0||e.offsetY>e.target.clientHeight))e.target.close()};
 $('help').onclick=()=>showDialog('<div class="kicker">HOW TO WATCH</div><h2>観戦ガイド</h2><p>東京2,000m・東京2,400m・中山2,500mの三冠ロード。第1・2戦は18頭が全馬出走。前2戦の総合上位16頭が順位順に内枠から並びます。Pで全周パトロール。出馬表で気になる馬を選ぶと、位置をマークできます。</p>'+
  '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（7 スタンド上空、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>並走・顔・トモで回転</span><kbd>ホイール</kbd><span>並走・顔・トモでズーム</span></div>'+
- '<p>気になる場面では「ここを記録」。結果画面の「レースをコピー」で再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでスタンダードに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
+ '<p>「ここを記録」で一時停止し、その場でメモを書けます。空欄でも保存できます。結果画面の「レースをコピー」でメモ、再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでスタンダードに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
  let [c,p,s,b,type]=Cup.silks[h.silk];
@@ -6632,14 +6651,33 @@ function updateMarks(){
 const rounded=x=>Math.round(x*100)/100;
 $('markMoment').onclick=()=>{
  const id=JSON.stringify(replayData()),list=marks();
- const text=onBoard()?$('decisionCall').textContent:lastCue?.caption||lastCue?.text||'';
+ const text=onBoard()?$('decisionCall').textContent:stage?$('sequence').textContent:lastCue?.caption||lastCue?.text||'';
  const note={time:rounded(t),left:Math.max(0,Math.round(race.D-race.sample(t)[0].d)),text,
    stage:stage||$('flag').textContent,shot:lastShot,speed,focus:race.entries[focus]?.num,turn,tilt,zoom};
- list.push(note);
- markedRaces.delete(id);markedRaces.set(id,list);
- if(markedRaces.size>20)markedRaces.delete(markedRaces.keys().next().value);
- save('marks',[...markedRaces]);updateMarks();
- message('記録 '+list.length+'　'+(t<0?'発走前':clock(t)))
+ const editor=$('momentEditor'),memo=$('momentMemo'),wasPaused=paused;
+ pause(true);
+ const when=t<0?'発走前':clock(t);
+ $('momentTitle').textContent='記録 '+(list.length+1)+'　'+when+(note.left&&t>=0?'　残り'+note.left+'m':'');
+ $('momentCall').textContent=text;
+ $('momentCall').hidden=!text;
+ $('momentSave').textContent=wasPaused?'保存':'保存して再開';
+ memo.value='';
+ editor.returnValue='';
+ $('momentCancel').onclick=()=>editor.close('cancel');
+ editor.onclose=()=>{
+   if(page!=='race'||id!==JSON.stringify(replayData()))return;
+   if(editor.returnValue==='save'){
+     note.memo=memo.value.trim();
+     list.push(note);
+     markedRaces.delete(id);markedRaces.set(id,list);
+     if(markedRaces.size>20)markedRaces.delete(markedRaces.keys().next().value);
+     save('marks',[...markedRaces]);updateMarks();
+     message('記録 '+list.length+'　'+when)
+   }
+   if(!wasPaused)pause(false)
+ };
+ editor.showModal();
+ memo.focus()
 };
 function raceReport(){
  const frame=time=>{
@@ -6648,7 +6686,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:49,course:course().name,replay:replayData(),
+ return {legendCup:50,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7361,7 +7399,7 @@ document.addEventListener('visibilitychange',()=>{
  }else if(page==='draw'||page==='profile'||page==='race'&&onBoard())wake()
 });
 window.addEventListener('keydown',e=>{
- if(e.altKey||e.metaKey||e.ctrlKey||$('overlay').open||$('analysis').open)return;
+ if($('momentEditor').open||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||$('overlay').open||$('analysis').open)return;
  if(e.target.tagName==='SELECT'&&['ArrowUp','ArrowDown',' ','Enter'].includes(e.key))return;
  let key=e.key.toLowerCase();
  if(page==='draw'&&!$('swapNews').hidden){
