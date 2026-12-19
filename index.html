@@ -991,7 +991,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
    <button id="jump">残り600mへ</button>
    <span class="divider"></span>
    <div class="select"><select id="viewSelect" aria-label="カメラ">
-    <option value="auto">自動中継</option><option value="standard">スタンダード</option><option value="follow">並走</option><option value="chase">後方追走</option><option value="rider">騎手視点</option><option value="aerial">上空</option><option value="patrol">全周パトロール</option><option value="line">決勝線</option><option value="stand">馬主席</option><option value="study">単騎・真横</option><option value="face">単騎・顔</option><option value="hind">単騎・トモ</option>
+    <option value="auto">自動中継</option><option value="standard">スタンダード</option><option value="follow">並走</option><option value="chase">後方追走</option><option value="rider">騎手視点</option><option value="aerial">上空</option><option value="patrol">全周パトロール</option><option value="line">決勝線</option><option value="stand">スタンド上空</option><option value="study">単騎・真横</option><option value="face">単騎・顔</option><option value="hind">単騎・トモ</option>
    </select></div>
    <div class="select"><select id="focusSelect" aria-label="追跡馬"></select></div>
    <div class="flex"></div>
@@ -2510,8 +2510,9 @@ const Runners=(()=>{
    [-.422,.313,-.208,.27],[-.323,.292,-.24,.261],[-.23,.29,-.296,.268],
    [-.113,.291,-.346,.286],[.006,.306,-.381,.304],[.143,.335,-.39,.302],
    [.239,.364,-.377,.283],[.34,.386,-.341,.256]];
+ const girthStation=profile.findIndex(r=>r[0]===.143);
  const bell=x=>Math.exp(-x*x);
- function body(g,m,coat,lowShade,detail,own){
+ function body(g,m,coat,lowShade,detail,own,id){
    const {y,pitch,hx,hy,legs}=m;
    const n=detail?48:16,sections=[],start=g.n,rows=own?[]:profile.map(([x,h,l,w])=>[x,y+h+x*pitch,y+l+x*pitch,w]);
    const crest=[];
@@ -2577,7 +2578,36 @@ const Runners=(()=>{
      if(i){const l=start+i*n+j,r=start+i*n+(j+1)%n;g.face(l-n,r-n,r,l)}
    }));
    if(!own)for(const r of [0,1])haunch(g,legs[r],y,pitch,coat,lowShade,detail,sections,first,last,edge,r?1:-1);
+   if(!own)girth(g,sections,detail,id);
    return crest
+ }
+ // Sample the same three barrel rings at either resolution. The strap
+ // follows both shoulders through the stride and closes under the belly.
+ function girth(g,sections,detail,id){
+   const mid=girthStation*(detail?2:1);
+   const ring=sections[mid],n=ring.length,white='#f7f5e8';
+   const belt=id===13?white:id===0||id===6?'#20334b':ink,trim=id===13?ink:white;
+   const start=g.n;
+   for(let j=0;j<n;j++){
+     const p=ring[j],normal=p.normal;
+     for(const dx of [-.052,-.043,.043,.052]){
+       const q=sections[mid+Math.sign(dx)][j];
+       const base=mix(p,q,dx/(q[0]-p[0]));
+       const edge=Math.abs(dx)>.05;
+       g.vertex(add(base,mul(normal,edge?.007:.011)),normal,rgb(edge?trim:belt));
+     }
+   }
+   for(let j=0;j<n;j++){
+     const a=start+j*4,b=start+(j+1)%n*4;
+     for(let i=0;i<3;i++)g.face(a+i,b+i,b+i+1,a+i+1)
+   }
+   if(detail)for(const j of [n/4,3*n/4]){
+     const p=add(ring[j],mul(ring[j].normal,.016));
+     for(const q of [-.035,.035]){
+       g.tube(add(p,[q,-.043,0]),add(p,[q,.043,0]),.004,steel);
+       g.tube(add(p,[-.035,q,0]),add(p,[.035,q,0]),.004,steel)
+     }
+   }
  }
  // Crest and tail use thin, tapered locks. The roots follow the croup and the
  // ends lag progressively with length. Positions depend only on the sampled stride.
@@ -2619,7 +2649,6 @@ const Runners=(()=>{
  }
  // The saddlecloth follows the same local contour and pitch as the back, with text on both sides.
  function saddle(g,e,y,pitch,detail,legs){
-   const k0='#f7f5e8',belt=e.h.id===13?k0:e.h.id===0||e.h.id===6?'#20334b':ink;
    g.ball([-.081,y+.298,0],.337,.067,.218,leather,-.042+pitch,16,7);
    g.ball([-.347,y+.326-.347*pitch,0],.103,.038,.153,ink,-.285+pitch,12,5);
    for(let k of [-1,1]){
@@ -2643,16 +2672,6 @@ const Runners=(()=>{
      if(!detail)continue;
      const edge=rows.map(([v,f])=>[cols[0],y+v+cols[0]*pitch,edgeZ(0,v,f)]);
      for(let j=1;j<edge.length;j++)g.tube(edge[j-1],edge[j],.0025,'#66568b');
-     const girth=[[.159,.29,.205],[.162,.194,.281],[.16,.085,.314],[.16,-.042,.329],
-       [.154,-.136,.311],[.151,-.233,.268],[.149,-.312,.207],[.146,-.366,.127],[.145,-.396,0]];
-     for(let q of [-.032,.032])g.tube([.156+q,y+.048,k*.325],[.156+q,y-.054,k*.333],.004,steel);
-     for(let q of [.046,-.054])g.tube([.124,y+q,k*.332],[.188,y+q,k*.332],.005,steel);
-     for(let j=1;j<girth.length;j++){
-       const point=(v,d)=>[v[0]+d,y+v[1]+pitch*v[0],k*v[2]];
-       const a=girth[j-1],b=girth[j];
-       g.quad(point(a,-.048),point(a,.048),point(b,.048),point(b,-.048),belt,0,null,[0,b[1],k]);
-       for(let m of [-.048,.048])g.tube(point(a,m),point(b,m),.007,e.h.id===13?ink:k0)
-     }
    }
  }
  // Solve two bones on a plane parallel to the sagittal plane. Offset the elbow
@@ -3117,7 +3136,7 @@ const Runners=(()=>{
    const dark=h.id===4?rgb('#47464a'):h.coat==='栗毛'?tone(coat,.62):tone(coat,h.coat==='芦毛'?.56:.4);
    g.skin={base:y,grey:h.id===11||h.id===4};
    if(!own)legs.forEach((b,k)=>leg(g,b,y,pitch,coat,dark,gearSet.sock[k],detailed,b.front?gearSet.fore:gearSet.hind));
-   const crest=body(g,m,coat,dark,cam<13,own);
+   const crest=body(g,m,coat,dark,cam<13,own,h.id);
    hair(g,m,crest,mane,detailed,own);
    const rider=riderPose(m,s);
    const {tack,hood,roll}=gearSet;
@@ -3464,6 +3483,41 @@ const Tokyo=(()=>{
    let x=8+i%6*340,y=1536+Math.floor(i/6)*255;
    return arm?[x,y+194,320,48]:[x,y,320,180]
  }
+ // Reuse one small solid mesh per level of detail. Local front is -Z.
+ // Attribute u selects skin, fabric or hair, v the arm to pivot at the shoulder.
+ function spectator(near){
+   const g=new Mesh(128),n=near?6:4;
+   function shape(rows,jacket=false,arm=0){
+     for(const [i,[x,y,z,w,d,color]] of rows.entries()){
+       for(let k=0;k<n;k++){
+         const a=TAU*(k+.5)/n;
+         const normal=[cos(a),i===0?-.4:i===rows.length-1?1:.12,sin(a)];
+         const v=g.n;
+         g.vertex([x+w*cos(a),y,z+d*sin(a)],normal,rgb(color),color===hair?2:+jacket,arm,8);
+         if(i){
+           const next=k+1===n?v-n+1:v+1;
+           g.face(v-n,next-n,next,v)
+         }
+       }
+     }
+   }
+   const dark='#242b36',fabric='#ffffff',skin='#deb095',hair='#2c2424';
+   if(near){
+     for(const side of [-1,1]){
+       const x=side*.103;
+       shape([[x,0,0,.08,.095,dark],[x,.92,0,.108,.13,dark]]);
+       shape([[side*.26,.73,-.194,0,0,skin],[side*.266,.8,-.167,.052,.056,skin],
+         [side*.272,.86,-.14,.047,.05,skin]],false,side);
+       shape([[side*.272,.84,-.14,.059,.061,fabric],[side*.26,1.094,-.045,.077,.084,fabric],
+         [side*.186,1.37,0,.082,.09,fabric]],true,side);
+     }
+   }
+   shape([[0,near?.75:.02,0,.236,.168,near?fabric:'#41434e'],
+     [0,1.305,0,near?.26:.34,.196,fabric],[0,1.457,0,.089,.09,'#b1b3bb']],true);
+   shape([[0,1.402,-.02,.077,.085,skin],[0,1.589,-.032,.151,.164,skin],
+     [0,1.664,-.014,.148,.154,hair],[0,1.746,-.014,0,0,hair]]);
+   return g
+ }
  function stadium(){
    const {R,LAP,START,STR,oval:track,right}=Cup.course;
    // Tokyo's 2000 m chute also remains visible during the 2400 m race.
@@ -3474,10 +3528,10 @@ const Tokyo=(()=>{
    const nearSpur=(p,extra=0)=>spur.some(q=>(p[0]-q[0])**2+(p[2]-q[2])**2<(17+extra)**2);
    function rail(p,q,l){
      g.tube(add(p,[0,1.09,0]),add(q,[0,1.09,0]),.081,l===-8?'#e5bb3b':'#faf8f3',.081,6);
-     g.tube(add(p,[0,.04,0]),add(p,[0,1.07,0]),.052,l===-8?'#f4f4ec':'#20846c',.052,5);
+     g.tube(add(p,[0,-.12,0]),add(p,[0,1.07,0]),.052,l===-8?'#f4f4ec':'#20846c',.052,5);
      g.tube(add(p,[0,.99,0]),add(q,[0,.99,0]),.035,'#197a64',.035,4)
    }
-   const fans=rand(65804),coats=['#22323e','#cfb997','#37465b','#7c8787','#9d5241','#697861','#ddd7bf','#3b4353','#23272d','#f9f8ef','#dfded5'];
+   const seats=[],fans=rand(65804),coats=['#22323e','#cfb997','#37465b','#7c8787','#9d5241','#697861','#ddd7bf','#3b4353','#23272d','#f9f8ef','#dfded5'];
 
    const g=new Mesh(540000),r=rand(2603),sections=[];
    function section(pos,radius,start){sections.push({pos,radius,first:start,count:g.count-start})}
@@ -3535,18 +3589,39 @@ const Tokyo=(()=>{
    // Render distant objects as a single batch.
    for(let x=-1440;x<1440;x+=80)for(let z=-1440;z<1440;z+=80)
      g.quad([x,-.15,z],[x+80,-.15,z],[x+80,-.15,z+80],[x,-.15,z+80],'#51733a',4,[0,-2,1,1],Y);
-   for(let i=0;i<94;i++){
-     let a=TAU*i/94,dist=756+r()*270;
-     g.ball([cos(a)*dist,-26,sin(a)*dist],159,39+39*r(),152,i%3?'#739496':'#7aa39d',0,16,7)
+   // Two continuous ridges, beyond even the far corners of the city.
+   // The farthest point is within the camera's 1900 m clipping plane.
+   for(const layer of [0,1]){
+     const radius=965+layer*172;
+     const ridge=a=>{
+       const b=a+layer*2.3;
+       const h=23+layer*19+9*sin(6*b)+5*cos(17*b)+2.8*sin(36*b)+1.8*cos(59*b)+.8*sin(133*b);
+       return [radius*cos(a),h,radius*sin(a)]
+     };
+     for(let i=0;i<768;i++){
+       const a=ridge(TAU*i/768),b=ridge(TAU*(i+1)/768);
+       g.quad(a,b,[b[0],-3,b[2]],[a[0],-3,a[2]],layer?'#9aacb8':'#758f90',2)
+     }
    }
    // Separate residential blocks behind the tree line. Leave the Tokyo
    // chute and both Nakayama bends clear even at roof height.
    function building(x,z){
      const h=5+Math.floor(r()**2*8)*3,w=13+r()*17;
-     g.box(x,h/2,z,w,h,19,['#b4c3cc','#e6dfd8','#caceca','#a5b6bc'][Math.floor(r()*4)]);
+     g.box(x,h/2-.15,z,w,h+.3,19,['#b4c3cc','#e6dfd8','#caceca','#a5b6bc'][Math.floor(r()*4)]);
      for(let i=g.n-24;i<g.n;i++)if(!g.v[i*12+4])g.v[i*12+11]=9;
      g.box(x,h+.2,z,w+.7,.45,19.6,'#e2e6e6');
-     if(r()<.48)g.box(x,h+1,z,6,2,5,'#a9b0b3')
+     if(r()<.48)g.box(x,h+1,z,6,2,5,'#a9b0b3');
+     else if(h>9){
+       for(let y=3;y<h;y+=3.04)g.box(x,y,z,w+.4,.61,20.8,'#adb3b5');
+       g.box(x+w*.32,h*.5,z,w*.15,h+.6,21,'#9aa3a9')
+     }else{
+       for(const side of [-1,1]){
+         const edge=z+side*10;
+         g.quad([x-w/2,h+.41,edge],[x+w/2,h+.41,edge],[x+w/2,h+3,z],[x-w/2,h+3,z],'#586572',0,null,[0,1,side*.26]);
+         const end=x+side*w/2;
+         g.quad([end,h,z-10],[end,h,z+10],[end,h+3,z],[end,h+3,z],'#d7d5c9',0,null,[side,0,0])
+       }
+     }
    }
    const end=right?485:657;
    for(let i=-end+42;i<end-30;i+=38){
@@ -3559,6 +3634,14 @@ const Tokyo=(()=>{
        building((end+r()*25)*side,i);
        if(r()<.72)building((end+62+r()*20)*side,i+18)
      }
+   // Vary the depth and height of planting along the far side of the road.
+   for(const side of [-1,1]){
+     const line=side<0?(right?-399:-287):R+144;
+     for(let x=-end+26;x<end-25;x+=6+r()*8)
+       tree([x,-.2,line+r()*6],5+r()*8,4+r()*3,[.77+r()*.28,.8+r()*.21,.82+r()*.19]);
+     for(let z=-(right?385:276);z<R+149;z+=6+r()*8)
+       tree([(end-16+r()*6)*side,-.2,z],6+r()*7,4+r()*3,[.8+r()*.23,.86+r()*.17,.82+r()*.19])
+   }
    // A low perimeter fence separates the course from the access road.
    const front=R+121,back=right?-375:-265,side=end-44;
    for(const z of [back,front]){
@@ -3581,11 +3664,17 @@ const Tokyo=(()=>{
      const apron=track(x+STR/2-START)[1],floor=right?3.5:3;
      g.pose([x,0,R]);
      const slab=(y,z,h,d,color)=>g.box(0,y,z,39,h,d,color);
+     // One instance per person. Keep seats stable during camera changes.
+     const seatStart=seats.length/8;
      function people(y,z,left,w,brightness){
-       const width=w*40,offset=Math.floor(fans()*(2030-width));
-       const row=Math.floor(fans()*6);
-       g.quad([left+w,y+1.96,z],[left,y+1.96,z],[left,y,z],[left+w,y,z],
-         [brightness,brightness,brightness],10,[offset/2048,(1000+86*row)/2048,width/2048,83/2048])
+       const count=Math.floor(w/.61);
+       for(let i=0;i<count;i++){
+         if(fans()<.045)continue;
+         const u=x+left+w*(i+.5)/count+.09*(fans()-.5);
+         const color=tone(coats[Math.floor(fans()*coats.length)],brightness*(.76+.28*fans()));
+         const scale=.88+.19*fans();
+         seats.push(u,y,R+z+.22*(fans()-.5),fans()*TAU,...color,scale)
+       }
      }
      function glass(y,z,h,tint){
        g.quad([-19.5,y+h,z],[19.5,y+h,z],[19.5,y,z],[-19.5,y,z],tint,11);
@@ -3597,7 +3686,7 @@ const Tokyo=(()=>{
          const h=y+i*step,d=z+i*.86;
          slab(h-.25,d,.51,.88,i%2?'#a8abab':'#c3c1b8');
          const gap=i>4&&i<10&&rows>12?3.1:.86;
-         for(const left of [-19.3,gap])people(h-.17,d,left,19.3-gap,shade*(.88+fans()*.17));
+         for(const left of [-19.3,gap])people(h,d,left,19.3-gap,shade*(.88+fans()*.17));
          if(i%3===0)g.box(.65,h+.38,d,.055,.88,.06,steel)
        }
        g.tube([.65,y+.78,z],[.65,y+.78+step*(rows-1),z+.86*(rows-1)],.043,'#d6d6ca');
@@ -3622,26 +3711,13 @@ const Tokyo=(()=>{
      slab(base-.3,45,.6,15,'#adaba1');
      slab(base+.44,37.85,1.04,.36,'#364449');
      slab(base+1.02,37.85,.09,.39,'#dbe0dd');
-     for(let i=0;i<8;i++)people(base+i*.055,38.45+i*.77,-19.45,38.9,1);
-     // Lively front row at the rail. Darker heads, jackets and raised arms.
-     for(let i=0;i<66;i++){
-       const u=-19.2+i*.586+fans()*.13,y=base+1.33+fans()*.22,z=38.22+fans()*.14;
-       const coat=coats[Math.floor(fans()*coats.length)],phase=fans()*TAU,amp=.3+fans()*.95;
-       const mark=g.n;
-       g.ball([u,y-.23,z],.251,.386,.18,coat,0,6,3,8);
-       g.ball([u,y+.143,z],.125,.16,.13,'#c89e83',0,6,4,8);
-       if(fans()<.36)g.tube([u+.15,y-.14,z],[u+.28,y+.42,z-.13],.062,coat,.044,4,8);
-       for(let m=mark;m<g.n;m++){
-         const v=m*12;g.v[v+9]=phase;g.v[v+10]=amp;
-         if(g.v[v+1]>y+.18)for(let cc=6;cc<9;cc++)g.v[v+cc]*=.24
-       }
-     }
+     for(let i=0;i<11;i++)people(base,38.45+i*.77,-19.45,38.9,1);
      slab((floor-.5)/2,60,floor+.5,18,concrete);
      // Stepped access to the first bank behind the apron.
      for(let k=0;k<5;k++){
        const y=base+.43+(floor-base-.43)*k/5;
        slab(y-.23,47.3+k*.82,.46,.86,'#918f88');
-       people(y-.1,47.3+k*.82,-19.4,38.8,.94)
+       people(y,47.3+k*.82,-19.4,38.8,.94)
      }
      const roof=wing?(right?25:33):right?30:40;
      const face=right?68:75;
@@ -3683,7 +3759,7 @@ const Tokyo=(()=>{
      }
      g.pose();
      section([x,roof*.5,R+70],49,start);
-     sections.at(-1).grandstand=true
+     Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart})
    }
    const standsEnd=g.count;
    const boardZ=R-86;
@@ -3732,7 +3808,7 @@ const Tokyo=(()=>{
        g.quad(base(d),base(e),add(track(e,-62),[0,-.04,0]),add(track(d,-62),[0,-.04,0]),'#748e46',4,[0,-2,1,1],Y);
        strip(-62,-56,-.04,'#709044',4);strip(-56,-43,-.04,'#8ba457',4);
        strip(-43,-38,-.04,'#bbb29c',4);strip(-38,-32,-.04,'#719542',4);
-       strip(-32,-9,-.038,'#c7a47b',4);strip(-9,-.33,-.012,'#778f4a',4);
+       strip(-32,-9,-.038,'#c7a47b',4);strip(-9,-.32,0,'#778f4a',4);
        for(let m=0;m<8;m++)strip(m*4.04-.32,m*4.04+3.72,0,(j*10+k)%8<4?'#80974a':'#748f43',4);
        const outerBase=d=>{const [x,,z]=track(d,70);return [x,-.14,z]};
        if(!nearSpur(track(d,43),13)){
@@ -3813,7 +3889,7 @@ const Tokyo=(()=>{
    const outer=startFinish(g);
    sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
    section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
-   return {g,sections}
+   return {g,sections,seats:new Float32Array(seats)}
  }
  // Live top five and elapsed time. Never show a provisional order during review.
  function vision(g,group,time=0){
@@ -4020,7 +4096,7 @@ const Tokyo=(()=>{
    }
    g.pose()
  }
- return {atlas,stadium,gates,fabric,vision};
+ return {atlas,stadium,gates,fabric,vision,spectator};
 })();
 
 const View=(()=>{
@@ -4033,6 +4109,8 @@ const View=(()=>{
  layout(location=1) in vec3 normal;
  layout(location=2) in vec3 color;
  layout(location=3) in vec3 uvMat;
+ layout(location=4) in vec4 seat;
+ layout(location=5) in vec4 jacket;
  uniform vec3 eye,forward,rightV,upV;
  uniform vec2 lens;
  uniform float nearClip;
@@ -4044,10 +4122,26 @@ const View=(()=>{
  void main(){
    vec3 p=pos;
    accent=step(12.,uvMat.z);
-   if(uvMat.z>7.5&&uvMat.z<8.5){
-     float phase=uvMat.x+raceTime*(3.3+uvMat.y);
-     p.y+=uvMat.y*(.067+.065*sin(phase));
-     p.x+=.047*sin(.68*phase);
+   C=color;N=normal;
+   if(uvMat.z==8.){
+     float phase=seat.w+raceTime*(3.+.19*seat.w);
+     float cheer=smoothstep(.68,.98,fract(seat.w*2.7));
+     if(uvMat.y!=0.){
+       float raise=cheer*step(0.,uvMat.y*sin(seat.w*12.))*(2.57+.35*sin(phase));
+       mat2 lift=mat2(cos(raise),sin(raise),-sin(raise),cos(raise));
+       p.yz=lift*(p.yz-vec2(1.37,0.))+vec2(1.37,0.);
+       N.yz=lift*N.yz;
+     }
+     float yaw=.52*sin(seat.w*4.)+.14*sin(.45*phase);
+     mat2 turn=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
+     p.xz=turn*p.xz;N.xz=turn*N.xz;
+     p.y*=jacket.w+.052*cheer*(.5+.5*sin(phase));
+     p.x+=.022*p.y*sin(phase*.6);
+     if(uvMat.x==2.){
+       float cap=fract(seat.w*5.);
+       C=cap>.87?jacket.rgb:cap>.74?vec3(.42,.4,.38):C*(.48+.78*cap);
+     }else C*=mix(vec3(.84+.15*cos(seat.w)),jacket.rgb,uvMat.x);
+     p+=seat.xyz;
    }
    if(shadow){
      float h=dot(vec4(p,1.0),plane);
@@ -4057,7 +4151,7 @@ const View=(()=>{
    vec3 d=p-eye;
    float z=dot(d,forward);
    gl_Position=vec4(dot(d,rightV)*lens.x,dot(d,upV)*lens.y,z+2.*nearClip*(z/1900.-1.),z);
-   N=normal; C=color; tex=uvMat;tex.z-=16.*accent; posW=p; distanceV=z;
+   tex=uvMat;tex.z-=16.*accent; posW=p; distanceV=z;
  }`;
  const frag=`#version 300 es
  precision highp float;
@@ -4074,8 +4168,8 @@ const View=(()=>{
  uniform float raceTime;
  out vec4 outCol;
  void main(){
-   // On an orbit remove complete foreground props, including the bases of
-   // fences and signs. Terrain (material 4) must still reach the camera.
+   // On an orbit remove complete foreground props, including sign bases.
+   // Track sections (turf, dirt and all running rails) always pass with zero cutoff.
    if(distanceV<clearView.x && (clearView.y<0.?tex.z!=4.:posW.y>clearView.y))discard;
    if(shadow){outCol=vec4(.05,.09,.12,.46-cloud*.21);return;}
    vec3 norm=normalize(N),dir=normalize(eye-posW);
@@ -4094,12 +4188,6 @@ const View=(()=>{
      col=mix(col,interior.rgb*.69,.32*interior.a*smoothstep(.42,.85,tex.y));
      col+=.038*step(.46,fract(posW.x/6.));
      col+=vec3(.04,.045,.05)*step(.984,fract(tex.y*4.));
-   }else if(tex.z>9.5){
-     vec2 uv=tex.xy;
-     uv.y+=.00058*sin(uv.x*440.+raceTime*4.7+posW.z);
-     vec4 people=texture(sheet,uv);
-     if(people.a<.42)discard;
-     col=people.rgb*C;
    }else if(tex.z>8.5){
      // A single facade surface prevents thin window strips flickering.
      vec2 cell=vec2(posW.x+posW.z,posW.y)/vec2(3.1,3.04);
@@ -4315,7 +4403,24 @@ const View=(()=>{
      if(staticMesh)upload();
      return {upload,replace(next){g=next;upload()},bind(){gl.bindVertexArray(vao)},draw(first=0,n=g.count){gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,4*first)}}
    };
-   let {g,sections}=Tokyo.stadium(),sceneCourse=Cup.course;
+   let {g,sections,seats}=Tokyo.stadium(),sceneCourse=Cup.course;
+   const seatBuffer=gl.createBuffer();
+   function uploadSeats(){
+     gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
+     gl.bufferData(gl.ARRAY_BUFFER,seats,gl.STATIC_DRAW)
+   }
+   uploadSeats();
+   const crowd=[false,true].map(near=>{
+     const model=Tokyo.spectator(near),person=batch(model,true);
+     for(const k of [4,5]){
+       gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)
+     }
+     return section=>{
+       person.bind();gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
+       for(const k of [4,5])gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,section.seatStart*32+(k-4)*16);
+       gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,section.seatCount)
+     }
+   });
    let env=batch(g,true),moving=new Mesh(70000),runners=batch(moving),props=new Mesh(6500),details=batch(props);
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
    // The infield camera shares the live runner buffers. Its render target
@@ -4386,7 +4491,7 @@ const View=(()=>{
    }
    function render(group,t,cam,weather,scale=1,worn=false,ground=0,hideOrder=false,focus=-1,signal=0,surface=null,pulse=null){
      if(sceneCourse!==Cup.course){
-       sceneCourse=Cup.course;({g,sections}=Tokyo.stadium());env.replace(g)
+       sceneCourse=Cup.course;({g,sections,seats}=Tokyo.stadium());env.replace(g);uploadSeats()
      }
      paint(group,ground);
      const w=innerWidth,h=innerHeight;
@@ -4487,8 +4592,12 @@ const View=(()=>{
        if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
-       gl.uniform2f(scene.u.clearView,orbit?depth*.9:broadcast&&!s.trackBed?depth*.84:0,orbit?-1:clearHeight);
-       if(s.count)env.draw(s.first,s.count)
+       gl.uniform2f(scene.u.clearView,s.trackBed?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       if(s.count)env.draw(s.first,s.count);
+       if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
+         crowd[z<136?1:0](s);
+         env.bind()
+       }
      }
      gl.uniform2f(scene.u.clearView,0,0);
      if(props.count){details.upload();details.draw()}
@@ -4557,7 +4666,7 @@ const View=(()=>{
        return look(aim(35.6+(group.length-16)*2.2-part*11,mid+.7+part*7,5.12+part*3.5),aim(-1,mid,1.82),23.65+part*11)
      }
      case 'stand':{
-       // Fixed seat and lens. The operator pans slightly ahead of the final turn.
+       // Fixed elevated camera above the apron. The operator pans slightly ahead of the final turn.
        const mid=(d+last.d)*.5-1.2;
        const z=(Math.min(...group.map(s=>s.l))+Math.max(...group.map(s=>s.l)))*.5;
        const eye=[109,37,Cup.R+39],point=pt(mid,z,1.25);
@@ -6037,7 +6146,7 @@ function showDialog(html){
 }
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&(e.offsetX<0||e.offsetX>e.target.clientWidth||e.offsetY<0||e.offsetY>e.target.clientHeight))e.target.close()};
 $('help').onclick=()=>showDialog('<div class="kicker">HOW TO WATCH</div><h2>観戦ガイド</h2><p>東京2,000m・東京2,400m・中山2,500mの三冠ロード。第1・2戦は18頭が全馬出走。前2戦の総合上位16頭が順位順に内枠から並びます。Pで全周パトロール。出馬表で気になる馬を選ぶと、位置をマークできます。</p>'+
- '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（7 馬主席、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>並走・顔・トモで回転</span><kbd>ホイール</kbd><span>並走・顔・トモでズーム</span></div>'+
+ '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（7 スタンド上空、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>並走・顔・トモで回転</span><kbd>ホイール</kbd><span>並走・顔・トモでズーム</span></div>'+
  '<p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでスタンダードに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
@@ -6501,14 +6610,16 @@ function drawMap(group){
  map.beginPath();
  for(let i=0;i<=240;i++)map.lineTo(...vertex(i*Cup.LAP/240,0,course().oval));
  map.closePath();map.fillStyle='#071a3099';map.fill();
- map.lineWidth=17;map.strokeStyle='#0b1a36bc';map.stroke();map.strokeStyle='#e4f5eaaf';map.lineWidth=8;map.stroke();
+ // Stroke the full network twice so neither end cap divides a junction.
  const branch=course().right?course():Cup.courses[0];
  if(branch.join){
-   map.beginPath();
-   for(let d=branch.outerStart;d<branch.join;d+=2)map.lineTo(...vertex(d,0,branch.outer));
-   map.lineTo(...vertex(branch.join,0,branch.outer));
-   map.lineWidth=16;map.strokeStyle='#0a1e28';map.stroke();
-   map.lineWidth=8;map.strokeStyle='#99b0ad';map.stroke();
+   map.moveTo(...vertex(branch.outerStart,0,branch.outer));
+   for(let d=branch.outerStart+2;d<branch.join;d+=2)map.lineTo(...vertex(d,0,branch.outer));
+   map.lineTo(...vertex(branch.join,0,branch.outer))
+ }
+ map.lineWidth=17;map.strokeStyle='#0b1a36dc';map.stroke();
+ map.lineWidth=8;map.strokeStyle='#acbfbe';map.stroke();
+ if(branch.join){
    if(group[0].d<course().join){
      map.beginPath();
      for(let d=0;d<course().join;d+=2)map.lineTo(...vertex(d));
@@ -6743,7 +6854,7 @@ function placeRanks(group,project,now){
  const blockHeight=Math.ceil(em*(allRanks?(tight?group.length*.79:group.length*1.58):8.7)+(allRanks?group.length:4));
  const y=Math.ceil(Math.max((button.getBoundingClientRect?.().bottom||h*.152)+7,
    ($('minimap').getBoundingClientRect?.().bottom||h*.18)+7));
- // Narrow layouts can still use the short list, or the owner's view.
+ // Narrow layouts can still use the short list, or the grandstand view.
  if(y+blockHeight>h*.83||blockWidth+2*edge>w*.57){rankCandidate='';hide();return}
  const boxes=[];
  for(const s of group){
