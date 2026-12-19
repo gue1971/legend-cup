@@ -912,15 +912,33 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 #finish header{gap:8px;flex-wrap:wrap;height:auto}
 #copyRace{margin-right:auto}
 @media(max-width:500px){#copyRace{font-size:12px;padding-inline:8px}#finish header{padding-right:0;margin-top:42px}}
-#momentEditor{width:min(440px,94vw);max-height:90dvh;padding:18px;background:linear-gradient(145deg,#163b39,#091d24 75%);border-color:#bb995c}
-#momentTitle{margin:0;font:700 16px/1.4 system-ui;color:#f0d391}
-#momentCall{font-size:14px;line-height:1.5;margin:10px 0;max-height:5em;overflow:auto}
-#momentEditor label{display:block;margin:10px 0 5px;font-size:13px}
-#momentMemo{width:100%;display:block;font:400 16px/1.45 system-ui;padding:9px;color:white;background:#051417;border:1px solid #77928c;border-radius:6px;resize:vertical;user-select:text;-webkit-user-select:text}
-#momentMemo:focus{outline:2px solid #e2c88d}
-#momentEditor form>div{display:flex;gap:10px;margin-top:14px}
-#momentEditor button{flex:1;padding:10px 4px;font-size:14px;min-height:44px;white-space:nowrap}
-@media(max-height:450px){#momentEditor{padding:10px 16px}#momentMemo{height:58px}}
+#left[data-finish=near]{color:#ffdf83}
+#left[data-finish=past]{color:#8debc7}
+#momentEditor::backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.writingMoment #tools,.writingMoment #live>:not(#infield,#rain,#callSparks){visibility:hidden}
+.writingMoment :is(#field,#rain,#callSparks){transform:translateY(var(--scene-shift))}
+.writingMoment #infield{transform:translateY(var(--scene-shift)) scale(var(--board-scale));animation:none}
+#momentEditor{position:fixed;inset:auto 0 0;margin:0 auto;width:min(660px,100%);max-width:100%;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#0b2325;border:1px solid #9f8655;border-radius:15px 15px 0 0;animation:none;box-shadow:none;overscroll-behavior:contain}
+#momentEditor form{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+#momentTitle{display:flex;align-items:baseline;gap:10px;margin:0;max-width:none;font:600 13px/1.3 system-ui;color:#d6e4de;flex-wrap:wrap}
+#momentDistance{font-size:19px;color:#ffe6a6}
+[data-finish=near] #momentDistance{color:#ffda69}
+[data-finish=past] #momentDistance{color:#8debc7}
+#momentView{color:#e2d1a7;font-size:12px;min-height:32px;border:1px solid #ffffff42;border-radius:20px;padding:0 10px}
+#momentCall{font-size:14px;line-height:1.4;margin:0;max-height:4.2em;overflow:auto;grid-column:1/-1}
+#momentEditor label{position:absolute;clip-path:inset(100%);width:1px;height:1px}
+#momentMemo{grid-column:1/-1;width:100%;display:block;font:400 16px/1.35 system-ui;height:66px;padding:9px;color:white;background:#051417;border:1px solid #77928c;border-radius:6px;resize:none;user-select:text;-webkit-user-select:text}
+#momentMemo:focus{outline:1px solid #e2c88d}
+#momentEditor form>div{display:flex;gap:10px;grid-column:1/-1}
+#momentEditor form>div button{flex:1;padding:8px 4px;font-size:14px;min-height:42px;white-space:nowrap}
+#momentEditor.sceneOnly form>:not(h2,#momentView){display:none}
+@media(max-height:480px) and (min-width:600px){
+ #momentEditor{padding:6px 12px}
+ #momentEditor form{gap:5px 12px}
+ #momentEditor:not(.sceneOnly) #momentMemo{grid-column:1;height:44px}
+ #momentEditor form>div{grid-column:2;min-width:204px}
+}
+@media(max-width:370px){#momentEditor{padding-inline:9px}#momentDistance{font-size:16px}#momentTitle{gap:5px;font-size:12px}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -1056,10 +1074,11 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 </dialog>
 <dialog id="momentEditor" aria-labelledby="momentTitle">
  <form method="dialog">
-  <h2 id="momentTitle"></h2>
+  <h2 id="momentTitle"><strong id="momentDistance"></strong><span id="momentTime"></span></h2>
+  <button type="button" id="momentView" aria-expanded="true">映像を広げる</button>
   <p id="momentCall"></p>
   <label for="momentMemo">メモ（任意）</label>
-  <textarea id="momentMemo" autofocus rows="3" placeholder="例　コントレイルはもう差を広げている"></textarea>
+  <textarea id="momentMemo" autofocus rows="3" placeholder="メモ（任意）"></textarea>
   <div><button class="sub" value="cancel" type="button" id="momentCancel">キャンセル</button>
   <button class="primary" value="save" id="momentSave">保存</button></div>
  </form>
@@ -6649,22 +6668,56 @@ function updateMarks(){
  $('copyRace').textContent='レースをコピー'+(count?' ('+count+')':'')
 }
 const rounded=x=>Math.round(x*100)/100;
+// Keep the camera centre in the unobscured area above the editor and keyboard.
+function fitMoment(){
+ const editor=$('momentEditor');
+ if(!editor.open)return;
+ const vp=window.visualViewport,h=vp?.height||innerHeight,y=vp?.offsetTop||0;
+ editor.style.bottom=(innerHeight-y-h)+'px';
+ editor.style.maxHeight=Math.max(96,h*.64)+'px';
+ const room=h-editor.getBoundingClientRect().height;
+ document.body.style.setProperty('--scene-shift',(y+(room-innerHeight)/2)+'px');
+ document.body.style.setProperty('--board-scale',Math.min(1,room/innerHeight));
+}
 $('markMoment').onclick=()=>{
  const id=JSON.stringify(replayData()),list=marks();
  const text=onBoard()?$('decisionCall').textContent:stage?$('sequence').textContent:lastCue?.caption||lastCue?.text||'';
- const note={time:rounded(t),left:Math.max(0,Math.round(race.D-race.sample(t)[0].d)),text,
+ const done=t>=race.win;
+ const left=done?0:t<=0?race.D:Math.max(1,Math.ceil(race.D-race.sample(t)[0].d));
+ const note={time:rounded(t),left,secondsToGoal:rounded(race.win-t),text,
    stage:stage||$('flag').textContent,shot:lastShot,speed,focus:race.entries[focus]?.num,turn,tilt,zoom};
  const editor=$('momentEditor'),memo=$('momentMemo'),wasPaused=paused;
  pause(true);
  const when=t<0?'発走前':clock(t);
- $('momentTitle').textContent='記録 '+(list.length+1)+'　'+when+(note.left&&t>=0?'　残り'+note.left+'m':'');
+ const close=left<=200;
+ $('momentDistance').textContent=done?'ゴール通過後':t<0?'発走前':'残り '+left.toLocaleString('ja-JP')+' m';
+ $('momentTime').textContent=close?(done?'通過から ':'あと ')+Math.abs(race.win-t).toFixed(2)+'秒':'記録 '+(list.length+1)+'　'+when;
+ editor.dataset.finish=done?'past':close?'near':'';
+ editor.dataset.board=String(onBoard());
+ const view=$('momentView');
+ function expandScene(expand){
+   editor.classList.toggle('sceneOnly',expand);
+   view.textContent=expand?'メモに戻る':'映像を広げる';
+   view.setAttribute('aria-expanded',String(!expand));
+   if(expand)memo.blur();
+   else if(editor.open)memo.focus({preventScroll:true});
+   fitMoment()
+ }
+ expandScene(false);
+ view.onclick=()=>expandScene(!editor.classList.contains('sceneOnly'));
  $('momentCall').textContent=text;
  $('momentCall').hidden=!text;
  $('momentSave').textContent=wasPaused?'保存':'保存して再開';
  memo.value='';
  editor.returnValue='';
  $('momentCancel').onclick=()=>editor.close('cancel');
+ const viewport=window.visualViewport||window;
+ viewport.addEventListener('resize',fitMoment);
+ viewport.addEventListener('scroll',fitMoment);
  editor.onclose=()=>{
+   viewport.removeEventListener('resize',fitMoment);
+   viewport.removeEventListener('scroll',fitMoment);
+   document.body.classList.remove('writingMoment');
    if(page!=='race'||id!==JSON.stringify(replayData()))return;
    if(editor.returnValue==='save'){
      note.memo=memo.value.trim();
@@ -6676,8 +6729,10 @@ $('markMoment').onclick=()=>{
    }
    if(!wasPaused)pause(false)
  };
+ document.body.classList.add('writingMoment');
  editor.showModal();
- memo.focus()
+ memo.focus({preventScroll:true});
+ fitMoment()
 };
 function raceReport(){
  const frame=time=>{
@@ -6686,7 +6741,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:50,course:course().name,replay:replayData(),
+ return {legendCup:51,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7265,6 +7320,7 @@ function hud(group,pick,project,now,pulse){
  $('velocity').dataset.level=speedLevel(km);
  $('velocity').innerHTML='<b>'+km.toFixed(1)+'</b> km/h';
  const metric=t<=0?meters():Math.max(0,Math.ceil(course().D-top.d)).toLocaleString('ja-JP');
+ $('left').dataset.finish=done?'past':race.D-top.d<=200?'near':'';
  $('left').textContent=done?'GOAL':metric;$('leftLabel').hidden=$('meters').hidden=done;
  $('elapsed').textContent=paused?Math.floor(Math.max(t,0)/60)+':'+(Math.floor(Math.max(t,0)*100)%6000/100).toFixed(2).padStart(5,'0'):clock(clamp(t,0,race.win));
  $('seek').value=1000*clamp(t/(race.end+.6));$('seek').style.setProperty('--progress',$('seek').value/10+'%');
