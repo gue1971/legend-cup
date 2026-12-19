@@ -905,6 +905,13 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
  #infield .visionWall .scoreFrame{font-size:min(2.05vw,4.1vh);box-shadow:none;flex:none}
  .visionWall .scoreFrame:has(.boardRow:nth-child(6)){font-size:min(1.9vw,3.7vh)!important}
 }
+#markMoment,#copyRace{font-size:13px;font-weight:700;background:#0b2229db;color:#ffe4a1;border:1px solid #e4c27e99;border-radius:20px;min-height:36px;padding:0 12px;white-space:nowrap}
+#markMoment{position:absolute;right:max(10px,2.6vw);top:clamp(120px,calc(4vh + 10vw + 52px),190px);z-index:7;font-size:12px}
+#live:has(#infield:not([hidden])) #markMoment{top:max(8px,env(safe-area-inset-top))}
+.clean #markMoment{display:none}
+#finish header{gap:8px;flex-wrap:wrap;height:auto}
+#copyRace{margin-right:auto}
+@media(max-width:500px){#copyRace{font-size:12px;padding-inline:8px}#finish header{padding-right:0;margin-top:42px}}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -966,6 +973,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  </div>
 </section>
 <section id="live" class="screen" hidden>
+ <button id="markMoment" title="実況や位置を記録">ここを記録</button>
  <div id="skyshade"></div><canvas id="rain" aria-hidden="true" hidden></canvas>
  <div id="hud">
   <div class="badge"><b id="flag">LIVE</b><b id="turnLamp" hidden>審議</b><span id="onAir">LEGEND CUP</span><small id="trackState"></small></div>
@@ -1019,7 +1027,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 </section>
 <section id="finish" class="screen panel" hidden>
  <div class="container">
-   <header><button class="back" data-home>‹　タイトル</button><em>LEGEND CUP</em></header>
+   <header><button class="back" data-home>‹　タイトル</button><button id="copyRace">レースをコピー</button></header>
    <div class="boardtitle" id="winner"></div>
    <button id="totals" hidden></button><div id="laps"></div><div id="incidents" hidden></div><div id="rows" class="table"></div>
    <footer><div id="pickResult"></div><button id="review" class="sub">ラップ分析</button><button id="photo" class="sub">ゴール前スロー</button><button id="replay" class="sub">リプレイ</button><button class="primary" id="nextRace">次のレース <span>›</span></button></footer>
@@ -1245,7 +1253,7 @@ const Cup = (() => {
   const marginLengths=seconds=>seconds*17.6/2.45;
   const noseGap=seconds=>marginLengths(seconds)<.083;
   const photoPair=(arrival,i)=>i>0&&arrival[i-1].arrived<=5&&
-    (i===1?noseGap(arrival[i].finish-arrival[i-1].finish):arrival[i].finish-arrival[i-1].finish<photoLimit);
+    noseGap(arrival[i].finish-arrival[i-1].finish);
   function adjudicate(arrival,events,enabled=true,recheck=null){
     const review=[],changes=[],blanks=new Set();
     const results=arrival.slice(),byId=new Map(arrival.map(e=>[e.i,e]));
@@ -1311,7 +1319,7 @@ const Cup = (() => {
     const extreme=delta<photoLimit||a[1].arrived===1;
     const inquiry=!!race.review?.length;
     const photo=extreme||noseGap(delta);
-    return {extreme,photo,second:photo||marginLengths(delta)<.17,inquiry,board:photo||inquiry}
+    return {extreme,photo,second:photo||marginLengths(delta)<.17,inquiry,board:photo||inquiry||!!race.blanks?.size}
   }
   function decision(race){
     const second=(race.arrival||race.results)[1],lengths=marginLengths(second.finish-race.win);
@@ -5315,6 +5323,7 @@ const Commentary=((Cup)=>{
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル'};
  const readings={
+   'さらに内':'さらにうち','離す':'はなす','後退':'こうたい','押し切って':'おしきって','抜け出した':'ぬけだした','突き放した':'つきはなした',
    '一騎打ち':'いっきうち','大混戦':'だいこんせん','混戦':'こんせん','加わる':'くわわる','独走':'どくそう','追う':'おう','三つ巴':'みつどもえ',
    '逃げ切った':'にげきった','押し切った':'おしきった','押し切る':'おしきる','続く':'つづく',
    '切り':'きり','来た':'きた','強い':'つよい','すごい脚':'すごいあし','突き放す':'つきはなす','突き抜け':'つきぬけ','最内':'さいうち','大外':'おおそと','急坂':'きゅうざか','あとわずか':'あとわずか',
@@ -5392,7 +5401,10 @@ const Commentary=((Cup)=>{
      return d<=2.45||d<5&&s.v>a.v+.45&&d-1.65*(s.v-a.v)<=2.45
    });
    if(!threats.length)return gap>=5?'solo':'lead';
-   if(threats.length===1)return gap<=2.45&&b.d-c.d>2.45?'match':'lead';
+   if(threats.length===1){
+     const separating=a.v-b.v;
+     return gap<=2.45&&b.d-c.d>2.45&&separating<.55&&gap+1.5*separating<=2.45?'match':'lead'
+   }
    return threats.length===2?'trio':threats.length===3?'pack':'wide'
  }
  function callBattle(cues,r){
@@ -5429,7 +5441,10 @@ const Commentary=((Cup)=>{
      if(mode==='solo'&&(gap<6||g[1].v>g[0].v+.15)||mode==='trio'&&g[0].d-g[2].d>2.75||
         mode==='wide'&&g[0].d-g[4].d>3.4||mode==='pack'&&g[0].d-g[3].d>3.2)continue;
      if(mode==='solo'&&(left<110||c.topic==='drive'))continue;
-     if(mode==='match'&&g.slice(2).some(s=>c.text.includes(s.e.h.name)))continue;
+     if(mode==='match'){
+       const [front,second]=r.sample(Math.min(r.win,c.at+1.45));
+       if(front.d-second.d>2.45||g.slice(2).some(s=>c.text.includes(s.e.h.name)))continue
+     }
      if(cues[index]?.topic==='blanket'&&(mode==='wide'||cues[index].at-c.at<3.6))continue;
      const phrase=joining?'いや、'+phrases[mode]:phrases[mode];
      const spoken=c.speechText||c.text;
@@ -5553,8 +5568,8 @@ const Commentary=((Cup)=>{
          const names=runners.map((s,i)=>{
            if(i&&s===g.at(-1))return choice('最後方は','しんがりは')+nm(s);
            if(i===1&&rank===1&&s.d<a.d-1.5)return '2番手に'+nm(s);
-           if(i&&s.l>runners[i-1].l+2)return 'その外に'+nm(s);
-           if(i&&s.l<runners[i-1].l-2)return '内には'+nm(s);
+           if(i&&s.l>runners[i-1].l+2)return (i>1&&runners[i-1].l>runners[i-2].l+2?'さらに外に':'その外に')+nm(s);
+           if(i&&s.l<runners[i-1].l-2)return (i>1&&runners[i-1].l<runners[i-2].l-2?'さらに内に':'内には')+nm(s);
            return nm(s)
          });
          return prefix+names.join('、')+'。'
@@ -5641,6 +5656,9 @@ const Commentary=((Cup)=>{
    let lastPath=null;
    function path(s,g,time){
      const front=g[0],outer=s.l>4&&g.every(x=>x.l<=s.l+.35);
+     // Compare the actual runners around the challenger, not just the leader.
+     const rivals=g.filter(x=>x!==s&&front.d-x.d<5&&x.d>=s.d-1.4);
+     if(rivals.some(x=>x.l<s.l-.55)&&rivals.some(x=>x.l>s.l+.55))return '真ん中から';
      const prior=lastPath&&time-lastPath.at<7?g.find(x=>x.e.i===lastPath.id):null;
      if(prior&&prior!==s&&lastPath.outside&&s.l>front.l+.55){
        if(s.l<prior.l-.65)return '真ん中から';
@@ -5679,7 +5697,9 @@ const Commentary=((Cup)=>{
      const due=time>=quietUntil+(left<140?.58:1.1);
      const lead=(text,topic='lead')=>live(time,text,topic,{[id]:obvious?0:1});
      const holding=soon.slice(0,2).some(s=>s.e.i===b.e.i)&&get(soon,b).v>=soon[2].v-.35;
-     const secondMove=past[0].e.i===id&&lastSecond!==b.e.i&&past[1].e.i!==b.e.i&&recent(b)>=3&&holding;
+     const fading=b.v<a.v-.18&&(past[0].e.i===b.e.i||!holding||b.v<a.v-.5);
+     const pullingAway=a.v>b.v+.18&&ahead&&margin>gap+.16;
+     const secondMove=!fading&&past[0].e.i===id&&lastSecond!==b.e.i&&past[1].e.i!==b.e.i&&recent(b)>=3&&holding;
      const pressing=holding&&gap<6&&b.v>a.v+.22&&margin<gap&&recent(b)>5;
      const mover=g.slice(1,7).find(s=>recent(s)>5&&s.v>a.v+.28&&
        past.indexOf(get(past,s))-g.indexOf(s)>=2&&a.d-s.d<9);
@@ -5706,7 +5726,7 @@ const Commentary=((Cup)=>{
        if(recent(s)<5||left>145&&best&&best.s!==s&&recent(s)<6.5)return false;
        if(i===0&&(gap<3.2||gap<5.5&&rate>.25))return true;
        return gap<6&&rate>.72&&past[0].d-get(past,s).d>gap+.5||
-         i<3&&gap<2.4&&rate>.12&&past.indexOf(get(past,s))>i+1
+         i<3&&gap<2.4&&rate>.04&&(past.indexOf(get(past,s))>i+1||get(soon,s).d>get(soon,b).d)
      });
      const priority=s=>Math.min(9,recent(s))*.25+(s===b?2:0)+
        Math.min(2,s.v-a.v)-.35*(a.d-s.d);
@@ -5718,15 +5738,23 @@ const Commentary=((Cup)=>{
        const topic=left<=145&&rate>.16?'finishRun':s===b?'second':'move';
        const say=line=>live(time,line,topic,{[k]:2},true);
        // In traffic fit two names into one breath before the next pass.
-       const other=neglected&&neglected.find(x=>x!==s&&x.v>a.v+.45);
+       const other=neglected&&neglected.find(x=>x!==s&&(x.v>a.v+.45||a.d-x.d<2&&x.v>a.v+.04));
        if(other&&left>55&&live(time,nm(s)+'、'+nm(other)+'！','pair',{[k]:2,[other.e.i]:2},true))return true;
+       if(s===b&&fading){
+         if(pullingAway&&recent(a)>5&&live(time,nm(a)+'が差を広げる！','lead',{[id]:0},true))return true;
+         const report=past[0].e.i===b.e.i?'は後退！':'を離す！';
+         return live(time,nm(b)+report,'fade',{[k]:0},true)||live(time,'差を広げる！','drive')
+       }
        return say(nm(s)+phrase)||say(nm(s)+'！')
      }
      if(!celebrated&&left<=79&&clear&&recent(a)>2){
        const cry=margin>gap+.35?'、まだ差を広げる！':r.seed%2?'、なんという強さ！':'、独走だ！';
        celebrated=live(time,nm(a)+cry,'dominant')||live(time,nm(a)+'！','dominant')
      }else if(changed&&ahead){
-       lead(nm(a)+'が先頭！','pass')
+       // Name the advancing runner as well when the next challenge is already visible.
+       const rival=g.slice(1,6).find(s=>recent(s)>4&&a.d-s.d<3.1&&s.v>=a.v-.08);
+       if(!rival||!live(time,nm(a)+'先頭、'+nm(rival)+'！','pair',{[id]:power(a),[rival.e.i]:2},true))
+         lead(nm(a)+'が先頭！','pass')
      }else if(uncalled&&(!danger||recent(danger.s)<4||danger.s!==uncalled&&uncalled===b&&gap<2&&b.v>=a.v-.08)){
        contender(uncalled)
      }else if(danger&&recent(danger.s)>2.1){
@@ -5747,13 +5775,16 @@ const Commentary=((Cup)=>{
      }else if(!best&&mover&&left>145&&left<350){
        live(time,lane(mover)+nm(mover)+'！','move',{[mover.e.i]:2})
      }else if(lastTopic==='second'&&!changed&&ahead&&gap<4&&recent(a)>4&&!best){
-       lead('粘る'+nm(a)+'！')
+       lead(pullingAway?nm(a)+'が差を広げる！':b.v>a.v+.1?'粘る'+nm(a)+'！':nm(a)+'が先頭！')
      }else if(time===start&&left<home&&!best&&ahead&&gap<3){
        live(time,D===2500?'さあ、最後の直線！':'府中の長い直線へ！','home')
      }else if(best&&(left>145||danger?.s===best.s)&&(best.burst||!ahead||best.score>1.35||due)){
        const {s,burst,behind,closing}=best,k=s.e.i;
        const partner=threats.find(x=>x!==best&&x.score>1&&recent(x.s)>5&&Math.abs(x.s.l-s.l)>2);
-       if(partner&&!partner.burst&&!burst&&left>260&&behind>2&&partner.behind>2&&ahead){
+       if(left<245&&left>145&&s!==b&&gap<2&&b.v>=a.v-.08&&recent(b)>6&&recent(s)>4&&
+          live(time,nm(b)+'、'+nm(s)+'！','pair',{[b.e.i]:2,[k]:2},true)){
+         // Both the close second and the faster challenger are in contention.
+       }else if(partner&&!partner.burst&&!burst&&left>260&&behind>2&&partner.behind>2&&ahead){
          const [u,v]=[s,partner.s].sort((x,y)=>x.l-y.l);
          live(time,'内は'+nm(u)+'、外は'+nm(v)+'！','pair',{[u.e.i]:power(u)*2,[v.e.i]:power(v)*2})
        }else{
@@ -5769,14 +5800,14 @@ const Commentary=((Cup)=>{
        live(time,nm(a)+'、'+nm(b)+'！','duel',{[id]:power(a),[b.e.i]:power(b)})
      }else if(due&&ahead&&recent(a)>6.7&&gap>1&&left>115){
        const grows=margin>gap+.33;
-       lead(nm(a)+(gap>3&&grows?'、後続を突き放す！':left<150&&margin<gap?'、粘る！':gap>3?'、'+length(gap)+'のリード！':'が先頭！'))
+       lead(nm(a)+(gap>3&&grows?'、後続を突き放す！':left<150&&margin<gap&&b.v>a.v+.1?'、粘る！':gap>3?'、'+length(gap)+'のリード！':'が先頭！'))
      }else if(due&&left<213&&left>196&&lastTopic!=='distance'){
        live(time,D===2500?'最後の急坂！':'残り200！','distance')
-     }else if(due&&time>quietUntil+2.5&&left>160&&!packCalled&&recent(b)>5&&ahead&&soon[1].e.i===b.e.i){
+     }else if(due&&time>quietUntil+2.5&&left>160&&!packCalled&&!fading&&recent(b)>5&&ahead&&soon[1].e.i===b.e.i){
        live(time,'2番手は'+nm(b)+'！','pack',{[b.e.i]:power(b)})
      }
      if(time>=quietUntil&&left<125&&time>quietUntil+.14&&lastTopic!=='drive'&&!celebrated&&!(clear&&left<102)){
-       const shout=gap<.8?'さあ、どっちだ！':gap>3.5&&margin>=gap?'突き放した！':gap>2.4&&recent(a)>3?nm(a)+'！':gap>2.4?'まだ先頭！':b.v>a.v+.22?'差が詰まる！':'踏ん張る！';
+       const shout=pullingAway&&gap<3.5?'差を広げる！':gap<.8?'さあ、どっちだ！':gap>3.5&&margin>=gap?'突き放した！':gap>2.4&&recent(a)>3?nm(a)+'！':gap>2.4?'まだ先頭！':b.v>a.v+.22?'差が詰まる！':'踏ん張る！';
        live(time,shout,'drive')
      }
      if(time<quietUntil){lastLeader=id;lastSecond=b.e.i}
@@ -5791,7 +5822,7 @@ const Commentary=((Cup)=>{
          const repeat=time-(seen.get(s.e.i)??-99)<2.75;
          return {s,gap,remaining,score:remaining+.22*gap-.65*closing+(repeat?3:0)}
        }).filter(x=>x.gap<2.6||x.remaining<1.5).sort((u,v)=>u.score-v.score);
-       const s=candidates[0]?.s||a;
+       const s=candidates[0]?.s||g.find(x=>!named.has(x.e.i))||a;
        named.add(s.e.i);
        const text=nm(s)+'！';
        cue(time,()=>text,1.54);
@@ -5816,7 +5847,11 @@ const Commentary=((Cup)=>{
      if(line)line.text='おっと、'+s.h.name+'、少し'+(s.swerve.side>0?'外':'内')+'にヨレた！'
    }
    // A brief lead on the last stride is still a late pass.
-   const defend=[160,115,75,40,15].every(m=>r.sample(at(D-m))[0].e.i===first.i);
+   // An early pass followed by a sustained lead is a hold, not a late catch.
+   let defend=true;
+   for(let t=at(D-60);t<r.win;t+=.2){
+     if(r.sample(t)[0].e.i!==first.i){defend=false;break}
+   }
    const atPost=r.sample(r.win),lane=e=>atPost.find(s=>s.e.i===e.i).l;
    // Compare the entire finish group, including rivals still in contention 15 m out.
    const tight=arrival.filter(e=>Cup.marginLengths(e.finish-r.win)<=.5);
@@ -5849,7 +5884,7 @@ const Commentary=((Cup)=>{
      film.inquiry?'先頭でゴール板を通過！':
      defend&&[600,500,400,300,200].every(m=>r.sample(at(D-m))[0].e.i===first.i)?
        winner+choice('、逃げ切った！','、押し切った！','、粘った！'):decision.lengths>=3?winner+'、圧勝のゴールイン！':
-     winner+(defend?'、先頭でゴールイン！':'、差し切ってゴールイン！'),3.18);
+     winner+(defend?'、押し切ってゴールイン！':'、差し切ってゴールイン！'),3.18);
    const phrase=(text,heat=.82,window=3.4)=>({at:0,text,heat,window,goal:true});
    const verdict={};
    const narrow=edge+'の'+winner+(defend?choice('、わずかに残っています！','、粘りきりました！'):
@@ -6260,7 +6295,7 @@ function showDialog(html){
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&(e.offsetX<0||e.offsetX>e.target.clientWidth||e.offsetY<0||e.offsetY>e.target.clientHeight))e.target.close()};
 $('help').onclick=()=>showDialog('<div class="kicker">HOW TO WATCH</div><h2>観戦ガイド</h2><p>東京2,000m・東京2,400m・中山2,500mの三冠ロード。第1・2戦は18頭が全馬出走。前2戦の総合上位16頭が順位順に内枠から並びます。Pで全周パトロール。出馬表で気になる馬を選ぶと、位置をマークできます。</p>'+
  '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（7 スタンド上空、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>並走・顔・トモで回転</span><kbd>ホイール</kbd><span>並走・顔・トモでズーム</span></div>'+
- '<p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでスタンダードに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
+ '<p>気になる場面では「ここを記録」。結果画面の「レースをコピー」で再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでスタンダードに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
  let [c,p,s,b,type]=Cup.silks[h.silk];
@@ -6383,7 +6418,7 @@ const roundLabel=()=>race.spec?'第'+(course().round+1)+'戦　'+course().name:c
 const meters=()=>course().D.toLocaleString('ja-JP');
 const photoFinish=()=>verdict?.second;
 const inspection=1.9,photoHold=inspection+4;
-const pending=()=>!inquiry&&(!replay||verdict?.photo)&&t>=race.win;
+const pending=()=>!inquiry&&(!replay||verdict?.photo||race.blanks?.size)&&t>=race.win;
 let boardTime=0,reviewCue=null;
 const boardFlags={judging:'JUDGE',arrival:'ARRIVAL',stewards:'REVIEW',revised:'REVISED',official:'OFFICIAL'};
 const onBoard=()=>!!boardFlags[stage];
@@ -6524,7 +6559,7 @@ $('history').onclick=()=>{
   '<p class="note">このブラウザに直近16レースまで記録します。プライベートブラウズや保存制限のある環境では、閉じると消えることがあります。</p>');
  if($('roadHistory'))$('roadHistory').onclick=ranking;
  Array.from(document.querySelectorAll('.saved')).forEach((b,i)=>b.onclick=()=>{
-   const x=saved[i];archive=true;roadReplay=false;race=Cup.recorded(x);focus=Number.isInteger(x.focus)?clamp(x.focus,-1,race.entries.length-1):-1;startRace(true)
+   const x=saved[i];archive=true;archivedModel=x.model||1;roadReplay=false;race=Cup.recorded(x);focus=Number.isInteger(x.focus)?clamp(x.focus,-1,race.entries.length-1):-1;startRace(true)
  })
 };
 function pause(value=!paused){
@@ -6576,6 +6611,60 @@ function choose(i){
  focus=i;$('focusSelect').value=String(i);
  lastUI=-1;renderNeeded=true;oldCamera=null;controls()
 }
+// Keep notes with the replay identity. No external requests, even on mobile.
+let archivedModel=3;
+function replayData(){
+ return {model:archive?archivedModel:race.spec?4:3,seed:race.seed,spec:race.spec}
+}
+const markedRaces=new Map();
+try{
+ const stored=JSON.parse(localStorage.getItem(key+'marks')||'[]');
+ for(const [id,list] of stored)if(Array.isArray(list))markedRaces.set(id,list)
+}catch{}
+function marks(){
+ return markedRaces.get(JSON.stringify(replayData()))||[]
+}
+function updateMarks(){
+ const count=marks().length;
+ $('markMoment').textContent=count?'記録 '+count:'ここを記録';
+ $('copyRace').textContent='レースをコピー'+(count?' ('+count+')':'')
+}
+const rounded=x=>Math.round(x*100)/100;
+$('markMoment').onclick=()=>{
+ const id=JSON.stringify(replayData()),list=marks();
+ const text=onBoard()?$('decisionCall').textContent:lastCue?.caption||lastCue?.text||'';
+ const note={time:rounded(t),left:Math.max(0,Math.round(race.D-race.sample(t)[0].d)),text,
+   stage:stage||$('flag').textContent,shot:lastShot,speed,focus:race.entries[focus]?.num,turn,tilt,zoom};
+ list.push(note);
+ markedRaces.delete(id);markedRaces.set(id,list);
+ if(markedRaces.size>20)markedRaces.delete(markedRaces.keys().next().value);
+ save('marks',[...markedRaces]);updateMarks();
+ message('記録 '+list.length+'　'+(t<0?'発走前':clock(t)))
+};
+function raceReport(){
+ const frame=time=>{
+   const g=race.sample(time);
+   return g.map(s=>[s.e.num,rounded(g[0].d-s.d),rounded(s.l),rounded(s.v)])
+ };
+ const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
+ const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
+ return {legendCup:49,course:course().name,replay:replayData(),
+   marks:marks().map(m=>({...m,field:frame(m.time)})),
+   fieldColumns:['馬番','先頭差m','内からm','秒速m'],
+   calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
+   results:race.arrival.map(e=>[e.num,e.h.name,e.finish,e.place]),resultColumns:['馬番','馬名','入線秒','確定着順']}
+}
+$('copyRace').onclick=async()=>{
+ const data=JSON.stringify(raceReport());
+ try{
+   await navigator.clipboard.writeText(data);
+   message('コピーしました。チャットに貼り付けてください')
+ }catch{
+   showDialog('<h2>レースデータ</h2><p>下のデータをすべてコピーしてチャットに貼り付けてください。</p><textarea id="raceText" readonly rows="6" style="width:100%;font-size:16px"></textarea>');
+   const box=$('raceText');box.value=data;box.focus();box.select()
+ }
+};
+
 function startRace(again,photo=false,from=null){
  Cup.useCourse(race.course);frozen=false;freeze=0;
  inquiry=null;hold=0;verdict={...Cup.decision(race),...Cup.presentation(race)};$('patrolPins').hidden=true;
@@ -6583,7 +6672,7 @@ function startRace(again,photo=false,from=null){
  try{if(!renderer)renderer=View.init($('field'))}catch(err){
    console.error(err);showDialog('<h2>3D映像を開始できません</h2><p>WebGL 2に対応したSafari、Chrome、Edgeなどで開いてください。</p><p id="error" class="note"></p>');$('error').textContent=String(err.message);return
  }
- navigate('race');ranks();replay=again;slow=photo;finishedHorn=false;
+ navigate('race');updateMarks();ranks();replay=again;slow=photo;finishedHorn=false;
  hideBoard();stage='';lastCue=null;lastSplit=-2;
  const tightlyInside=race.entries.filter(e=>e.line<1.4).length;
  railSignal=race.surface?(Math.abs(race.surface.inside)>.63?Math.sign(race.surface.inside):0):race.worn?(race.rail>=5.25?-1:0):
@@ -6683,7 +6772,7 @@ function finish(){
  hideBoard();
  if(inquiry){focus=restoreFocus;inquiry=null;hold=0}
 
- narrator.stop();record();navigate('finish');const win=race.results[0];
+ narrator.stop();record();navigate('finish');updateMarks();const win=race.results[0];
  const firsts=winners(),shared=firsts.length>1;
  $('winner').innerHTML='<div><div class="kicker">'+roundLabel()+'　／　'+(shared?'1着同着':'優勝')+'</div>'+
    firsts.map(e=>'<div class="champ">'+silk(e.h)+'<h2>'+e.h.name+'</h2><span class="jockey">'+e.h.jockey.name+'</span></div>').join('')+
@@ -6914,10 +7003,10 @@ function advanceShow(dt){
    return clip.fade>=.8
  }
  if(slow){
-   if(verdict.photo&&t>=race.win+1.13){slow=false;resolveFilm();return false}
+   if((verdict.photo||race.blanks?.size)&&t>=race.win+1.13){slow=false;resolveFilm();return false}
    return t>race.win+1.13
  }
- if(replay&&!verdict.photo)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
+ if(replay&&!verdict.photo&&!race.blanks?.size)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
  if(onBoard()){
    boardTime+=dt;
    const delay={judging:calls.verdict.judging?.window||3.3,arrival:calls.verdict.arrival?.window||1.22,stewards:4.25,revised:calls.verdict.revised?.window||3.2,official:calls.verdict.confirm?.window||3.45};

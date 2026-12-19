@@ -1,5 +1,5 @@
 const cachePrefix = 'legend-cup-web-';
-const cacheName = cachePrefix + 'pwa-v29';
+const cacheName = cachePrefix + 'pwa-v30';
 const appRoot = new URL('./', self.location.href);
 const entry = new URL('index.html', appRoot).href;
 const assets = ["apple-touch-icon.png", "favicon-16.png", "favicon-32.png", "favicon-48.png", "favicon.ico", "icon-192.png", "icon-512.png", "manifest.json", "manifest.webmanifest", "maskable-512.png"];
