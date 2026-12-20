@@ -1357,7 +1357,7 @@ const Cup = (() => {
     const extreme=delta<photoLimit||a[1].arrived===1;
     const inquiry=!!race.review?.length;
     const photo=extreme||noseGap(delta);
-    return {extreme,photo,second:photo||marginLengths(delta)<.17,inquiry,board:photo||inquiry||!!race.blanks?.size}
+    return {extreme,photo,second:photo||marginLengths(delta)<.17,inquiry,board:photo||!!race.review?.some(ev=>ev.actor===a[0].i)}
   }
   function decision(race){
     const second=(race.arrival||race.results)[1],lengths=marginLengths(second.finish-race.win);
@@ -3426,13 +3426,21 @@ const Tokyo=(()=>{
    }
    // Dedicated starting gantry lettering. The two green spans have separate plates.
    if(cse.round===1){
-     label(0,500,2048,70,'#504a44','#fffaf0','LEGEND  CUP    (GⅠ)     2,400 m    TURF',48);
-     for(const x of [0,1616])label(x,500,432,70,'#504a44','#f3deb0','◆   TOKYO   ◆',39,'Georgia,serif')
+     label(0,500,1620,70,'#504a44','#fffaf0','LEGEND  CUP    (GⅠ)     2,400 m    TURF',39);
+     for(const x of [0,1290])label(x,500,330,70,'#504a44','#f3deb0','◆   TOKYO   ◆',39,'Georgia,serif')
    }else{
      label(0,500,1160,70,'#305e4b','#fffff6',place+'   RACECOURSE',58);
      label(1164,500,460,70,'#e7ede7','#30634e','◆  LEGEND  CUP  ◆',40,'Georgia,serif');
-     label(1628,500,416,70,'#305e4b','#ffffff',cse.city.split('').join('　'),55,'Hiragino Sans,sans-serif')
    }
+   rect(1628,500,416,70,'#163f36');
+   rect(1634,503,404,64,'#26594c');
+   c.save();c.translate(1836,538);c.scale(1.82,1);
+   c.font='600 57px "Hiragino Sans",sans-serif';c.fillStyle='#fffef5';
+   for(const [i,ch] of [...cse.city].entries()){
+     c.fillText(ch,i*102-51,0)
+   }
+   c.restore();
+   for(const x of [1641,2026])for(const y of [508,557])rect(x,y,5,5,'#baced0');
    label(280,700,1180,170,'#10252c','#e0c389',cse.en+'   /   '+place+'    '+cse.D+' m',60);
    label(1470,700,564,170,'#142630','#f4e9d9','芝  '+cse.D+'m   '+cse.dir,54,'Hiragino Sans,sans-serif');
    // Separate tiles for the live infield display and its race clock.
@@ -4172,37 +4180,78 @@ const Tokyo=(()=>{
        bar([.12,4.31,z],[-.94,3.47,z],.035)
      }
    }
-   if(Cup.course.round===1)sign(inner,outer,0,2048);
+   if(Cup.course.round===1)sign(inner,outer,0,1620);
    else{
      for(const [lo,hi] of [[inner,split],[split,outer]]){
        const seam=lo+(hi-lo)*.267;
        sign(lo,seam,1164,460);
        sign(seam,hi,0,1160)
      }
-     for(const z of [inner,outer]){
-       const side=z===inner?-1:1;
-       const face=z+.055*side;
-       g.box(-1.34,3.93,z,3.1,.87,.1,green);
-       const a=-1.34-side*1.5,b=-1.34+side*1.5;
-       g.decal([a,4.32,face],[b,4.32,face],[b,3.54,face],[a,3.54,face],1628,500,416,70)
+   }
+   for(const z of [inner,outer]){
+     const side=z===inner?-1:1,face=z+.067*side;
+     g.box(-1.34,3.93,z,3.1,.91,.13,green);
+     const a=-1.34-side*1.5,b=-1.34+side*1.5;
+     g.decal([a,4.34,face],[b,4.34,face],[b,3.52,face],[a,3.52,face],1628,500,416,70);
+     for(const y of [3.5,4.36])g.box(-1.34,y,z,3.12,.047,.165,'#becac2');
+     for(const x of [-2.86,.18]){
+       g.box(x,3.93,z,.05,.89,.17,'#aebfb4');
+       bar([x,3.49,z],[x,3.11,z-side*.51],.042)
      }
    }
-   // Handlers stand clear of the stalls. The rear crew hold a slack rope.
+   // Articulated handlers turn towards the stalls. Rope hands stay in gate coordinates.
    function attendant(x,z,rope=false){
-     const coat=rope?'#39689c':'#258161',pants=rope?'#32405a':'#e9c439';
-     for(const side of [-1,1]){
-       const foot=z+side*.135;
-       bar([x,.81,z+side*.09],[x,.1,foot],.092,pants);
-       g.box(x+.035,.065,foot,.27,.13,.14,'#272d30');
-       const hand=[x+.12,rope?1.29:.84,z+side*(rope?.51:.26)];
-       bar([x,1.34,z+side*.17],hand,.068,coat);
-       g.ball(hand,.07,.086,.068,steel,0,5,3)
+     const pose=sin(x*4+z),lean=rope?0:.045+.035*pose;
+     const coat=rope?'#315992':'#218060',pants=rope?'#303f56':'#edbb30';
+     const boot='#25282b',skin='#ce906a',hat=pose>.72?'#f1f2e8':'#ffcb22';
+     g.pose(g.world(x,0,z),p[3]+(rope?0:(z<c?-1:1)*(1.04+.63*pose)));
+     g.loft([[0,.74,0,.11,.17],[0,.84,0,.153,.2],[0,.91,0,.14,.19]],pants);
+     g.loft([[0,.82,0,.143,.195],[0,.87,0,.17,.21],[0,.97,0,.147,.18],
+       [lean,1.23,0,.155,.218],[lean,1.33,0,.128,.218],[lean,1.4,0,.093,.089]],coat,12);
+     g.tube([lean,1.36,0],[lean,1.5,0],.09,skin,.077);
+     g.tube([lean,1.35,0],[lean,1.425,0],.122,'#134b46',.11,10);
+     bar([.164,.87,0],[lean+.156,1.34,0],.009,'#172d36');
+     g.box(lean+.15,1.22,-.095,.019,.063,.09,steel);
+     g.box(lean+.162,1.234,-.095,.009,.018,.081,'#318372');
+     for(const s of [-1,1]){
+       const step=s*pose*.115,f=s*(.146+.03*pose);
+       g.loft([[step,.115,f,.073,.071],[step,.18,f,.09,.08],[step*.6,.39,f,.083,.078],
+         [.042+step*.5,.46,f,.094,.086],[.026+step*.5,.5,f,.086,.083],[0,.79,s*.098,.114,.106]],pants,9);
+       g.ball([step+.04,.083,f],.158,.081,.081,boot,0,9,5);
+       g.box(step+.04,.027,f,.278,.038,.14,'#131b20');
+       const shoulder=[lean,1.297,s*.192],elbow=[-.01,rope?1.22:1.05,s*(rope?.383:.267)];
+       const hand=rope?[.12,1.29,s*.51]:[.14+.106*s*pose,.85+.09*s*pose,s*.235];
+       g.ball(shoulder,.094,.102,.095,coat);
+       g.tube(shoulder,elbow,.097,coat,.077,9);
+       g.ball(elbow,.08,.08,.08,coat,0,7,4);
+       g.tube(elbow,mix(elbow,hand,.89),.08,coat,.055,9);
+       g.tube(mix(elbow,hand,.75),mix(elbow,hand,.86),.065,'#bed7bf',.061);
+       g.ball(hand,.059,.081,.052,steel,-.32,8,5);
+       g.ball([hand[0]+.044,hand[1]+.016,hand[2]],.034,.046,.032,steel);
+       if(rope)bar([.15,.88,s*.092],[.14,1.34,s*.113],.037,'#bbdf97');
      }
-     g.tube([x,.78,z],[x,1.39,z],.19,coat,.235,8);
-     if(rope)for(const side of [-1,1])g.box(x+.192,1.13,z+side*.1,.033,.48,.068,'#c7eabb');
-     g.ball([x,1.55,z],.136,.18,.137,'#bd8968',0,7,4);
-     g.ball([x,1.685,z],.17,.103,.166,'#ffdf34',0,8,4);
-     g.box(x+.14,1.655,z,.13,.028,.245,'#ffdf34')
+     // Contrasting waistband, shoulder yoke and reflective piping on the back.
+     g.loft([[0,.8,0,.148,.2],[0,.85,0,.172,.213]],rope?'#233853':'#125542',12);
+     for(const s of [-1,1]){
+       bar([lean-.153,1.245,0],[lean-.111,1.245,s*.15],.014,'#b4dbbf');
+       bar([lean-.117,1.25,s*.145],[lean-.067,1.338,s*.154],.016,'#164838');
+       if(rope)bar([lean-.123,1.32,s*.105],[-.14,.88,s*.1],.034,'#bbdf97')
+     }
+     const h=lean+.024;
+     g.ball([h,1.553,0],.117,.151,.107,skin,0,12,8);
+     g.ball([h-.051,1.575,0],.097,.136,.116,'#302924');
+     for(const s of [-1,1]){
+       g.ball([h,1.532,s*.104],.026,.04,.02,skin);
+       g.ball([h+.11,1.566,s*.043],.009,.009,.019,boot);
+       bar([h+.025,1.63,s*.113],[h+.054,1.434,s*.068],.011,boot)
+     }
+     g.ball([h+.114,1.532,0],.026,.029,.021,skin);
+     bar([h+.106,1.487,-.026],[h+.106,1.487,.026],.005,'#844e3c');
+     g.ball([h-.007,1.635,0],.152,.124,.14,hat,0,14,7);
+     g.ball([h+.026,1.635,0],.193,.018,.151,hat,0,14,4);
+     g.tube([h-.007,1.65,0],[h-.007,1.674,0],.152,'#256252',.147,16);
+     g.box(h+.144,1.68,0,.016,.055,.057,steel);
+     g.pose(p,p[3])
    }
    for(let j=0;j<5;j++){
      const z=2+7*j;
@@ -4213,7 +4262,7 @@ const Tokyo=(()=>{
    }
    for(const z of [inner-.72,outer+.72]){
      attendant(-.72,z);
-     attendant(-2.2,z+.15);
+     attendant(-2.2,z+(z<c?-.47:.47));
      attendant(-3.68,z-.1)
    }
    if(right)for(const z of [1.3,2.35,3.18])attendant(-1.7+sin(z*5),z);
@@ -4317,7 +4366,7 @@ const View=(()=>{
  precision highp float;
  in vec3 N,C,tex,posW;
  in float distanceV,accent;
- uniform vec2 flash;
+ uniform vec2 flash,lens;
  uniform sampler2D sheet,video;
  uniform vec3 eye;
  uniform float cloud;
@@ -4420,7 +4469,7 @@ const View=(()=>{
      vec3 sheen=vec3(.76,.91,1.);
      col+=flash.x*(sheen*(.12+.82*edge)+vec3(.28)*stripe);
    }
-   float haze=1.-exp(-max(distanceV-26.,0.)*mix(.00165,.00031,smoothstep(75.,310.,eye.y)));
+   float haze=1.-exp(-max(distanceV-26.,0.)*mix(1.,.24,smoothstep(9.,20.,lens.y))*mix(.00165,.00031,smoothstep(75.,310.,eye.y)));
    col=mix(col,mix(vec3(.783,.853,.891),vec3(.71,.77,.8),cloud),haze);
    col=mix(col,vec3(dot(col,vec3(.28,.63,.09))),(.062+cloud*.15));
    col=col*(1.05-.06*col)+vec3(.008,.009,.013);
@@ -4691,7 +4740,7 @@ const View=(()=>{
        if(z<-3.7||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
        if(s.e.i!==own)visibleHorses.add(s);
        const start=moving.n;
-       Runners.horse(moving,s,t,Math.hypot(...d),s.e.i===own);
+       Runners.horse(moving,s,t,Math.hypot(...d)*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
        if(s.e.i===own)partial=moving.count;
        // Tag only coat vertices. Depth testing keeps the glint behind other runners.
        if(s===selected)for(let k=start*12+11;k<moving.n*12;k+=12)
@@ -4742,7 +4791,7 @@ const View=(()=>{
      gl.uniform1i(scene.u.video,2);
      // Only scenery in front of the field. Keep the turf and the infield backdrop.
      const lineView=cam.shot==='photo'||cam.shot==='line';
-     const broadcast=['pan','standard','tower','start'].includes(cam.shot);
+     const broadcast=cam.telephoto||['pan','standard','tower','start'].includes(cam.shot);
      const orbit=cam.shot==='follow';
      const depth=Math.hypot(...sub(target,eye));
      const clearHeight=height(group[0].d)+.28;
@@ -4832,6 +4881,17 @@ const View=(()=>{
        const mid=(d+last.d)*.5-1.2;
        const z=(Math.min(...group.map(s=>s.l))+Math.max(...group.map(s=>s.l)))*.5;
        const eye=[109,37,Cup.R+39],point=pt(mid,z,1.25);
+       if(mode==='auto'){
+         // Frame the whole field through a long lens from the opposite stand.
+         const axis=unit(sub(point,eye)),across=unit(cross(axis,Y)),up=cross(across,axis);
+         let tangent=0;
+         for(const s of group)for(const offset of [-3.6,.55]){
+           const v=sub(pt(s.d+offset,s.l,1.3),eye),depth=dot(v,axis);
+           tangent=Math.max(tangent,(Math.abs(dot(v,across))+.65)/(depth*aspect*.84),
+             (Math.abs(dot(v,up))+1.5)/(depth*.64))
+         }
+         return {...look(eye,point,Math.atan(tangent*Math.min(1,aspect*.84))*360/PI),telephoto:true}
+       }
        const lead=ease(D-home-354,D-home-74,mid)*(1-ease(D-home-44,D-150,mid));
        point[2]-=lead*(Cup.course.right?34:62);
        return look(eye,point,39-8*ease(140,345,Math.hypot(...sub(point,eye))))
@@ -5495,7 +5555,7 @@ const Commentary=((Cup)=>{
    '先着':'せんちゃく','突き放し':'つきはなし',
    '届く':'とどく','先頭に立':'せんとうにた','先頭に替わ':'せんとうにかわ',
    '並びかけ':'ならびかけ','追い比べ':'おいくらべ','直後':'ちょくご',
-   '争い':'あらそい','迫った':'せまった','重なって':'かさなって','二着':'にちゃく','二頭':'にとう','逃げた':'にげた','同時':'どうじ','鼻面':'はなづら','並べて':'ならべて','離れ':'はなれ','併せて':'あわせて','馬体':'ばたい','その間':'そのあいだ','一頭':'いっとう','何頭':'なんとう','真ん中':'まんなか','間を割':'あいだをわ','横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
+   '争い':'あらそい','迫った':'せまった','重なって':'かさなって','二着':'にちゃく','二頭':'にとう','逃げる':'にげる','上がる':'あがる','一気':'いっき','逃げた':'にげた','同時':'どうじ','鼻面':'はなづら','並べて':'ならべて','離れ':'はなれ','併せて':'あわせて','馬体':'ばたい','その間':'そのあいだ','一頭':'いっとう','何頭':'なんとう','真ん中':'まんなか','間を割':'あいだをわ','横一線':'よこいっせん','一団':'いちだん','半馬身':'はんばしん','後続':'こうぞく',
    '勝利':'しょうり','制した':'せいした','見事':'みごと',
    '先行':'せんこう','集団':'しゅうだん','進出':'しんしゅつ','攻防':'こうぼう',
    '一気':'いっき','勝った':'かった'
@@ -5573,7 +5633,7 @@ const Commentary=((Cup)=>{
      if(['sprint','dominant','post'].includes(c.topic)||!phrases[mode]||announced.has(mode)||c.at-last<3.2)continue;
      const gap=g[0].d-g[1].d;
      // State the count only once the group is visibly together.
-     if(mode==='solo'&&(gap<6||g[1].v>g[0].v+.15)||mode==='trio'&&g[0].d-g[2].d>2.75||
+     if(mode==='solo'&&(gap<6||g[1].v>g[0].v+.15)||mode==='trio'&&g[0].d-g[2].d>.9||
         mode==='wide'&&g[0].d-g[4].d>3.4||mode==='pack'&&g[0].d-g[3].d>3.2)continue;
      if(mode==='solo'&&(left<110||c.topic==='drive'))continue;
      if(mode==='match'){
@@ -5637,10 +5697,12 @@ const Commentary=((Cup)=>{
        (D===2000?'秋の府中、芝の2000メートル。':'府中の2400メートル。')+'態勢完了。');
    const preStart={at:-3.95,text:leadIn,heat:.24,window:3.75};
    const front=(g,a,b)=>a.d-b.d<1.2?
-     'ハナを争うのは'+nm(a)+'と'+nm(b)+'。':
+     ['ハナを争うのは','先頭争いは','逃げるのは'][r.seed%3]+nm(a)+'と'+nm(b)+(a.d-g[2].d<.6?'、'+nm(g[2])+'も並ぶ！':'。'):
      nm(a)+'が先手を取りました。'+length(a.d-b.d)+'差で'+nm(b)+'。';
    cue(.035,()=>choice('スタートしました！','今、スタートを切りました！','スタートです！'),2);
    cue(2.29,(g,a)=>{
+     const delayed=g.filter(s=>s.e.miss).reverse();
+     if(delayed.length>1)return nm(delayed[0])+'と'+nm(delayed[1])+(delayed.length>2?'など':'')+'、出遅れました！';
      const last=g.at(-1),deficit=g[Math.floor(g.length/2)].d-last.d;
      if(last.e.miss||last.e.lag>.32&&deficit>2)return 'おっと、'+number(last)+(deficit>5?'、大きく':'、少し')+'出遅れました！';
      if(a.d-last.d>4)return 'ばらついたスタート。好ダッシュは'+nm(a)+'！';
@@ -5659,7 +5721,7 @@ const Commentary=((Cup)=>{
    });
    const opening=cues.at(-1);
    if(opening.text.includes('両者押して'))Object.assign(opening,{heat:.86,rapid:true,spotlight:true});
-   call(188,g=>(D===2000?'左にカーブを切って、3番手に':'3番手に')+nm(g[2])+'、その後ろに'+nm(g[3])+'。');
+   call(188,g=>g[0].d-g[1].d<1.2?'まだ先頭争い、'+nm(g[0])+'と'+nm(g[1])+'！':(D===2000?'左にカーブを切って、3番手に':'3番手に')+nm(g[2])+'、その後ろに'+nm(g[3])+'。');
    call(263,(g,a,b)=>D===2400?choice('大歓声の中、最初のスタンド前です。','正面スタンドの前を通過していきます。'):
      D===2000?(a.d-b.d<1?'第2コーナー、まだ先頭は並んでいます。':'第2コーナーをカーブして、向正面へ。'):
      '最初の第3コーナーを回っていきます。');
@@ -5912,7 +5974,7 @@ const Commentary=((Cup)=>{
      }else if(lastTopic==='second'&&!changed&&ahead&&gap<4&&recent(a)>4&&!best){
        lead(pullingAway?nm(a)+'が差を広げる！':b.v>a.v+.1?'粘る'+nm(a)+'！':nm(a)+'が先頭！')
      }else if(time===start&&left<home&&!best&&ahead&&gap<3){
-       live(time,D===2500?'さあ、最後の直線！':'府中の長い直線へ！','home')
+       live(time,left<500&&a.v-r.sample(time-3)[0].v>.25?'一気にペースが上がる！':D===2500?'さあ、最後の直線！':'府中の長い直線へ！','home')
      }else if(best&&(left>145||danger?.s===best.s)&&(best.burst||!ahead||best.score>1.35||due)){
        const {s,burst,behind,closing}=best,k=s.e.i;
        const partner=threats.find(x=>x!==best&&x.score>1&&recent(x.s)>5&&Math.abs(x.s.l-s.l)>2);
@@ -6553,7 +6615,7 @@ const roundLabel=()=>race.spec?'第'+(course().round+1)+'戦　'+course().name:c
 const meters=()=>course().D.toLocaleString('ja-JP');
 const photoFinish=()=>verdict?.second;
 const inspection=1.9,photoHold=inspection+4;
-const pending=()=>!inquiry&&(!replay||verdict?.photo||race.blanks?.size)&&t>=race.win;
+const pending=()=>!inquiry&&(!replay||verdict?.board)&&t>=race.win;
 let boardTime=0,reviewCue=null;
 const boardFlags={judging:'JUDGE',arrival:'ARRIVAL',stewards:'REVIEW',revised:'REVISED',official:'OFFICIAL'};
 const onBoard=()=>!!boardFlags[stage];
@@ -6838,7 +6900,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:52,course:course().name,replay:replayData(),
+ return {legendCup:53,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7175,7 +7237,8 @@ function nextPhase(){
 }
 $('toResult').onclick=nextPhase;
 function resolveFilm(){
- board(verdict.board?(race.blanks.size?'judging':'arrival'):'official')
+ if(!verdict.board)return true;
+ board(race.blanks.size?'judging':'arrival');return false
 }
 function advanceShow(dt){
  if(inquiry){
@@ -7193,10 +7256,10 @@ function advanceShow(dt){
    return clip.fade>=.8
  }
  if(slow){
-   if((verdict.photo||race.blanks?.size)&&t>=race.win+1.13){slow=false;resolveFilm();return false}
+   if(verdict.board&&t>=race.win+1.13){slow=false;return resolveFilm()}
    return t>race.win+1.13
  }
- if(replay&&!verdict.photo&&!race.blanks?.size)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
+ if(replay&&!verdict.board)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
  if(onBoard()){
    boardTime+=dt;
    const delay={judging:calls.verdict.judging?.window||3.3,arrival:calls.verdict.arrival?.window||1.22,stewards:4.25,revised:calls.verdict.revised?.window||3.2,official:calls.verdict.confirm?.window||3.45};
@@ -7219,12 +7282,12 @@ function advanceShow(dt){
  }else if(stage==='slow'){
    if(t>=race.win)reviewLine('first');
    if(t>=race.win+(verdict.second?.54:.95)){
-     if(verdict.second)cut('photo');else resolveFilm()
+     if(verdict.second)cut('photo');else return resolveFilm()
    }
  }else if(stage==='photo'&&t>=race.win){
    if(frozen&&freeze<=photoHold-inspection)reviewLine('freeze');
    if(freeze<=0&&speed===.13){speed=.48;$('speed').textContent='0.48×'}
-   if(t>=race.end+.15)resolveFilm()
+   if(t>=race.end+.15)return resolveFilm()
  }
  return false
 }
