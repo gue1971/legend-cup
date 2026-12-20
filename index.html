@@ -1427,8 +1427,9 @@ const Cup = (() => {
         s.openingDrive=contest*close*(.12+.88*tempo);
         s.earlyTempo=tempo
       }
-      const u=clamp((d-18)/210),shift=gatePitch*(1-u*u*(3-2*u));
-      const drift=-gatePitch*6*u*(1-u)/210;
+      const offset=gateOffset(c);
+      const u=clamp((d-18)/210),shift=offset*(1-u*u*(3-2*u));
+      const drift=-offset*6*u*(1-u)/210;
       for(const s of pack){
         s.l+=shift;
         s.turn=Math.atan(Math.tan(s.turn)+drift*leader.v/Math.max(3,s.v));
@@ -1477,7 +1478,10 @@ const Cup = (() => {
   }
   // One empty stall sits inside horse no. 1. The simulation works in lanes relative
   // to the field. Translate the entire field together until it joins the rail.
-  const dt=.1, gatePitch=1.36, lane=i=>1.6+i*gatePitch, gates=i=>lane(i+1);
+  const dt=.1, gatePitch=1.36, lane=i=>1.6+i*gatePitch;
+  // Visual offset from the simulation lanes, shared by stalls and runners.
+  const gateOffset=c=>[3.5,4,7.3][c.round];
+  const gates=i=>lane(i)+gateOffset(course);
   // 発馬と支持は実績の統計値ではなく、仮想メンバー内のゲーム用の相対値。
   const startSkill=[87,63,72,97,35,80,70,90,83,92,77,81,67,85,98,88,84,92];
   const support=[99,100,98,97,97,94,90,82,99,92,91,89,93,95,94,83,95,93];
@@ -3420,8 +3424,15 @@ const Tokyo=(()=>{
      c.textBaseline='middle';c.textAlign='center';c.fillStyle=side?gold:'#fff8e9';
      c.fillText(side?place+'   ·   '+cse.raceNo+'R   ·   GⅠ':cse.en,ox+512,419,772)
    }
-   label(0,500,2048,70,ink,'#fffdf4',cse.en+'   (GⅠ)    '+cse.D.toLocaleString('ja-JP')+' m   Turf',46);
-   for(const x of [0,1616])label(x,500,432,70,ink,gold,cse.en,37,'Georgia,serif');
+   // Dedicated starting gantry lettering. The two green spans have separate plates.
+   if(cse.round===1){
+     label(0,500,2048,70,'#504a44','#fffaf0','LEGEND  CUP    (GⅠ)     2,400 m    TURF',48);
+     for(const x of [0,1616])label(x,500,432,70,'#504a44','#f3deb0','◆   TOKYO   ◆',39,'Georgia,serif')
+   }else{
+     label(0,500,1160,70,'#305e4b','#fffff6',place+'   RACECOURSE',58);
+     label(1164,500,460,70,'#e7ede7','#30634e','◆  LEGEND  CUP  ◆',40,'Georgia,serif');
+     label(1628,500,416,70,'#305e4b','#ffffff',cse.city.split('').join('　'),55,'Hiragino Sans,sans-serif')
+   }
    label(280,700,1180,170,'#10252c','#e0c389',cse.en+'   /   '+place+'    '+cse.D+' m',60);
    label(1470,700,564,170,'#142630','#f4e9d9','芝  '+cse.D+'m   '+cse.dir,54,'Hiragino Sans,sans-serif');
    // Separate tiles for the live infield display and its race clock.
@@ -4111,13 +4122,15 @@ const Tokyo=(()=>{
  function gates(g,t,count=Cup.horses.length){
    let p=track(0),open=ease(0,.22,t);
    g.pose(p,p[3]);
-   const green='#4f7854',dark='#233a30',steel='#e3e3d9';
+   const green='#4c8167',dark='#233a30',steel='#efefe9';
    const pitch=Cup.gatePitch,base=Cup.gates(-1)-pitch/2,end=Cup.gates(count-1)+pitch/2,c=(end+base)/2;
-   const span=end-base;
+   const span=end-base,right=Cup.course.right;
+   const split=Cup.gates(right?9:10)+pitch/2;
+   const inner=base-.39,outer=end+.39;
    const bar=(a,b,r=.031,col=green)=>g.tube(a,b,r,col,r,6);
    for(const x of [.16,-2.85]){
      for(const y of [2.85,3.46])g.box(x,y,c,.113,.096,span+.94,green);
-     for(const z of [base-.39,Cup.gates(count/2-1)+pitch/2,end+.39]){
+     for(const z of [inner,split,outer]){
        g.box(x,.31,z,.65,.15,.39,dark);
        g.ball([x,.243,z],.246,.246,.152,'#262828',0,12,7);
        g.ball([x,.243,z],.133,.133,.161,steel,0,10,6);
@@ -4125,6 +4138,85 @@ const Tokyo=(()=>{
        if(x>0)g.ball([x+.11,3.036,z],.088,.119,.086,open>.15?'#fff3a6':'#c53724',0,8,6,2)
      }
    }
+   // Cross-braced top, wheel bogies and white paired support towers.
+   for(const z of [inner,split,outer]){
+     for(const x of [.16,-2.85]){
+       for(const side of [-1,1]){
+         const rail=z+side*.145;
+         bar([x,.33,rail],[x,2.9,rail],.043,steel);
+         bar([x,.48,rail],[x,1.68,z-side*.145],.027,steel);
+         bar([x,1.68,z-side*.145],[x,2.86,rail],.027,steel)
+       }
+       g.box(x,1.68,z,.16,.1,.45,steel)
+     }
+     g.box(-1.35,.41,z,3.22,.12,.19,steel);
+     bar([.16,2.86,z],[-2.85,.45,z],.035,steel);
+     bar([.16,.45,z],[-2.85,2.86,z],.035,steel)
+   }
+   for(let j=0;j<=count;j++){
+     const z=base+j*pitch;
+     bar([.16,3.45,z],[-2.85,3.45,z+pitch],.034);
+     bar([-.02,3.46,z],[-.02,3.09,z+.68],.027);
+     if(j%4===2){
+       g.box(.24,2.94,z,.18,.19,.19,steel);
+       g.ball([.32,3.08,z],.087,.125,.09,open>.15?'#8e352d':'#ff3827',0,8,5,2)
+     }
+   }
+   function sign(lo,hi,u,width){
+     const mid=(lo+hi)/2,w=hi-lo;
+     g.box(.16,3.93,mid,.105,.88,w,green);
+     g.decal([.22,4.33,hi],[.22,4.33,lo],[.22,3.53,lo],[.22,3.53,hi],u,500,width,70);
+     for(const y of [3.5,4.36])g.box(.17,y,mid,.14,.052,w,'#94ad98');
+     for(const z of [lo,hi]){
+       g.box(.16,3.92,z,.14,.92,.055,green);
+       bar([.12,4.31,z],[-.94,3.47,z],.035)
+     }
+   }
+   if(Cup.course.round===1)sign(inner,outer,0,2048);
+   else{
+     for(const [lo,hi] of [[inner,split],[split,outer]]){
+       const seam=lo+(hi-lo)*.267;
+       sign(lo,seam,1164,460);
+       sign(seam,hi,0,1160)
+     }
+     for(const z of [inner,outer]){
+       const side=z===inner?-1:1;
+       const face=z+.055*side;
+       g.box(-1.34,3.93,z,3.1,.87,.1,green);
+       const a=-1.34-side*1.5,b=-1.34+side*1.5;
+       g.decal([a,4.32,face],[b,4.32,face],[b,3.54,face],[a,3.54,face],1628,500,416,70)
+     }
+   }
+   // Handlers stand clear of the stalls. The rear crew hold a slack rope.
+   function attendant(x,z,rope=false){
+     const coat=rope?'#39689c':'#258161',pants=rope?'#32405a':'#e9c439';
+     for(const side of [-1,1]){
+       const foot=z+side*.135;
+       bar([x,.81,z+side*.09],[x,.1,foot],.092,pants);
+       g.box(x+.035,.065,foot,.27,.13,.14,'#272d30');
+       const hand=[x+.12,rope?1.29:.84,z+side*(rope?.51:.26)];
+       bar([x,1.34,z+side*.17],hand,.068,coat);
+       g.ball(hand,.07,.086,.068,steel,0,5,3)
+     }
+     g.tube([x,.78,z],[x,1.39,z],.19,coat,.235,8);
+     if(rope)for(const side of [-1,1])g.box(x+.192,1.13,z+side*.1,.033,.48,.068,'#c7eabb');
+     g.ball([x,1.55,z],.136,.18,.137,'#bd8968',0,7,4);
+     g.ball([x,1.685,z],.17,.103,.166,'#ffdf34',0,8,4);
+     g.box(x+.14,1.655,z,.13,.028,.245,'#ffdf34')
+   }
+   for(let j=0;j<5;j++){
+     const z=2+7*j;
+     attendant(-6.4,z,true);
+     if(j===4)break;
+     const point=u=>[-6.28,1.29-.13*sin(PI*u),z+.51+5.98*u];
+     for(let k=0;k<6;k++)bar(point(k/6),point((k+1)/6),.014,steel)
+   }
+   for(const z of [inner-.72,outer+.72]){
+     attendant(-.72,z);
+     attendant(-2.2,z+.15);
+     attendant(-3.68,z-.1)
+   }
+   if(right)for(const z of [1.3,2.35,3.18])attendant(-1.7+sin(z*5),z);
    // j is the printed horse number. j=0 has no plate, horse or opening signal.
    for(let j=0;j<=count+1;j++){
      const z=base+j*pitch;
@@ -4137,16 +4229,17 @@ const Tokyo=(()=>{
      if(j===count+1)continue;
      for(let side of [-1,1]){
        const rear=z+pitch*(.5+.24*side);
-       g.box(-2.87,1.065,rear,.075,1.28,pitch*.46,green);
-       for(const y of [.44,1.7])bar([-2.92,y,rear-.23*pitch],[-2.92,y,rear+.23*pitch],.023,steel);
+       g.box(-2.87,1.065,rear,.075,1.28,pitch*.46,'#87948f');
+       for(const y of [.44,1.1,1.7])bar([-2.92,y,rear-.23*pitch],[-2.92,y,rear+.23*pitch],.023,steel);
        bar([-2.92,.44,rear-side*.23*pitch],[-2.92,1.7,rear-side*.23*pitch],.023,steel);
        bar([.16,3.47,z+.68],[.16,2.86,z+.68+side*.68],.038);
        let pivot=z+.68+.601*side,x=.22+.59*sin(door*1.57),edge=pivot-side*.59*cos(door*1.57);
        bar([.22,.35,pivot],[.22,2.78,pivot],.027,steel);
        bar([x,.35,edge],[x,2.12,edge],.025,steel);
-       g.quad([.22,1.38,pivot],[x,1.38,edge],[x,.425,edge],[.22,.425,pivot],'#424946',2);
+       g.quad([.22,1.34,pivot],[x,1.34,edge],[x,.66,edge],[.22,.66,pivot],'#424946',2);
        bar([.22,1.41,pivot],[.22,2.41,pivot],.042,steel);
        bar([.22,2.41,pivot],[x,2.12,edge],.024,steel);
+       for(const y of [.66,1.32])bar([.23,y,pivot],[x+.01,y,edge],.044,steel);
        bar([.224,.47,pivot],[x+.004,.47,edge],.024,dark);
        if(!j)bar([.22,.43,pivot],[x,1.38,edge],.025,'#a6aca6');
        for(let y of [.415,1.385,2.116])bar([.22,y,pivot],[x,y,edge],.021,steel);
@@ -4157,6 +4250,8 @@ const Tokyo=(()=>{
      }
      if(!j)continue;
      g.box(.25,3.097,z+.68,.092,.516,.678,dark);
+     g.box(-2.91,3.097,z+.68,.092,.516,.678,dark);
+     g.decal([-2.96,3.34,z+.355],[-2.96,3.34,z+1.005],[-2.96,2.857,z+1.005],[-2.96,2.857,z+.355],(j-1)*112,101,112,94);
      g.decal([.3,3.34,z+1.005],[.3,3.34,z+.355],[.3,2.857,z+.355],[.3,2.857,z+1.005],(j-1)*112,100,112,96)
    }
    g.pose()
@@ -4728,7 +4823,9 @@ const View=(()=>{
      }
      case 'start':{
        const mid=(Cup.gates(-1)+Cup.gates(group.length-1))*.5;
-       return look(aim(35.6+(group.length-16)*2.2-part*11,mid+.7+part*7,5.12+part*3.5),aim(-1,mid,1.82),23.65+part*11)
+       // Frame both rails before the break, then track the accelerating field.
+       const center=16+(mid-16)*part;
+       return look(aim(41-part*12,center+part*7,10.8-part*2.2),aim(-1,center,1.96),25.4+part*10)
      }
      case 'stand':{
        // Fixed elevated camera above the apron. The operator pans slightly ahead of the final turn.
@@ -6741,7 +6838,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:51,course:course().name,replay:replayData(),
+ return {legendCup:52,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
