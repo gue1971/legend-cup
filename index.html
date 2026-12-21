@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="55">
+<html lang="ja" data-version="56">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -637,10 +637,6 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
  .bar .divider,.bar .flex{display:none}
  .bar .select:first-of-type{grid-column:3/4;grid-row:1}
  .bar .select:nth-of-type(2){grid-column:4/6;grid-row:1}
- #mixer{grid-column:1/3;grid-row:2}
- #voice{grid-column:3;grid-row:2}
- #hideHud{grid-column:4;grid-row:2}
- #quit{grid-column:5;grid-row:2}
  .bar button:not(.icon),.bar select{font-size:11px;padding:0 3px;letter-spacing:0}
  .bar select{padding-right:14px}
 }
@@ -863,7 +859,8 @@ body[data-screen=profile] #entries .entry{grid-template-columns:2.8em 1fr 3.2em 
 body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{display:none}
 #highlight[aria-pressed=true]{color:#ffdc89}
 #highlight[aria-pressed=false]{opacity:.6}
-@media(max-width:500px){#tools #highlight{position:absolute;top:48px;right:0}#minimap{margin-right:36px}}
+@media(max-width:660px),(pointer:coarse) and (max-height:540px){#tools #full{display:none}}
+@media(max-width:380px){#tools{gap:1px}#tools button{min-width:33px;width:33px;min-height:36px;height:36px}}
 
 
 @media(max-width:374px){
@@ -957,43 +954,55 @@ body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-
 #speed,#horsePick,#cameraPick{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .bar #speed,.bar #horsePick{display:flex;position:relative;align-items:center;justify-content:center;gap:5px;padding-inline:15px;font-variant-numeric:tabular-nums}
 .bar #speed{width:6em;min-width:60px}
-#speed:before,#speed:after,#horsePick:before,#horsePick:after,#cameraPick:before,#cameraPick:after{position:absolute;color:#cbb888;content:"‹";left:4px;top:50%;transform:translateY(-54%);font-size:17px}
-#speed:after,#horsePick:after,#cameraPick:after{left:auto;right:4px;content:"›"}
+#speed:before,#speed:after{position:absolute;color:#cbb888;content:"‹";left:4px;top:50%;transform:translateY(-54%);font-size:17px}
+#speed:after{left:auto;right:4px;content:"›"}
+#horsePick:after,#cameraPick:after{content:"▴";position:absolute;right:5px;color:#e3cb92;top:50%;transform:translateY(-50%);font-size:10px}
+#horsePick[aria-expanded=true]:after,#cameraPick[aria-expanded=true]:after{content:"▾"}
+#live .bar [aria-expanded=true]{border-color:#e2ca90;background:#225149}
 .pickWrap{min-width:0;width:15em}
 #horsePick{width:100%;overflow:hidden}
 #horsePick span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#horsePick.closing span{display:none}
-#horsePick.closing:before{position:static;transform:none;content:"×  閉じる";font-size:inherit}
-#horsePick.closing:after{display:none}
 #live .bar .select:after{display:none}
-#live .bar #mixer{width:8.5em;padding-inline:2px}
 #live .bar #cameraPick{width:100%;position:relative;text-align:center;padding:0 12px;min-height:3em;font-size:inherit}
-#live .bar .select{width:9.6em;min-width:106px}
+#live .bar .select{width:11em;min-width:108px;flex:none}
+#live .bar .pickWrap{flex:0 1 17em}
 #cameraList button.hoverPick{background:#326d62}
 #horseList,#cameraList{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
-#cameraList{width:min(360px,94vw);display:grid;grid-template-columns:1fr 1fr;overflow-y:auto;overscroll-behavior:contain;padding:8px;gap:4px}
-#cameraList small{grid-column:1/-1;color:#bcd2cd;font-size:11px;padding:7px 9px 2px;letter-spacing:.12em}
-#cameraList button{text-align:left;padding:0 12px;font-size:13px;min-height:43px;border-radius:6px;background:#ffffff0c}
-#cameraList button[aria-pressed=true]{background:#27534a;color:#ffe19b;box-shadow:inset 0 0 0 1px #e4c982}
-#cameraList button[aria-pressed=true]:after{content:"✓";float:right}
+#cameraList{width:min(1040px,96vw);grid-template-columns:repeat(7,1fr);padding:7px;gap:4px}
+#cameraList small{grid-column:1/-1;color:#c3d6d1;font-size:10px;padding:3px 4px;letter-spacing:.1em}
+#cameraList button{padding:0 2px;font-size:clamp(11px,1.25vw,14px);min-height:40px}
+#cameraList small~button{font-size:11px;color:#c5d7d6;min-height:32px}
+@media(max-width:680px){#cameraList{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){
  #live .bar .select{width:100%;min-width:0}
- #live .bar #mixer{width:100%}
  #live .bar #cameraPick{font-size:clamp(8px,2.75vw,11px);min-height:44px;padding-inline:8px}
  .bar .select:after{right:4px}
 }
 @media(any-pointer:coarse){#live .bar #cameraPick{min-height:44px}}
 #cameraList,#horseList,#levels{position:fixed;z-index:12;pointer-events:auto;box-shadow:0 12px 40px #0007;border:1px solid #e6cf925e;border-radius:13px;background:linear-gradient(145deg,#102f30ee,#08141ceb);backdrop-filter:blur(10px)}
-#horseList{display:grid;grid-template-columns:1fr;width:min(225px,92vw);padding:6px;gap:2px;max-height:calc(100dvh - 65px);overflow:auto}
- #horseList button:last-child{grid-column:1/-1;justify-content:center;color:#ebd399}
-#horseList button{display:flex;align-items:center;text-align:left;gap:5px;height:var(--cell);padding:0 5px;border-radius:5px;background:#ffffff09;font-size:14px;white-space:nowrap}
+#horseList,#cameraList{display:grid;left:50%;transform:translateX(-50%);overflow:auto;background:linear-gradient(155deg,#102c30f5,#0b1824f7)}
+#horseList{grid-template-columns:repeat(var(--columns),minmax(0,1fr));width:min(1650px,97vw);padding:6px;gap:4px}
+#horseList>div{display:flex;flex-direction:column;gap:2px}
+#horseList button,#cameraList button{background:#ffffff0c;border-radius:5px}
+#horseList button{display:flex;align-items:center;text-align:left;gap:.28em;height:var(--cell);padding:0 .31em;font-size:var(--label);white-space:nowrap}
 #horseList button>*{pointer-events:none}
-#horseList button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #edd69b;color:#ffe5a9}
-#horseList button.hoverPick,#horseList button:hover{background:#326d62}
-#horseList small{display:block;color:#b4cec7;font-size:.83em}
-#horseList .silk{stroke:none;width:1.9em;height:2em;flex:none}
+#horseList>button{grid-column:1/-1;justify-content:center;color:#efcf8b;height:clamp(29px,4.5vh,39px);font-size:13px}
+:is(#horseList,#cameraList) button[aria-pressed=true]{background:#23564d;color:#ffe4a8;box-shadow:inset 0 0 0 1px #ebcc84}
+@media(hover:hover){:is(#horseList,#cameraList) button:hover{background:#306b63}}
+#horseList .silk{stroke:none;width:1.72em;height:1.9em;flex:none}
 #horseList .num,#horsePick .num{width:1.65em;line-height:1.65;text-align:center;border-radius:3px;flex:none;font-size:.94em}
-#levels{left:max(10px,env(safe-area-inset-left),2.6vw);width:min(330px,94vw);padding:9px 15px;font-size:13px}
+#live:has(:is(#horseList,#cameraList):not([hidden])) :is(#timeline,#tune,#announce,#leaders,#split,#rankSwitch,#markMoment){visibility:hidden}
+#live:has(:is(#horseList,#cameraList):not([hidden])) #bottom{background:linear-gradient(transparent,#051519 60%)}
+@media(max-height:460px){#live:has(:is(#horseList,#cameraList):not([hidden])) #minimap{display:none}}
+body[data-screen=race]:not(.writingMoment) :is(#field,#rain,#callSparks,#patrolPins){transform:translateY(var(--lift,0px))}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.writingMoment) :is(#field,#rain,#callSparks,#patrolPins){transition:transform .29s cubic-bezier(.23,.69,.33,1)}
+}
+#levels,#displayOptions{left:auto;right:max(10px,env(safe-area-inset-right),2.6vw);top:calc(max(12px,env(safe-area-inset-top),3.2vh) + 50px);width:min(330px,94vw);padding:9px 15px;font-size:13px;overflow:auto;max-height:70dvh}
+#displayOptions{position:fixed;pointer-events:auto;z-index:12;display:flex;gap:6px;width:min(302px,94vw);padding:8px;border:1px solid #e6cf925e;background:#0b2028f7;border-radius:12px}
+#displayOptions button,#levels #voice{flex:1;padding:8px 3px;min-height:39px;background:#ffffff12;border-radius:6px}
+#levels #voice{width:100%;margin:4px 0}
+#displayOptions button[aria-pressed=true],#levels #voice[aria-pressed=true]{color:#8fedd0;background:#23564d}
 #levels div,#levels label{display:flex;gap:12px;align-items:center;height:38px}
 #levels input{min-width:0;flex:1;accent-color:#ebce8f;touch-action:none}
 #levels output{text-align:right;width:3.1em;color:#ffdf9d}
@@ -1015,15 +1024,17 @@ body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-
  #finish footer .sub{font-size:clamp(10px,2.75vw,13px);padding-inline:0}
 }
 @media(max-width:660px){
- #bottom .bar{display:grid;grid-template-columns:44px 62px minmax(76px,1fr) 1fr 48px;gap:4px}
+ #bottom .bar{display:grid;grid-template-columns:38px 50px minmax(79px,1fr) 1.48fr 39px;gap:3px}
+ #bottom .bar #quit{grid-column:5;grid-row:1;min-width:0}
+ #bottom .bar #pause,#bottom .bar #speed{min-width:0;width:100%;padding:0}
+ #bottom .bar .pickWrap{grid-column:4}
+ #bottom .bar #horsePick{padding:0 12px 0 3px;font-size:clamp(9px,2.7vw,11px);gap:2px}
+ #bottom .bar #cameraPick{padding:0 11px 0 1px;font-size:clamp(9px,2.7vw,12px)}
+ #bottom .bar .select{min-width:0}
  .bar .divider,.bar .flex{display:none}
  .bar .select{grid-column:3;grid-row:1}
- .bar .pickWrap{grid-column:4/6;grid-row:1;min-width:0;width:100%}
+ .bar .pickWrap{grid-column:4;grid-row:1;min-width:0;width:100%}
  .bar #speed{width:100%;font-size:11px}
- #mixer{grid-column:1/3;grid-row:2}
- #voice{grid-column:3;grid-row:2}
- #hideHud{grid-column:4;grid-row:2}
- #quit{grid-column:5;grid-row:2}
  #horsePick{font-size:10px}
  #bottom .bar select{width:100%;min-width:0;padding-left:5px}
  #camPref{font-size:11px;gap:4px}
@@ -1034,7 +1045,7 @@ body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-
 }
 @media(max-height:540px),(max-width:355px){
  #horseList small{display:none}
- #horseList button{gap:4px;font-size:13px}
+ #horseList button{gap:3px}
  #horseList .silk{width:1.55em;height:1.55em}
  #levels label,#levels div{height:31px}
 }
@@ -1057,8 +1068,8 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 <div id="art"></div><div id="shade"></div>
 <canvas id="field" aria-label="3Dレース映像"></canvas>
 <nav id="tools">
- <button id="sound" class="icon" title="音声の切り替え"></button>
- <button id="highlight" class="icon" title="実況で呼ばれた馬を示す" aria-label="実況の発光" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2V8M16 5H22"/></svg></button>
+ <button id="sound" class="icon" aria-controls="levels" aria-expanded="false" title="音声の切り替え"></button>
+ <button id="highlight" class="icon" title="画面表示" aria-label="画面表示" aria-expanded="false" aria-controls="displayOptions" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2V8M16 5H22"/></svg></button>
  <button id="help" class="icon" title="観戦ガイド" aria-label="観戦ガイド"><svg viewBox="0 0 24 24"><path d="M8.4 8a3.65 3.65 0 1 1 5.6 3.2c-1.2.7-2 1.1-2 3M12 18v.25"/></svg></button>
  <button id="full" class="icon" title="全画面" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 </nav>
@@ -1124,23 +1135,24 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div class="bar">
    <button id="pause" class="icon" aria-label="一時停止"></button>
    <button id="speed" title="タップ・右フリックで速く、左フリックで遅く">1×</button>
-   <button id="mixer" aria-expanded="false">音量</button>
-   <span class="divider"></span>
-   <div class="select"><button id="cameraPick" aria-expanded="false" aria-controls="cameraList" title="タップ・横フリックで切替、長押しで一覧">実況中継</button><select hidden id="viewSelect" aria-label="カメラ">
+   <div class="select"><button id="cameraPick" aria-expanded="false" aria-controls="cameraList" title="タップで一覧、横フリックで切替">実況中継</button><select hidden id="viewSelect" aria-label="カメラ">
     <option value="auto">実況中継</option><option value="turf">ターフビジョン</option><option value="standard">フリーアングル</option><option value="rider">騎手</option><option value="chase">後方</option><option value="patrol">パトロール</option><option value="box">馬主席</option>
     <optgroup label="確認用"><option value="aerial">上空</option><option value="stand">スタンド上空</option><option value="study">真横</option><option value="face">顔</option><option value="hind">トモ</option><option value="line">決勝線</option></optgroup>
    </select></div>
-   <div class="pickWrap"><select id="focusSelect" hidden aria-label="追跡馬"></select><button id="horsePick" aria-expanded="false" title="左右フリックで切替・長押しで一覧"></button></div>
+   <div class="pickWrap"><select id="focusSelect" hidden aria-label="追跡馬"></select><button id="horsePick" aria-expanded="false" title="タップで一覧、横フリックで切替"></button></div>
    <div class="flex"></div>
-   <button id="voice" title="音声実況の切替（V）">音声実況</button>
-   <button id="hideHud" title="表示の切り替え（H）">映像のみ</button>
    <button id="quit">終了</button>
   </div>
  </div>
  <div id="cameraList" hidden></div>
  <div id="horseList" hidden></div>
+ <div id="displayOptions" hidden>
+  <button id="effects" aria-pressed="true">エフェクト</button>
+  <button id="hideHud" title="表示の切り替え（H）">映像のみ</button>
+ </div>
  <div id="levels" hidden>
   <div><strong>音量</strong><button id="mixState"></button><button id="mixClose" aria-label="閉じる">×</button></div>
+  <button id="voice" title="音声実況の切替（V）">音声実況</button>
   <label>BGM<input id="musicLevel" type="range" min="0" max="140" step="5"><output id="musicOut"></output></label>
   <label>効果音<input id="fxLevel" type="range" min="0" max="100" step="5"><output id="fxOut"></output></label>
   <label>実況<input id="speechLevel" type="range" min="0" max="100" step="5"><output id="speechOut"></output></label>
@@ -2804,6 +2816,13 @@ const Runners=(()=>{
        [x-length*.58,yTip+.024,z+.03*v,.007,.005],[x-length*1.12,yTip+.017*v,z+.04*v,.001,.001]],tone(col,1.43),4)
    }
  }
+ // A covered ear retains the upright profile of the hood. Uncovered
+ // ears turn at the base with a small independent flick, keeping their length.
+ function earAngle(s,t,k,hood){
+   if(hood)return .065;
+   const flick=.07*sin(1.83*t+s.e.phase*13+k*.96);
+   return .22-.51*earPin(s,t,k)+flick
+ }
  function earPin(s,t,k){
    return (.855+.072*sin(3.4*t+s.e.phase*11+k*1.1)+k*.036)*(1-(s.relax||0))
  }
@@ -3321,11 +3340,12 @@ const Runners=(()=>{
      g.ball(p,.042,.037,.033,roll,-m.tilt,8,5)
    }
    for(let k of [-1,1]){
-     const pin=earPin(s,t,k),root=plane(-.038,.11,.065*k);
-     const b=add(root,[-.029*pin,.064-.022*pin,k*(.008+.023*pin)]);
-     const c=add(root,[.019-.126*pin,.121-.066*pin,k*(.019+.042*pin)]);
-     const tip=add(root,[.061-.256*pin,.183-.12*pin,k*(.024+.061*pin)]);
-     g.loft([[...root,.026,.026],[...b,.029,.032],[...c,.023,.027],[...tip,.002,.002]],hood||dark,9,3);
+     const angle=earAngle(s,t,k,hood),root=plane(-.038,.11,.065*k);
+     const edge=(h,w,curve)=>add(root,[h*sin(angle)+curve,h*cos(angle),k*w]);
+     const b=edge(.058,.008,-.006),c=edge(.117,.015,-.004);
+     const tip=edge(hood?.175:.169,.02,.004);
+     g.loft([[...root,.025,.025],[...b,.027,.033],[...c,.021,.026],
+       [...edge(.151,.019,.001),.012,.014],[...tip,.003,.003]],hood||dark,9,3);
      if(far){
        mask.eye(k);
        g.ball(plane(.553,.066,k*.079),.034,.023,.009,'#160f10',-m.tilt-.22,6,4);
@@ -3479,7 +3499,7 @@ const Runners=(()=>{
    }
    turnHead()
  }
- return {horse,gear,cropPhase,earPin,motion,riderPose,noseAt,expression};
+ return {horse,gear,cropPhase,earPin,earAngle,motion,riderPose,noseAt,expression};
 })();
 
 const Tokyo=(()=>{
@@ -3904,8 +3924,9 @@ const Tokyo=(()=>{
      }
      const roof=wing?(right?25:33):right?30:40;
      const face=right?68:75;
-     slab(roof/2-1,face+14,roof-1,28,'#28313b');
      deck(floor,51,right?18:26,right?.36:.395,.99);
+     const lowerCount=g.count-start,lowerSeats=seats.length/8-seatStart;
+     slab(roof/2-1,face+14,roof-1,28,'#28313b');
      if(wing){
        glass(right?10:13,face-3,right?11:15,'#426779');
        for(let i=0;i<3;i++)slab(12+5*i,face-3.3,.56,.78,concrete);
@@ -3948,7 +3969,7 @@ const Tokyo=(()=>{
      }
      g.pose();
      section([x,roof*.5,R+70],49,start);
-     Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart})
+     Object.assign(sections.at(-1),{grandstand:true,lowerCount,lowerSeats,seatStart,seatCount:seats.length/8-seatStart})
    }
    const standsEnd=g.count;
    const boardZ=R-86;
@@ -4745,7 +4766,7 @@ const View=(()=>{
    let env=batch(g,true),moving=new Mesh(70000),runners=batch(moving),props=new Mesh(6500),details=batch(props);
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
    // The infield camera shares the live runner buffers. Its render target
-   // contains only track geometry and horses, never the board or HUD.
+   // contains track geometry, runners and starting stalls, never the board itself.
    const video=gl.createTexture(),feed=gl.createFramebuffer(),vw=1024,vh=192;
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,video);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,vw,vh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -4783,16 +4804,10 @@ const View=(()=>{
      runners.draw(first,count);gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
      gl.uniform1i(scene.u.shadow,0);runners.draw(first,count)
    }
-   function film(group,skip){
-     const first=group[0],span=clamp(first.d-group.at(-1).d+7,21,34);
-     const pack=group.filter(s=>first.d-s.d<span-3);
-     const low=Math.min(...pack.map(s=>s.l)),high=Math.max(...pack.map(s=>s.l));
-     const mid=first.d-span*.39,point=track(mid,(low+high)/2),a=point[3];
-     const target=add(point,[0,1.26,0]),range=66;
-     const rise=clamp((span*vh/vw-3.15)/(high-low+1),.075,.25);
-     const eye=add(target,[range*sin(a+.12),range*rise,range*cos(a+.12)]);
-     const forward=unit(sub(target,eye)),across=unit(cross(forward,Y)),up=cross(across,forward);
-     const sx=2*range/span,u=scene.u;
+   function film(group,skip,t,gateStart,gateCount){
+     const first=group[0],cam=camera(group,t,'vision',-1,0,1,vw/vh);
+     const {eye,target}=cam,forward=unit(sub(target,eye)),across=unit(cross(forward,Y)),up=cross(across,forward);
+     const sx=vh/vw/tan(cam.fov*PI/360),u=scene.u;
      gl.bindFramebuffer(gl.FRAMEBUFFER,feed);
      gl.viewport(0,0,vw,vh);
      gl.clearColor(.48,.59,.31,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
@@ -4805,6 +4820,7 @@ const View=(()=>{
      env.bind();
      for(const s of sections)if(s.trackBed&&(s.radius>100||Math.hypot(...sub(s.pos,target))<78))
        env.draw(s.first,s.count);
+     if(gateCount){details.bind();details.draw(gateStart,gateCount)}
      drawField(first,skip,moving.count-skip);
      gl.bindFramebuffer(gl.FRAMEBUFFER,rt);
      gl.activeTexture(gl.TEXTURE2);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
@@ -4839,7 +4855,9 @@ const View=(()=>{
      const pace=group[0].d;
      props.clear();
      if(!hideOrder)Tokyo.vision(props,group,t);
+     const gateStart=props.count;
      if(pace<170)Tokyo.gates(props,t,group.length);
+     const gateCount=props.count-gateStart;
      moving.clear();
      // A rider's first-person mesh omits the rider and legs. Put this
      // partial mesh first so the board can skip it and use the whole horse.
@@ -4881,7 +4899,7 @@ const View=(()=>{
      const refresh=feedReady&&visible&&(t<lastVideo||t-lastVideo>=1/12);
      if(refresh){
        // Append missing runners only for the board. Never change the primary camera's draw range.
-       for(const s of group)if(!visibleHorses.has(s)&&group[0].d-s.d<34)
+       for(const s of group)if(!visibleHorses.has(s))
          Runners.horse(moving,s,t,66,false)
      }
      runners.upload();
@@ -4889,7 +4907,8 @@ const View=(()=>{
      gl.uniform1f(scene.u.stripWidth,surface?.width||4.7);
      gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
      if(refresh){
-       film(group,partial);lastVideo=t;
+       if(gateCount)details.upload();
+       film(group,partial,t,gateStart,gateCount);lastVideo=t;
        bind(scene);gl.uniform3fv(scene.u.eye,eye)
      }
      gl.uniform1f(scene.u.nearClip,nearClip(cam));
@@ -4910,18 +4929,19 @@ const View=(()=>{
      env.bind();
      for(let s of sections){
        if(s.outerPost&&(lineView||broadcast||orbit))continue;
-       if(s.grandstand&&(cam.hideStand||lineView))continue;
+       const lower=s.grandstand&&cam.shot==='box';
+       if(s.grandstand&&!lower&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
        gl.uniform2f(scene.u.clearView,s.trackBed||s.distanceMarkers?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
-       if(s.count)env.draw(s.first,s.count);
+       if(s.count)env.draw(s.first,lower?s.lowerCount:s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
-         crowd[z<136?1:0](s);
+         crowd[z<136?1:0](lower?{...s,seatCount:s.lowerSeats}:s);
          env.bind()
        }
      }
      gl.uniform2f(scene.u.clearView,0,0);
-     if(props.count){details.upload();details.draw()}
+     if(props.count){if(refresh&&gateCount)details.bind();else details.upload();details.draw()}
      drawField(cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0],0,mainCount);
      develop(cam);
      return p=>{
@@ -4967,18 +4987,52 @@ const View=(()=>{
      const middle=pt(d-1.35,(lo+hi)/2,2.12),angle=track(d)[3]+yaw;
      const eye=add(middle,[range*sin(angle),elevation,range*cos(angle)]);
      const corners=[lo,hi].flatMap(l=>[-3.25,.48].flatMap(x=>[0,4.46].map(h=>pt(d+x,l,h))));
-     return frameBounds(eye,middle,corners,.937,aspect>2?.49:.62)
+     return frameBounds(eye,middle,corners,.937,screen?.92:aspect>2?.49:.62)
    }
    // Cut away from the rear gate before the open doors mask the runners.
-   if(mode==='turf'&&d<(Cup.course.round===0?4.2:26)){
-     const cam=breakView(Cup.course.round===0?-2.35:1.66,48,7.4);
+   const venue=Cup.course,screen=mode==='vision';
+   if((mode==='turf'||screen)&&d<(venue.round===0&&!screen?4.2:26)){
+     const rear=venue.round===0&&!screen;
+     const cam=breakView(rear?-2.35:venue.right?1.85:1.69,rear?48:63,rear?7.4:6);
      return {...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
+   }
+   // Outside on the home straight, inside on the backstretch. Looking
+   // through the turn maintains the direction seen from the main stand.
+   function broadcastYaw(mid){
+     const phase=venue.phase(mid),finish=D-home;
+     if(d>=finish-(venue.right?105:65)){
+       const u=ease(finish-12,D-15,d);
+       return (venue.right?1.23:1.31)*(1-u)
+     }
+     if(venue.round===0&&d<venue.join)return PI-.30*(1-ease(5,65,d));
+     if(venue.right&&d<venue.join)return PI-.18;
+     if(phase<venue.STR)return .83*(1-ease(20,270,phase))-.8*ease(venue.STR-110,venue.STR,phase);
+     if(phase<venue.LAP/2)return -.8-(PI-.8)*ease(venue.STR,venue.LAP/2,phase);
+     if(phase<venue.LAP/2+venue.STR)return PI;
+     return PI-.42*ease(venue.LAP/2+venue.STR,venue.LAP-60,phase)
+   }
+   // Tokyo's 2000 m start runs down the chute towards the camera,
+   // then bends across its field of view before the side camera takes over.
+   if(mode==='auto'&&venue.round===0&&d<191){
+     shot='chute';
+     const mid=(d+last.d)*.5-1.4;
+     const lane=(Math.min(...group.map(s=>s.l))+Math.max(...group.map(s=>s.l)))*.5;
+     const center=pt(mid,lane,1.32),bend=ease(84,184,d);
+     const a=track(mid)[3]+PI/2-.86*bend;
+     const eye=add(center,[88*sin(a),7+23*ease(12,170,d),88*cos(a)]);
+     const points=group.flatMap(s=>[-3.65,.5].flatMap(x=>[-.6,.6].flatMap(side=>
+       [0,2.74].map(h=>pt(s.d+x,s.l+side,h)))));
+     const pack=frameBounds(eye,center,points,.84,.59,.064);
+     if(d>=33)return {...pack,telephoto:true};
+     const start=breakView(PI/2,88,7+23*ease(12,170,d)),release=ease(4,33,d);
+     return {...look(mix(start.eye,eye,release),mix(start.target,pack.target,release),
+       start.fov+(pack.fov-start.fov)*release),telephoto:true}
    }
    if(mode==='auto'&&commentary&&d>=52&&d<D-home-40){
      // Follow the names as they are called. Keep nearby rivals in the shot.
      shot='commentary';
      const mid=commentary.d-1.4,center=pt(mid,commentary.l,1.28);
-     const a=track(mid)[3]+.38*cos((d-52)*.007);
+     const a=track(mid)[3]+broadcastYaw(mid)+.24*cos((d-52)*.007);
      const eye=add(center,[48*sin(a),9.5,48*cos(a)]);
      const span=9+Math.min(5,(d-last.d)*.12);
      const tangent=Math.max(span/aspect,5)/48;
@@ -4986,15 +5040,25 @@ const View=(()=>{
    }
    if(['study','face','hind'].includes(shot)&&pick.d<7)return camera(group,t,'auto',focus);
    switch(shot){
+     case 'vision':
      case 'turf':{
-       const mid=(d+last.d)*.5-1.4,center=pt(mid,(Math.min(...group.map(s=>s.l))+Math.max(...group.map(s=>s.l)))/2,1.3);
+       // Close on the contest progressively, keeping every runner within
+       // ten metres of the lead in view through the finishing post.
+       const close=ease(D-Math.min(320,home),D-42,d);
+       const field=close===0?group:group.map(s=>{
+         const gap=d-s.d,fade=close*ease(10,18,gap);
+         return {d:s.d+(gap-10)*fade,l:s.l+(first.l-s.l)*fade}
+       });
+       const mid=(d+Math.min(...field.map(s=>s.d)))*.5-1.4;
+       const center=pt(mid,(Math.min(...field.map(s=>s.l))+Math.max(...field.map(s=>s.l)))/2,1.3);
        // A low long lens from the infield, then the stand side on the run home.
-       const homeSide=d>D-home-52;
-       const a=track(mid)[3]+(homeSide?.44*(1-ease(D-home-52,D-65,d)):PI-.3*(1-ease(5,65,d)));
-       const eye=add(center,[84*sin(a),homeSide?12:8,84*cos(a)]);
-       const points=group.flatMap(s=>[-3.7,.63].flatMap(x=>[-.55,.55].flatMap(side=>
+       const homeSide=d>D-home-(venue.right?105:65);
+       const a=track(mid)[3]+broadcastYaw(mid);
+       const rise=homeSide?8+10*ease(D-home,D-30,d):8;
+       const eye=add(center,[96*sin(a),rise,96*cos(a)]);
+       const points=field.flatMap(s=>[-3.7,.63].flatMap(x=>[-.55,.55].flatMap(side=>
          [0,2.76].map(h=>pt(s.d+x,s.l+side,h)))));
-       return {...frameBounds(eye,center,points,.93,.58,.056),telephoto:true,hideStand:eye[2]>Cup.R+36}
+       return {...frameBounds(eye,center,points,.93,screen?.89:.62,screen?.025:.047),telephoto:true,hideStand:eye[2]>Cup.R+36}
      }
      case 'patrol':
      case 'pan':{
@@ -5003,10 +5067,17 @@ const View=(()=>{
        const center=pt(mid,lane,1.24);
        const angle=track(mid)[3];
        // Rotate from a three-quarter view to broadside as the field reaches the post.
-       const patrol=shot==='patrol',front=d<160||d>D-home||Cup.course.zone(d)==='向正面';
-       const yaw=patrol?(front?PI/2:-PI/2):1.06-.58*ease(D-home-64,D-home*.6,d)-.48*ease(D-home*.48,D-2,d);
-       const range=patrol?48+(d-last.d)*.5:59;
-       const eye=add(center,[range*sin(angle+yaw),patrol?range*.78:12+8*ease(D-home,D-200,d),range*cos(angle+yaw)]);
+       const patrol=shot==='patrol',zone=venue.zone(d),review=group.length<=2;
+       if(patrol&&d<26)return {...breakView(PI/2,53,15),hideStand:true};
+       // Switch between the next head-on post and the receding side
+       // of a bend. Incidents retain their high overhead inspection shot.
+       const front=d<160||d>D-home-60||zone==='向正面'||zone==='4コーナー';
+       const arc=zone.includes('コーナー');
+       const offset=review ? 0 : arc ? .39 : zone==='向正面' ? .14 : d>D-home ? .04 : .18;
+       const yaw=patrol?(front?1:-1)*(PI/2-offset):1.21-.66*ease(D-home-64,D-home*.6,d)-.55*ease(D-home*.48,D-2,d);
+       const range=patrol?75+(d-last.d)*.5:59;
+       const elevation=review?.78:arc?.46:.32;
+       const eye=add(center,[range*sin(angle+yaw),patrol?range*elevation:12+8*ease(D-home,D-200,d),range*cos(angle+yaw)]);
        const hideStand=eye[2]>Cup.R+38;
        const forward=unit(sub(center,eye)),right=unit(cross(forward,Y)),up=cross(right,forward);
        // Fit the entire field in camera space, accounting for depth on the turn.
@@ -5035,8 +5106,39 @@ const View=(()=>{
      case 'box':{
        // One fixed seat behind the top-floor glazing, panning around the eye only.
        const eye=Cup.course.right?[58.5,27.1,Cup.R+65]:[73.5,34.9,Cup.R+72.4];
-       const target=pt(pick.d-1.45,pick.l,1.28);
-       return {...look(eye,target,2*Math.atan(.445*zoom)*180/PI),hideStand:true,telephoto:true}
+       let target=pt(pick.d-1.45,pick.l,1.28);
+       const natural=.445*zoom+.35*ease(.54,1,zoom);
+       let tangent=natural;
+       if(focus<0){
+         // Average all lanes at the break. As the pack stretches, taper
+         // continuously to the leading cluster, including ties and recrosses.
+         const run=ease(14,115,d);
+         let sum=0,along=0,lane=0;
+         for(const s of group){
+           const w=1-run+run*Math.exp((s.d-d)/1.55);
+           along+=w*s.d;lane+=w*s.l;sum+=w
+         }
+         target=pt(along/sum-1.45,lane/sum,1.96-.64*run);
+         const distance=Math.hypot(...sub(target,eye));
+         const halfWidth=15.8*(1-run)+9.6*run;
+         const fit=Math.min(1,aspect*1.09)*Math.max(halfWidth/aspect,3.25)/Math.max(12,distance-9);
+         tangent=Math.max(natural,fit,.022)
+       }
+       // From this fixed seat the board obscures part of the far turn.
+       // Ease out to the full broadcast instead of magnifying a board corner.
+       const wall=Cup.R-84.78,ray=sub(target,eye);
+       if(target[2]<wall){
+         const k=(wall-eye[2])/ray[2],x=eye[0]+k*ray[0],y=eye[1]+k*ray[1];
+         const cover=ease(-164,-114,x)*(1-ease(-13,32,x))*(1-ease(22.8,29,y));
+         if(cover>0){
+           const corners=[-120,-10].flatMap(u=>[3,23].map(v=>[u,v,wall]));
+           const board=frameBounds(eye,[-65,13,wall],corners,.86,.66);
+           const axis=unit(sub(board.target,eye));
+           target=mix(target,add(eye,mul(axis,Math.hypot(...ray))),cover);
+           tangent+=cover*Math.max(0,tan(board.fov*PI/360)-tangent)
+         }
+       }
+       return {...look(eye,target,Math.atan(tangent)*360/PI),hideStand:true,telephoto:true}
      }
      case 'stand':{
        // Fixed elevated camera above the apron. The operator pans slightly ahead of the final turn.
@@ -6613,8 +6715,7 @@ function soundIcon(){
   const state=['サウンド OFF','BGM OFF','サウンド ON'][volume];
   $('sound').title=state+'（Mで切替）';
   $('sound').setAttribute('aria-label',$('sound').title);
-  $('mixer').textContent=$('mixState').textContent=state;
-  $('mixer').title='音量を調整';
+  $('mixState').textContent=state;
   AudioTrack.set(volume);if(!volume)narrator.stop();voiceLabel()
 }
 function wake(){narrator.load();try{AudioTrack.init();AudioTrack.set(volume)}catch{volume=0;soundIcon()}}
@@ -6626,7 +6727,7 @@ function sound(){
   volume=(volume+2)%3;wake();soundIcon();save('volume',volume);
   AudioTrack.effect('tap');if($('levels').hidden)message($('mixState').textContent)
 }
-$('sound').onclick=sound;soundIcon();
+$('sound').onclick=()=>page==='race'?mixPanel($('levels').hidden):sound();soundIcon();
 function adjustLevels(){
  const fx=Number($('fxLevel').value),voice=Number($('speechLevel').value);
  $('fxOut').textContent=fx+'%';$('speechOut').textContent=voice+'%';
@@ -6635,11 +6736,14 @@ function adjustLevels(){
 adjustLevels();
 for(const id of ['fxLevel','speechLevel'])$(id).oninput=()=>{adjustLevels();save(id,Number($(id).value));controls()};
 $('musicLevel').oninput=()=>{$('bed').value=$('musicLevel').value;$('bed').oninput();controls()};
-function mixPanel(show){
- $('levels').hidden=!show;$('mixer').setAttribute('aria-expanded',String(show));
- if(show){closeCameras();closeList();$('levels').style.bottom=(innerHeight-$('mixer').getBoundingClientRect().top+6)+'px';controls()}
+function displayPanel(show){
+ $('displayOptions').hidden=!show;$('highlight').setAttribute('aria-expanded',String(show));
+ if(show){closeCameras();closeList();mixPanel(false);$('notice').hidden=true;controls()}
 }
-$('mixer').onclick=()=>mixPanel($('levels').hidden);
+function mixPanel(show){
+ $('levels').hidden=!show;$('sound').setAttribute('aria-expanded',String(show));
+ if(show){closeCameras();closeList();$('notice').hidden=true;$('displayOptions').hidden=true;$('highlight').setAttribute('aria-expanded','false');controls()}
+}
 $('mixClose').onclick=()=>mixPanel(false);
 $('mixState').onclick=sound;
 $('full').onclick=async()=>{
@@ -6703,7 +6807,7 @@ for(const panel of [$('lobby'),$('finish')]){
  },{passive:true})
 }
 function navigate(next){
- closeCameras();closeList();mixPanel(false);
+ closeCameras();closeList();mixPanel(false);displayPanel(false);
  $('tools').classList.remove('scrolled');
   narrator.stop();page=next;document.body.dataset.screen=next;document.body.classList.remove('clean');
   for(let id of new Set(Object.values(pages)))$(id).hidden=pages[next]!==id;
@@ -6723,7 +6827,7 @@ function showDialog(html){
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&(e.offsetX<0||e.offsetX>e.target.clientWidth||e.offsetY<0||e.offsetY>e.target.clientHeight))e.target.close()};
 $('help').onclick=()=>showDialog('<div class="kicker">HOW TO WATCH</div><h2>観戦ガイド</h2><p>東京2,000m・東京2,400m・中山2,500mの三冠ロード。第1・2戦は18頭が全馬出走。前2戦の総合上位16頭が順位順に内枠から並びます。Pで全周パトロール。出馬表で気になる馬を選ぶと、位置をマークできます。</p>'+
  '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（Cで順送り、7 スタンド上空、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>フリーアングル・顔・トモで回転</span><kbd>ホイール</kbd><span>フリーアングル・顔・トモでズーム</span></div>'+
- '<p>出馬表で開始カメラを選べます。実況中継は呼ばれた馬、ターフビジョンは馬群全体を追います。フリーアングルでは馬や騎手を直接タップして追跡、ドラッグで回転。馬主席は最上階の固定席です。どちらもピンチやホイールでズームできます。</p><p>倍率・カメラ・追跡馬はタップ・右フリックで次、左フリックで前に戻ります。カメラ名や馬名を長押しすると一覧表示。指を滑らせて離すか、一覧をタップして選べます。水色の印で前半1,000m、金色で残り600mに移動。音量はBGM・効果音・実況ごとに調整できます。</p><p>「ここを記録」で一時停止し、その場でメモを書けます。空欄でも保存できます。結果画面の「レースをコピー」でメモ、再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでフリーアングルに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで切り替えられます。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
+ '<p>出馬表で開始カメラを選べます。実況中継は呼ばれた馬、ターフビジョンは馬群全体を追います。フリーアングルでは馬や騎手を直接タップして追跡、ドラッグで回転。馬主席は最上階の固定席です。どちらもピンチやホイールでズームできます。</p><p>カメラ名・馬名をタップすると画面下に一覧が開きます。左右フリックでも切り替えられます。再生速度はタップまたは左右フリックで変更できます。水色の印で前半1,000m、金色で残り600mに移動。右上のスピーカーで音量と音声実況を設定できます。</p><p>「ここを記録」で一時停止し、その場でメモを書けます。空欄でも保存できます。結果画面の「レースをコピー」でメモ、再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでフリーアングルに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで発光や映像のみの表示を選べます。映像をタップすると操作に戻ります。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
  let [c,p,s,b,type]=Cup.silks[h.silk];
@@ -7000,9 +7104,10 @@ function controls(){
  idleSince=performance.now();$('bottom').classList.remove('dormant')
 }
 function toggleHud(){
- closeCameras();closeList();mixPanel(false);
+ closeCameras();closeList();mixPanel(false);displayPanel(false);
+ renderNeeded=true;lastUI=-1;
  let clean=document.body.classList.toggle('clean');
- $('restore').hidden=!clean;controls()
+ $('restore').hidden=true;$('notice').hidden=true;controls()
 }
 function exitSequence(){
  if(inquiry){
@@ -7046,6 +7151,7 @@ function choose(i){
  if((i!==focus||!manualFocus)&&oldCamera&&(mode==='standard'||mode==='box')){
    manualFocus=true;focusPan={from:oldCamera,start:performance.now()}
  }
+ if(i<0&&mode==='box')zoom=Math.max(.05,zoom);
  focus=i;$('focusSelect').value=String(i);refreshPick();
  lastUI=-1;renderNeeded=true;controls()
 }
@@ -7056,62 +7162,61 @@ function slide(button,step){
 function refreshPick(){
  const e=race.entries[focus];
  $('horsePick').innerHTML=e?num(e)+'<span>'+e.h.name+'</span>':'<span>先頭を追跡</span>';
- $('horsePick').setAttribute('aria-label',(e?e.num+'番 '+e.h.name+' '+e.h.jockey.name:'先頭を追跡')+'、長押しで一覧')
+ $('horsePick').setAttribute('aria-label',(e?e.num+'番 '+e.h.name+' '+e.h.jockey.name:'先頭を追跡')+'、タップで一覧')
 }
 function cyclePick(step){
  const n=race.entries.length+1;
  choose((focus+1+n+step)%n-1);slide($('horsePick'),step)
 }
-function closeCameras(){
- $('cameraList').hidden=true;$('cameraPick').setAttribute('aria-expanded','false')
+function closePicker(id){
+ const list=$(id+'List');
+ if(list.hidden)return;
+ list.hidden=true;$(id+'Pick').setAttribute('aria-expanded','false');
+ document.body.style.setProperty('--lift','0px')
 }
+function closeCameras(){closePicker('camera')}
+function closeList(){closePicker('horse')}
 function cycleCamera(step){
  const main=modes.slice(0,7),i=main.indexOf(mode);
  setCamera(main[(i<0?(step>0?0:main.length-1):i+step+main.length)%main.length]);
  slide($('cameraPick'),step)
 }
-function openCameras(){
- const list=$('cameraList'),button=$('cameraPick');
- if(!list.hidden){closeCameras();return}
- closeList();mixPanel(false);controls();
- list.innerHTML=[...$('viewSelect').options].map((o,i)=>
-   (i===7?'<small>確認用</small>':'')+'<button data-shot="'+o.value+'" aria-pressed="'+(o.value===mode)+'">'+o.textContent+'</button>').join('');
- const r=button.getBoundingClientRect();
+function showPicker(id){
+ const list=$(id+'List'),button=$(id+'Pick'),horse=id==='horse';
+ if(!list.hidden){closePicker(id);return}
+ closeList();closeCameras();mixPanel(false);displayPanel(false);controls();
+ $('notice').hidden=true;
  list.hidden=false;button.setAttribute('aria-expanded','true');
- list.style.maxHeight=Math.max(96,r.top-16)+'px';
- list.style.bottom=innerHeight-r.top+4+'px';
- list.style.left=clamp(r.left+r.width/2-list.offsetWidth/2,8,innerWidth-list.offsetWidth-8)+'px';
+ const width=list.clientWidth-16,top=button.getBoundingClientRect().top;
+ list.style.bottom=innerHeight-top+6+'px';
+ list.style.maxHeight=Math.max(100,top-24)+'px';
+ if(horse){
+   const entries=race.entries,n=entries.length;
+   // Fill down each column. Keep the runners of each frame together where possible.
+   const starts=width>=1192?[0,2,4,6,8,10,12,n===18?15:14]:
+     width>=904?[0,4,8,10,12,n===18?15:14]:
+     width>=747&&n===18?[0,4,8,12,15]:
+     width>=602?[0,4,8,12]:width>=448?[0,6,12]:[0,n/2];
+   const columns=starts.map((start,j)=>entries.slice(start,starts[j+1]));
+   const rows=Math.max(...columns.map(c=>c.length));
+   list.style.setProperty('--columns',columns.length);
+   list.style.setProperty('--cell',clamp((.46*innerHeight-46)/rows,29,43)+'px');
+   list.style.setProperty('--label',clamp((width/columns.length-10)/13.6,9,14)+'px');
+   list.innerHTML=columns.map(col=>'<div>'+col.map(e=>'<button data-pick="'+e.i+'" aria-pressed="'+(focus===e.i)+'">'+num(e)+silk(e.h)+'<span>'+e.h.name+'</span></button>').join('')+'</div>').join('')+
+     '<button data-pick="-1" aria-pressed="'+(focus===-1)+'">先頭を追跡</button>'
+ }else{
+   list.innerHTML=[...$('viewSelect').options].map((o,i)=>
+     (i===7?'<small>確認用</small>':'')+'<button data-shot="'+o.value+'" aria-pressed="'+(o.value===mode)+'">'+o.textContent+'</button>').join('')
+ }
  list.scrollTop=0;
  const current=list.querySelector('[aria-pressed=true]');
- if(current&&current.offsetTop+current.offsetHeight>list.clientHeight)list.scrollTop=current.offsetTop-list.clientHeight/2
-};
+ if(current&&current.offsetTop+current.offsetHeight>list.clientHeight)list.scrollTop=current.offsetTop-list.clientHeight/2;
+ const lift=Math.max(0,innerHeight/2-list.getBoundingClientRect().top*.58);
+ document.body.style.setProperty('--lift',-Math.min(lift,innerHeight*.28)+'px')
+}
 $('cameraList').onclick=e=>{
  const b=e.target.closest('[data-shot]');if(b)setCamera(b.dataset.shot)
 };
-function closeList(){
- $('horseList').hidden=true;$('horsePick').setAttribute('aria-expanded','false');
- $('horsePick').classList.remove('closing')
-}
-function openList(){
- closeCameras();mixPanel(false);controls();
- const list=$('horseList'),button=$('horsePick'),rect=button.getBoundingClientRect();
- list.innerHTML=race.entries.map(e=>'<button data-pick="'+e.i+'" aria-pressed="'+(focus===e.i)+'">'+num(e)+silk(e.h)+'<span>'+e.h.name+'</span></button>').join('')+
- '<button data-pick="-1" aria-pressed="'+(focus===-1)+'">先頭を追跡</button>';
- list.hidden=false;button.classList.add('closing');button.setAttribute('aria-expanded','true');
- list.style.bottom=innerHeight-rect.top+4+'px';
- list.style.maxHeight=Math.max(90,rect.top-12)+'px';
- list.style.setProperty('--cell',clamp((rect.top-65)/(race.entries.length+1),30,45)+'px');
- list.style.left=clamp(rect.left+rect.width/2-list.offsetWidth/2,6,innerWidth-list.offsetWidth-6)+'px';
- list.scrollTop=0;
- const current=list.querySelector('[aria-pressed=true]');
- if(focus>=0&&current)list.scrollTop=current.offsetTop-list.clientHeight/2
-}
-function pickAt(list,x,y){
- const b=document.elementFromPoint(x,y)?.closest('[data-pick],[data-shot]');
- const prev=list.querySelector('.hoverPick');
- if(prev!==b){prev?.classList.remove('hoverPick');b?.classList.add('hoverPick')}
- return b
-}
 $('horseList').onclick=e=>{
  const b=e.target.closest('[data-pick]');
  if(b){choose(Number(b.dataset.pick));closeList()}
@@ -7119,58 +7224,31 @@ $('horseList').onclick=e=>{
 document.addEventListener('pointerdown',e=>{
  if(!$('cameraList').hidden&&!e.target.closest('#cameraList,#cameraPick'))closeCameras();
  if(!$('horseList').hidden&&!e.target.closest('#horseList,#horsePick'))closeList();
- if(!$('levels').hidden&&!e.target.closest('#levels,#mixer'))mixPanel(false)
+ if(!$('levels').hidden&&!e.target.closest('#levels,#sound'))mixPanel(false);
+ if(!$('displayOptions').hidden&&!e.target.closest('#displayOptions,#highlight'))displayPanel(false)
 },true);
-function bindCycle(button,cycle,hold=false){
- const camera=button.id==='cameraPick',list=$(camera?'cameraList':'horseList');
- const open=camera?openCameras:openList,close=camera?closeCameras:closeList;
- let gesture=null,timer,skip=false;
- function dragList(g){
-   if(gesture!==g||list.hidden)return;
-   const r=list.getBoundingClientRect(),x=g.px,y=g.py;
-   if(x>=r.left&&x<=r.right&&y<=r.bottom&&y>=r.top-12){
-     const direction=y<r.top+22?-1:y>r.bottom-22?1:0;
-     if(direction)list.scrollTop+=direction*4
-   }
-   pickAt(list,x,y);
-   requestAnimationFrame(()=>dragList(g))
- }
+function bindCycle(button,cycle,picker=false){
+ let gesture=null,skip=false;
  button.oncontextmenu=e=>e.preventDefault();
  button.onpointerdown=e=>{
    if(gesture||e.button!==0)return;
-   const g=gesture={id:e.pointerId,x:e.clientX,y:e.clientY,closing:hold&&!list.hidden};
-   button.setPointerCapture(g.id);skip=false;
-   if(hold&&!g.closing)timer=setTimeout(()=>{g.open=true;open()},380)
+   gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
+   button.setPointerCapture(e.pointerId);skip=false
  };
- button.onpointermove=e=>{
-   const g=gesture;if(!g||e.pointerId!==g.id)return;
-   if(g.open){
-     g.px=e.clientX;g.py=e.clientY;
-     if(!g.dragging){g.dragging=true;dragList(g)}
-     return
-   }
-   if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>10)clearTimeout(timer)
- };
- button.onpointercancel=button.onlostpointercapture=()=>{
-   if(gesture?.open)close();clearTimeout(timer);gesture=null
- };
+ button.onpointercancel=button.onlostpointercapture=()=>{gesture=null};
  button.onpointerup=e=>{
    const g=gesture;if(!g||e.pointerId!==g.id)return;
-   clearTimeout(timer);gesture=null;skip=true;
+   gesture=null;
    const dx=e.clientX-g.x,dy=e.clientY-g.y;
-   if(g.open||g.closing){
-     const b=pickAt(list,e.clientX,e.clientY);
-     if(b){if(camera)setCamera(b.dataset.shot);else choose(Number(b.dataset.pick))}
-     if(b||g.closing||Math.hypot(dx,dy)>15)close();
-     return
+   skip=Math.hypot(dx,dy)>14;
+   if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy)){
+     closeCameras();closeList();cycle(Math.sign(dx))
    }
-   if(Math.abs(dx)>18&&Math.abs(dx)>Math.abs(dy))cycle(Math.sign(dx));
-   else if(Math.hypot(dx,dy)<15)cycle(e.pointerType==='mouse'&&e.clientX-button.getBoundingClientRect().left<15?-1:1)
  };
  button.onclick=e=>{
    if(skip&&e.detail){skip=false;return}
-   if(hold&&e.detail===0){if(list.hidden)open();else close()}
-   else cycle(1)
+   if(picker)showPicker(button.id==='cameraPick'?'camera':'horse');
+   else cycle(e.detail&&e.pointerType==='mouse'&&e.clientX-button.getBoundingClientRect().left<15?-1:1)
  }
 }
 // Keep notes with the replay identity. No external requests, even on mobile.
@@ -7265,7 +7343,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:55,course:course().name,replay:replayData(),
+ return {legendCup:56,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7566,7 +7644,7 @@ function captureFinish(){
 }
 function board(next){
  if($('infield').hidden)captureFinish();
- closeCameras();closeList();mixPanel(false);
+ closeCameras();closeList();mixPanel(false);displayPanel(false);
  stage=next;boardTime=0;
  const final=stage==='revised'||stage==='official',official=stage==='official';
  const order=final?race.results:race.arrival;
@@ -7717,13 +7795,15 @@ let showCalls=true;
 try{showCalls=localStorage.getItem('legendcup.pin')!=='off'}catch{}
 function syncPin(){
  highlight.setAttribute('aria-pressed',String(showCalls));renderNeeded=true;
- highlight.title='実況の発光 '+(showCalls?'オン':'オフ')
+ $('effects').textContent='エフェクト '+(showCalls?'ON':'OFF');
+ $('effects').setAttribute('aria-pressed',String(showCalls))
 }
 syncPin();
-highlight.onclick=()=>{showCalls=!showCalls;syncPin();try{localStorage.setItem('legendcup.pin',showCalls?'on':'off')}catch{}};
+highlight.onclick=()=>displayPanel($('displayOptions').hidden);
+$('effects').onclick=()=>{showCalls=!showCalls;syncPin();try{localStorage.setItem('legendcup.pin',showCalls?'on':'off')}catch{}};
 const gentle=window.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
 function callLight(group){
- if(!showCalls||stage||slow||inquiry||singleShot(mode)||document.body.classList.contains('clean')||t<0||t>=race.win)return null;
+ if(!showCalls||stage||slow||inquiry||singleShot(mode)||t<0||t>=race.win)return null;
  const hit=calls.lightAt(t);
  if(!hit?.power)return null;
  const [a,b]=group;
@@ -7889,6 +7969,7 @@ function render(now,delta){
    const k=ease(0,gentle.matches?260:680,now-start);
    cam.target=Geo.mix(Geo.add(from.target,advance),cam.target,k);
    if(cam.shot!=='box')cam.eye=Geo.mix(Geo.add(from.eye,advance),cam.eye,k);
+   else cam.fov=from.fov+(cam.fov-from.fov)*k;
    if(k>=1)focusPan=null
  }
  $('live').classList.toggle('boxSeat',cam.shot==='box'&&zoom>.8);
@@ -7963,7 +8044,7 @@ function tapHorse(e){
  if(id>=0)choose(id)
 }
 function zoomTo(v){
- zoom=mode==='box'?clamp(v,.024,1):mode==='standard'?clamp(v,.26,4):clamp(v,.48,2.65);
+ zoom=mode==='box'?clamp(v,focus<0?.05:.024,1):mode==='standard'?clamp(v,.26,4):clamp(v,.48,2.65);
  renderNeeded=true
 }
 field.addEventListener('pointerdown',e=>{
@@ -8012,7 +8093,7 @@ field.addEventListener('webglcontextrestored',()=>{renderer=View.init(field);ren
 window.addEventListener('pointermove',()=>{if(page==='race')controls()});
 function resetLayout(){
  drag=null;pressing=false;lastUI=-1;oldCamera=null;renderNeeded=true;
- closeCameras();closeList();mixPanel(false);hitTargets=[];
+ closeCameras();closeList();mixPanel(false);displayPanel(false);hitTargets=[];
  const v=window.visualViewport;
  if(!document.hidden&&(!v||v.scale===1||!v.scale)&&!$('momentEditor').open){
    document.body.style.setProperty('--screen-h',(v?.height||innerHeight)+'px');
@@ -8060,6 +8141,7 @@ window.addEventListener('keydown',e=>{
  if(key==='escape'){
    if(!$('cameraList').hidden){closeCameras();return}
    if(!$('horseList').hidden){closeList();return}
+   if(!$('displayOptions').hidden){displayPanel(false);return}
    if(!$('levels').hidden){mixPanel(false);return}
    if(document.body.classList.contains('clean'))toggleHud();
    else if(page==='race')pause();else home();
