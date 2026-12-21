@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="56">
+<html lang="ja" data-version="57">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -872,6 +872,14 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 #entryHead>div>span:nth-child(3){padding-left:.05em}
 #entryHead>div>.score{font-size:.77em}
 #tools.scrolled{visibility:hidden}
+#leaders div,#leaders.expanded div,#leaders.expanded.twoColumns div{grid-template-columns:1.4em 1.56em minmax(0,1fr) minmax(0,auto);overflow:hidden}
+#leaders div :is(span:not(.num),small){min-width:0;overflow:hidden;text-overflow:ellipsis}
+#leaders div small{max-width:8.1em}
+#leaders.compact div small{font-size:.71em;max-width:5em}
+@media(max-width:369px){#leaders.compact div small{display:none}}
+@media(max-width:660px),(max-height:500px){
+ #leaders div small{max-width:7.2em;font-size:.72em}
+}
 #leaders.expanded div{min-width:0}
 #leaders.expanded div small{font-size:.78em}
 #leaders div{font-family:Arial,"Hiragino Sans","Yu Gothic",sans-serif}
@@ -956,12 +964,19 @@ body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-
 .bar #speed{width:6em;min-width:60px}
 #speed:before,#speed:after{position:absolute;color:#cbb888;content:"‹";left:4px;top:50%;transform:translateY(-54%);font-size:17px}
 #speed:after{left:auto;right:4px;content:"›"}
-#horsePick:after,#cameraPick:after{content:"▴";position:absolute;right:5px;color:#e3cb92;top:50%;transform:translateY(-50%);font-size:10px}
-#horsePick[aria-expanded=true]:after,#cameraPick[aria-expanded=true]:after{content:"▾"}
+#live .bar :is(#horsePick,#cameraPick)::before,#live .bar :is(#horsePick,#cameraPick)::after{
+ position:absolute;inset:0 auto 0 0;display:grid;place-items:center;width:min(20%,26px);color:#e3cb92;content:"‹";font:700 18px Arial
+}
+#live .bar :is(#horsePick,#cameraPick)::after{left:auto;right:0;content:"›"}
+#live #bottom .bar :is(#horsePick,#cameraPick){padding-inline:min(20%,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:660px){
+ #live #bottom .bar :is(#horsePick,#cameraPick){padding-inline:14px;font-size:clamp(9px,2.5vw,11px)}
+ #live .bar :is(#horsePick,#cameraPick)::before,#live .bar :is(#horsePick,#cameraPick)::after{width:15px}
+}
 #live .bar [aria-expanded=true]{border-color:#e2ca90;background:#225149}
 .pickWrap{min-width:0;width:15em}
 #horsePick{width:100%;overflow:hidden}
-#horsePick span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cameraPick span,#horsePick span:last-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #live .bar .select:after{display:none}
 #live .bar #cameraPick{width:100%;position:relative;text-align:center;padding:0 12px;min-height:3em;font-size:inherit}
 #live .bar .select{width:11em;min-width:108px;flex:none}
@@ -1135,11 +1150,11 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div class="bar">
    <button id="pause" class="icon" aria-label="一時停止"></button>
    <button id="speed" title="タップ・右フリックで速く、左フリックで遅く">1×</button>
-   <div class="select"><button id="cameraPick" aria-expanded="false" aria-controls="cameraList" title="タップで一覧、横フリックで切替">実況中継</button><select hidden id="viewSelect" aria-label="カメラ">
+   <div class="select"><button id="cameraPick" aria-expanded="false" aria-controls="cameraList" title="中央で一覧、両端・フリック・ホイールで切替">実況中継</button><select hidden id="viewSelect" aria-label="カメラ">
     <option value="auto">実況中継</option><option value="turf">ターフビジョン</option><option value="standard">フリーアングル</option><option value="rider">騎手</option><option value="chase">後方</option><option value="patrol">パトロール</option><option value="box">馬主席</option>
     <optgroup label="確認用"><option value="aerial">上空</option><option value="stand">スタンド上空</option><option value="study">真横</option><option value="face">顔</option><option value="hind">トモ</option><option value="line">決勝線</option></optgroup>
    </select></div>
-   <div class="pickWrap"><select id="focusSelect" hidden aria-label="追跡馬"></select><button id="horsePick" aria-expanded="false" title="タップで一覧、横フリックで切替"></button></div>
+   <div class="pickWrap"><select id="focusSelect" hidden aria-label="追跡馬"></select><button id="horsePick" aria-expanded="false" title="中央で一覧、両端・フリック・ホイールで切替"></button></div>
    <div class="flex"></div>
    <button id="quit">終了</button>
   </div>
@@ -2681,7 +2696,7 @@ const Runners=(()=>{
    [-.672,.349,-.188,.31],[-.585,.349,-.198,.303],[-.508,.336,-.203,.286],
    [-.422,.313,-.208,.27],[-.323,.292,-.24,.261],[-.23,.29,-.296,.268],
    [-.113,.291,-.346,.286],[.006,.306,-.381,.304],[.143,.335,-.39,.302],
-   [.239,.364,-.377,.283],[.34,.386,-.341,.256]];
+   [.239,.364,-.391,.289],[.34,.386,-.381,.271]];
  const girthStation=profile.findIndex(r=>r[0]===.143);
  const bell=x=>Math.exp(-x*x);
  function body(g,m,coat,lowShade,detail,own,id){
@@ -2694,9 +2709,9 @@ const Runners=(()=>{
      let u=clamp((x-.34)/(hx-.34));
      return neckBase+(hy+.125-neckBase)*u+.023*sin(PI*u)+.012*sin(PI*u*2)
    }
-   if(own)rows.push([.34,neckBase,y-.34+.34*pitch,.256]);
+   if(own)rows.push([.34,neckBase,y-.381+.34*pitch,.271]);
    // The neck broadens towards the chest. The throat stays below the jaw as the poll descends.
-   for(const [v,lo,w] of [[.127,-.331,.253],[.249,-.292,.25],[.36,-.238,.231],[.445,-.159,.203],
+   for(const [v,lo,w] of [[.127,-.376,.27],[.249,-.34,.26],[.36,-.274,.239],[.445,-.176,.21],
        [.522,-.062,.18],[.628,.038,.161],[.756,.122,.143],[.88,.2,.119],[.96,.25,.103],[1.058,.30,.082]]){
      const x=.34+(hx-.34)*v,blend=ease(.34,1.08,v);
      const base=y+lo+pitch*x,throat=hy-.155-(1-v)*.4;
@@ -2719,7 +2734,11 @@ const Runners=(()=>{
          +.008*bell((x-.292+h*.4)/.045)*bell((h-.135)/.106);
        const crestEdge=neckMix*(.01*bell((u+.136)/.19)-.012*bell((u+.346)/.154)-.043*u);
        const trapezius=.042*bell((x-.404)/.267)*Math.max(0,u);
-       const a=width+muscle*(1-neckMix)+crestEdge-trapezius;
+       // The breast extends down between the upper arms. The shoulder
+       // sweeps forward as each foreleg reaches, independently on either side.
+       const breast=bell((x-.487-.21*reach)/.138)*bell((h+.205)/.155);
+       const a=width+muscle*(1-neckMix)+crestEdge-trapezius+.021*breast;
+       const sternum=breast*ease(-.3,-.95,u)*(.021+.012*bell((Math.abs(v)-.33)/.24));
        // Folding stifle draws the underside of the flank towards the groin.
        const tuck=ease(.061,-.239,h)*ease(-.324,-.879,x)*ease(-.29,.44,kick);
        const rear=ease(-.326,-.545,x)*ease(-.997,-.91,x),load=ease(.36,-.42,kick);
@@ -2727,7 +2746,7 @@ const Runners=(()=>{
        const crown=ease(.2,.95,u)*arch;
        const lift=crown*((.018+.016*load)*bell((Math.abs(v)-.43)/.33)-.007*bell(v/.18));
        const widthGain=rear*(.016*bell((u-.58)/.29)-.013*bell((x+.527)/.06)*bell((u-.55)/.28));
-       row.push([x+.138*tuck-.027*arch*load*bell((u-.22)/.6),ym+.083*tuck+lift,v*(a+widthGain)])
+       row.push([x+.138*tuck-.027*arch*load*bell((u-.22)/.6),ym+.083*tuck+lift-sternum,v*(a+widthGain)])
      }
      sections.push(row)
    }
@@ -2821,7 +2840,7 @@ const Runners=(()=>{
  function earAngle(s,t,k,hood){
    if(hood)return .065;
    const flick=.07*sin(1.83*t+s.e.phase*13+k*.96);
-   return .22-.51*earPin(s,t,k)+flick
+   return .16-.375*earPin(s,t,k)+.82*flick
  }
  function earPin(s,t,k){
    return (.855+.072*sin(3.4*t+s.e.phase*11+k*1.1)+k*.036)*(1-(s.relax||0))
@@ -2906,7 +2925,7 @@ const Runners=(()=>{
    hip[0]=lerp(hip[0],-.232+.012*rhythm,brace);
    hip[1]=lerp(hip[1],y+.456+.014*rhythm+.007*follow,brace);
    hip[2]-=.012*armSide*wing;
-   const baseLean=.069*cruise+drive*(low?0:[0,.018,-.08,.045][style])+.39*(s.easeOff||0)+accent*(low?0:[0,-.065,-.112,.052][flair])+.29+.28*(1-run)-.054*effort-(low?.013:.032)*rhythm-.171*pumping*rhythm+.121*cue;
+   const baseLean=-.43*(m.hx-1.17)*run*(1-brace)+.069*cruise+drive*(low?0:[0,.018,-.08,.045][style])+.39*(s.easeOff||0)+accent*(low?0:[0,-.065,-.112,.052][flair])+.29+.28*(1-run)-.054*effort-(low?.013:.032)*rhythm-.171*pumping*rhythm+.121*cue;
    const ridingLean=clamp(baseLean+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
    const gather=s.gather||0;
    const lean=lerp(lerp(ridingLean,.36-.016*rhythm,gather),.61-.022*rhythm,brace),heading=.08*armSide*wing;
@@ -3285,11 +3304,13 @@ const Runners=(()=>{
    const cruise=run*ease(38,175,s.d)*(1-ease(D-e.move-145,D-e.move+145,s.d))*(1-effort);
    const carriage=cruise*(.88+.12*cos(e.phase*TAU));
    const ship=e.ship?run:0;
-   const tilt=.83+ship*(.032*carriage+.028*cos(a-.34))+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
-   const reach=1.034+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+path(strideCycle,ph,2)*run+.041*effort;
+   // Lift the poll in recovery, then let the nose reach forward on extension.
+   const extension=run*path(strideCycle,ph,2);
+   const tilt=.804-.42*extension+ship*(.032*carriage+.028*cos(a-.34))+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
+   const reach=1.034+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+1.11*extension+.041*effort;
    const nose=noseAt(tilt);
    const hx=lerp(reach,1.71-nose,1-ease(.5,10,Math.abs(s.d-D)));
-   const hy=y+.045*(s.gather||0)+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
+   const hy=y+.045*(s.gather||0)+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod-.19*extension+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
    const legs=[];
    for(let i=0;i<4;i++){
      const side=i%2?1:-1;
@@ -3340,21 +3361,30 @@ const Runners=(()=>{
      g.ball(p,.042,.037,.033,roll,-m.tilt,8,5)
    }
    for(let k of [-1,1]){
-     const angle=earAngle(s,t,k,hood),root=plane(-.038,.11,.065*k);
-     const edge=(h,w,curve)=>add(root,[h*sin(angle)+curve,h*cos(angle),k*w]);
-     const b=edge(.058,.008,-.006),c=edge(.117,.015,-.004);
-     const tip=edge(hood?.175:.169,.02,.004);
-     g.loft([[...root,.025,.025],[...b,.027,.033],[...c,.021,.026],
-       [...edge(.151,.019,.001),.012,.014],[...tip,.003,.003]],hood||dark,9,3);
+     const angle=earAngle(s,t,k,hood),root=plane(-.038,.096,.064*k);
+     const spread=hood?.13:.236+.043*sin(t*1.81+e.phase*13+k);
+     const edge=(h,x=0,w=0)=>add(root,[h*sin(angle)+x*cos(angle),h*cos(angle)-x*sin(angle),k*(spread*h+w)]);
+     const outline=[[0,.024,.024],[.046,.029,.037],[.089,.024,.039],[.13,.016,.026],[.16,.008,.011],[.174,.001,.001]];
+     if(!detailed||hood){
+       g.loft(outline.map(([h,r,w])=>[...edge(h),r,w]),hood||dark,9,3)
+     }else{
+       // A folded rim around a recessed pinna, narrowing to a swept tip.
+       const rim=[[.62,0],[.77,.56],[1,.79],[.66,.98],[.06,1],[-.7,.76],[-1,0],[-.7,-.76],[.06,-1],[.66,-.98],[1,-.79],[.77,-.56]];
+       const rings=outline.map(([h,r,w])=>rim.map(([x,z],i)=>
+         edge(h,(i===0?-.22:x)*r-.007*sin(h*19)+z*r*.32,w*z)));
+       const n=rim.length,base=g.n;
+       for(let row=0;row<rings.length;row++)for(let j=0;j<n;j++){
+         const ring=rings[row],next=(j+1)%n;
+         const v=sub(rings[Math.min(rings.length-1,row+1)][j],rings[Math.max(0,row-1)][j]);
+         const normal=mul(unit(Geo.cross(v,sub(ring[next],ring[(j+n-1)%n]))),k);
+         g.vertex(ring[j],normal,j===0?rgb('#21191b'):j===1||j===11?mix(dark,rgb('#aa8068'),.52):tone(dark,j===2||j===10?1.52:1),0,0,3);
+         if(row){const p=base+row*n+j,q=base+row*n+next;g.face(p-n,q-n,q,p)}
+       }
+     }
      if(far){
        mask.eye(k);
        g.ball(plane(.553,.066,k*.079),.034,.023,.009,'#160f10',-m.tilt-.22,6,4);
        continue
-     }
-     if(detailed&&!hood){
-       const x=add(b,[.013,.012,.014*k]),z=add(c,[.01,.009,.009*k]);
-       g.tube(x,z,.013,'#402723',.008);
-       g.tube(z,tip,.008,'#633e32',.001)
      }
      mask.eye(k);
      const bit=plane(.463,-.081-mask.jaw*.43,k*.086);
@@ -3484,15 +3514,23 @@ const Runners=(()=>{
      [.032,-.066,.076,.066],[.056,-.098,.044,.04],[.066,-.11,.015,.014]]
      .map(([x,h,r,w])=>[...at(x,h),r,w]),'#b38162',14);
    g.ball(at(-.01,.046),.126,.062,.113,ink,-.241,16,6);
-   g.ball(cap,.123,.099,.111,e.cap,-.252,24,10,0,e.splitCap,e.panels);
-   g.ball(at(.098,.045),.046,.007,.092,e.cap,-.266,15,5);
-   g.ball(at(.101,.038),.043,.004,.087,ink,-.266,12,4);
-   g.ball(at(.1,-.036),.016,.017,.017,'#c38862',-.52,8,5);
-   g.tube(at(.101,-.066,-.024),at(.101,-.066,.024),.005,'#613d36');
+   g.ball(cap,.123,.11,.114,e.cap,-.212,32,13,0,e.splitCap,e.panels);
+   // Cloth piping around the crown and a curved projecting peak.
+   const trim=mix(rgb(e.cap),rgb('#262332'),.32);
+   const border=a=>at(-.011+.119*cos(a),.048-.025*cos(a),.111*sin(a));
+   for(let i=0;i<24;i++)g.tube(border(i*TAU/24),border((i+1)*TAU/24),.004,trim,.004,5);
+   g.ball(at(.098,.033),.059,.007,.096,e.cap,-.221,18,5);
+   g.ball(at(.101,.026),.054,.004,.09,ink,-.221,12,4);
+   g.ball(at(.106,-.037),.018,.02,.014,'#c38862',-.52,8,5);
+   g.tube(at(.106,-.068,-.021),at(.106,-.068,.021),.0035,'#613d36');
    g.tube(at(.088,-.007,-.05),at(.088,-.007,.05),.021,ink);
    for(let k of [-1,1]){
-     g.ball(at(.087,-.004,.049*k),.033,.033,.053,'#101820',-.39,10,6,3);
-     g.ball(at(.108,.002,.06*k),.012,.015,.03,'#3d6476',-.39,8,5,3);
+     g.ball(at(.089,-.008,.048*k),.035,.035,.052,'#171820',-.32,14,8,3);
+     g.ball(at(.096,-.009,.047*k),.032,.028,.045,'#21313b',-.32,14,8,3);
+     g.tube(at(.122,.003,.029*k),at(.117,.005,.07*k),.0035,'#b6d2e2',.002,6);
+     g.tube(at(-.066,.016,.092*k),at(-.032,-.053,.075*k),.006,ink,.006,6);
+     g.tube(at(-.032,-.053,.075*k),at(.038,-.095,.051*k),.007,ink,.007,6);
+     g.ball(at(.124,-.003,.042*k),.003,.007,.018,'#557786',-.31,8,5,3);
      g.ball(at(-.018,-.008,.085*k),.023,.03,.011,'#ab7152',-.4,7,4);
      g.tube(at(-.037,.022,k*.094),at(.036,-.093,k*.055),.009,ink);
      g.tube(at(-.078,.026,k*.091),at(.077,-.009,k*.094),.013,ink)
@@ -3897,7 +3935,16 @@ const Tokyo=(()=>{
        }
      }
      function balcony(y,z,rows){
-       slab(y-.08,z+12,.74,25,concrete);
+       slab(y-.08,z+12,.74,25,rows?concrete:'#8b9394');
+       if(!rows){
+         // The terrace floor is visible along the windows from the box seat.
+         for(let i=0;i<13;i++){
+           const x=i*3-18;
+           g.box(x,y+.298,z+1.77,2.974,.016,4.5,i%2?'#747f85':'#78848a');
+           g.box(x,y+.322,z+.03,2.98,.034,.22,'#455359')
+         }
+         slab(y+.32,z+3.53,.08,.16,steel)
+       }
        slab(y-.48,z+12,.14,25,'#687278');
        slab(y+.54,z-.35,.56,.13,'#92a9ac');
        slab(y+.89,z-.35,.085,.16,'#353e43');
@@ -3925,7 +3972,6 @@ const Tokyo=(()=>{
      const roof=wing?(right?25:33):right?30:40;
      const face=right?68:75;
      deck(floor,51,right?18:26,right?.36:.395,.99);
-     const lowerCount=g.count-start,lowerSeats=seats.length/8-seatStart;
      slab(roof/2-1,face+14,roof-1,28,'#28313b');
      if(wing){
        glass(right?10:13,face-3,right?11:15,'#426779');
@@ -3935,6 +3981,9 @@ const Tokyo=(()=>{
        slab(10.1,67,1,4,concrete);
        glass(10.55,65.1,9.7,'#355668');
        balcony(20.8,64,5);balcony(25.35,65,4);
+       slab(26.03,64.94,1.18,.17,'#748c95');
+       slab(26.65,64.94,.086,.19,steel);
+       for(let k=-18;k<=18;k+=3)g.box(k,26.04,64.83,.056,1.2,.08,concrete);
        for(let k=-18;k<20;k+=6.5){
          g.box(k,roof+.71,50,.32,.8,.3,steel);
          g.box(k,roof+1.14,49.92,.52,.45,.57,'#343d42')
@@ -3969,7 +4018,7 @@ const Tokyo=(()=>{
      }
      g.pose();
      section([x,roof*.5,R+70],49,start);
-     Object.assign(sections.at(-1),{grandstand:true,lowerCount,lowerSeats,seatStart,seatCount:seats.length/8-seatStart})
+     Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart})
    }
    const standsEnd=g.count;
    const boardZ=R-86;
@@ -4102,8 +4151,8 @@ const Tokyo=(()=>{
      section([0,0,0],3000,first);
      sections.at(-1).distanceMarkers=true
    });
-   sections.push({pos:[0,0,0],radius:3000,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
-   section(track(Cup.course.D,33),8,outer);sections.at(-1).outerPost=true;
+   sections.push({pos:[0,0,0],radius:3000,winningPost:true,first:sections.at(-1).first+sections.at(-1).count,count:outer-sections.at(-1).first-sections.at(-1).count});
+   section(track(Cup.course.D,33),8,outer);Object.assign(sections.at(-1),{outerPost:true,winningPost:true});
    return {g,sections,seats:new Float32Array(seats)}
  }
  // Live top five and elapsed time. Never show a provisional order during review.
@@ -4433,8 +4482,8 @@ const Tokyo=(()=>{
      if(!j)continue;
      g.box(.25,3.097,z+.68,.092,.516,.678,dark);
      g.box(-2.91,3.097,z+.68,.092,.516,.678,dark);
-     g.decal([-2.96,3.34,z+.355],[-2.96,3.34,z+1.005],[-2.96,2.857,z+1.005],[-2.96,2.857,z+.355],(j-1)*112,101,112,94);
-     g.decal([.3,3.34,z+1.005],[.3,3.34,z+.355],[.3,2.857,z+.355],[.3,2.857,z+1.005],(j-1)*112,100,112,96)
+     g.decal([-2.974,3.34,z+.355],[-2.974,3.34,z+1.005],[-2.974,2.857,z+1.005],[-2.974,2.857,z+.355],(j-1)*112,101,112,94);
+     g.decal([.314,3.34,z+1.005],[.314,3.34,z+.355],[.314,2.857,z+.355],[.314,2.857,z+1.005],(j-1)*112,100,112,96)
    }
    g.pose()
  }
@@ -4718,7 +4767,7 @@ const View=(()=>{
      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){rt=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
    }
    // Use more of the depth buffer for the course in high, long shots.
-   const nearClip=cam=>clamp((cam.eye[1]-8)*.024,.06,8);
+   const nearClip=cam=>cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8);
    function develop(cam){
      if(!rt)return;
      const u=lens.u,[dist,strength]=optics(cam);
@@ -4928,15 +4977,14 @@ const View=(()=>{
      const clearHeight=height(group[0].d)+.28;
      env.bind();
      for(let s of sections){
-       if(s.outerPost&&(lineView||broadcast||orbit))continue;
-       const lower=s.grandstand&&cam.shot==='box';
-       if(s.grandstand&&!lower&&(cam.hideStand||lineView))continue;
+       if(s.outerPost&&(lineView||broadcast))continue;
+       if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
-       gl.uniform2f(scene.u.clearView,s.trackBed||s.distanceMarkers?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
-       if(s.count)env.draw(s.first,lower?s.lowerCount:s.count);
+       gl.uniform2f(scene.u.clearView,s.trackBed||s.distanceMarkers||orbit&&s.winningPost?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       if(s.count)env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
-         crowd[z<136?1:0](lower?{...s,seatCount:s.lowerSeats}:s);
+         crowd[z<136?1:0](s);
          env.bind()
        }
      }
@@ -4989,27 +5037,25 @@ const View=(()=>{
      const corners=[lo,hi].flatMap(l=>[-3.25,.48].flatMap(x=>[0,4.46].map(h=>pt(d+x,l,h))));
      return frameBounds(eye,middle,corners,.937,screen?.92:aspect>2?.49:.62)
    }
-   // Cut away from the rear gate before the open doors mask the runners.
-   const venue=Cup.course,screen=mode==='vision';
-   if((mode==='turf'||screen)&&d<(venue.round===0&&!screen?4.2:26)){
-     const rear=venue.round===0&&!screen;
-     const cam=breakView(rear?-2.35:venue.right?1.85:1.69,rear?48:63,rear?7.4:6);
-     return {...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
-   }
-   // Outside on the home straight, inside on the backstretch. Looking
-   // through the turn maintains the direction seen from the main stand.
-   function broadcastYaw(mid){
-     const phase=venue.phase(mid),finish=D-home;
-     if(d>=finish-(venue.right?105:65)){
-       const u=ease(finish-12,D-15,d);
-       return (venue.right?1.23:1.31)*(1-u)
+   const venue=Cup.course,screen=mode==='vision',straight=D-home;
+   // Continuous bearing relative to travel. Keep the first and final
+   // passages through the home turn distinct, even across the lap wrap.
+   function broadcastYaw(){
+     const phase=venue.phase(d),half=venue.LAP/2;
+     if(d>=straight-(half-venue.STR)){
+       const entry=venue.right?1.24:1.31;
+       return PI-(PI-entry)*ease(straight-(venue.right?208:230),straight+4,d)
+         -entry*ease(straight+5,D-15,d)
      }
-     if(venue.round===0&&d<venue.join)return PI-.30*(1-ease(5,65,d));
-     if(venue.right&&d<venue.join)return PI-.18;
-     if(phase<venue.STR)return .83*(1-ease(20,270,phase))-.8*ease(venue.STR-110,venue.STR,phase);
-     if(phase<venue.LAP/2)return -.8-(PI-.8)*ease(venue.STR,venue.LAP/2,phase);
-     if(phase<venue.LAP/2+venue.STR)return PI;
-     return PI-.42*ease(venue.LAP/2+venue.STR,venue.LAP-60,phase)
+     if(venue.round===0)return 2.1+(PI+.53-2.1)*ease(4,87,d)-.53*ease(87,225,d);
+     if(venue.right&&d< -venue.START)
+       return 1.85+.83*ease(5,170,d)-1.64*ease(240,-venue.START,d);
+     if(phase<venue.STR){
+       const release=venue.right?1.04*(1-ease(0,218,phase)):1.69*(1-ease(3,175,d));
+       return release-.68*ease(venue.STR-110,venue.STR,phase)
+     }
+     if(phase<half)return -.68-(PI-.68)*ease(venue.STR,half,phase);
+     return PI
    }
    // Tokyo's 2000 m start runs down the chute towards the camera,
    // then bends across its field of view before the side camera takes over.
@@ -5028,37 +5074,70 @@ const View=(()=>{
      return {...look(mix(start.eye,eye,release),mix(start.target,pack.target,release),
        start.fov+(pack.fov-start.fov)*release),telephoto:true}
    }
-   if(mode==='auto'&&commentary&&d>=52&&d<D-home-40){
-     // Follow the names as they are called. Keep nearby rivals in the shot.
-     shot='commentary';
-     const mid=commentary.d-1.4,center=pt(mid,commentary.l,1.28);
-     const a=track(mid)[3]+broadcastYaw(mid)+.24*cos((d-52)*.007);
-     const eye=add(center,[48*sin(a),9.5,48*cos(a)]);
+   if(mode==='auto'&&commentary&&d>=52){
+     // Leave the named trailer in the rear quarter. With the leader
+     // on screen the same offset falls to zero, then eases back to the pack.
+     const blend=ease(straight-(venue.right?365:215),straight-25,d);
      const span=9+Math.min(5,(d-last.d)*.12);
+     const gap=d-commentary.d,leadRoom=span*.49*ease(4,span*1.25,gap);
+     // Stop at the last runner's quarter mark even during a long return pan.
+     const mid=Math.max(commentary.d+leadRoom,last.d+Math.min(span*.49,(d-last.d)*.5))-1.4;
+     const center=pt(mid,commentary.l,1.28);
+     const a=track(mid)[3]+broadcastYaw()+.24*cos((d-52)*.007)*(1-blend);
+     const eye=add(center,[48*sin(a),9.5,48*cos(a)]);
      const tangent=Math.max(span/aspect,5)/48;
-     return {...look(eye,center,Math.atan(tangent*Math.min(1,aspect*1.09))*360/PI),telephoto:true,hideStand:eye[2]>Cup.R+36}
+     let cam=look(eye,center,Math.atan(tangent*Math.min(1,aspect*1.09))*360/PI);
+     if(blend>0){
+       const homeCam=packCamera(true);
+       cam=blend===1?homeCam:blendShot(cam,homeCam,blend)
+     }
+     return {...cam,shot:'commentary',telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
    }
-   if(['study','face','hind'].includes(shot)&&pick.d<7)return camera(group,t,'auto',focus);
-   switch(shot){
-     case 'vision':
-     case 'turf':{
+   // Interpolate the camera offset in polar coordinates and zoom in
+   // projected metres. A linear eye blend would dive into the runners.
+   function blendShot(from,to,k){
+     const center=mix(from.target,to.target,k);
+     const a=sub(from.eye,from.target),b=sub(to.eye,to.target);
+     const angle=Math.atan2(a[0],a[2])+k*Math.atan2(b[0]*a[2]-b[2]*a[0],a[0]*b[0]+a[2]*b[2]);
+     const r=(1-k)*Math.hypot(a[0],a[2])+k*Math.hypot(b[0],b[2]);
+     const h=(1-k)*a[1]+k*b[1];
+     const size=(1-k)*Math.hypot(...a)*tan(from.fov*PI/360)+k*Math.hypot(...b)*tan(to.fov*PI/360);
+     return look(add(center,[r*sin(angle),h,r*cos(angle)]),center,Math.atan2(size,Math.hypot(r,h))*360/PI)
+   }
+   function packCamera(live=false){
        // Close on the contest progressively, keeping every runner within
        // ten metres of the lead in view through the finishing post.
-       const close=ease(D-Math.min(320,home),D-42,d);
+       const close=live?0:ease(D-Math.min(320,home),D-42,d);
+       // A leader change can span several lanes without any horse moving
+       // sideways. Fade the trailing points toward the leading group.
+       let lane=0,total=0;
+       if(close)for(const s of group){
+         const weight=Math.exp((s.d-d)/3);
+         lane+=weight*s.l;total+=weight
+       }
        const field=close===0?group:group.map(s=>{
          const gap=d-s.d,fade=close*ease(10,18,gap);
-         return {d:s.d+(gap-10)*fade,l:s.l+(first.l-s.l)*fade}
+         return {d:s.d+(gap-10)*fade,l:s.l+(lane/total-s.l)*fade}
        });
        const mid=(d+Math.min(...field.map(s=>s.d)))*.5-1.4;
        const center=pt(mid,(Math.min(...field.map(s=>s.l))+Math.max(...field.map(s=>s.l)))/2,1.3);
        // A low long lens from the infield, then the stand side on the run home.
-       const homeSide=d>D-home-(venue.right?105:65);
-       const a=track(mid)[3]+broadcastYaw(mid);
-       const rise=homeSide?8+10*ease(D-home,D-30,d):8;
+       const a=track(mid)[3]+broadcastYaw();
+       const rise=8+10*ease(straight,D-30,d)+(live?3:0);
        const eye=add(center,[96*sin(a),rise,96*cos(a)]);
        const points=field.flatMap(s=>[-3.7,.63].flatMap(x=>[-.55,.55].flatMap(side=>
          [0,2.76].map(h=>pt(s.d+x,s.l+side,h)))));
        return {...frameBounds(eye,center,points,.93,screen?.89:.62,screen?.025:.047),telephoto:true,hideStand:eye[2]>Cup.R+36}
+     }
+   if(['study','face','hind'].includes(shot)&&pick.d<7)return camera(group,t,'auto',focus);
+   switch(shot){
+     case 'vision':
+     case 'turf':{
+       const pack=packCamera();
+       if(d>=36)return pack;
+       const start=breakView(broadcastYaw(),68,7.4);
+       const cam=blendShot(start,pack,ease(2,36,d));
+       return {...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
      }
      case 'patrol':
      case 'pan':{
@@ -5090,11 +5169,12 @@ const View=(()=>{
          low=Math.min(low,y-1.38/z);high=Math.max(high,y+1.38/z)
        }
        const axis=unit(add(forward,add(mul(right,(left+rightmost)/2),mul(up,(low+high)/2))));
-       const target=add(eye,mul(axis,Math.hypot(...sub(center,eye))));
-       const horizontal=unit(cross(axis,Y)),vertical=cross(horizontal,axis);
+       const middle=add(eye,mul(axis,Math.hypot(...sub(center,eye))));
+       const target=patrol&&!review&&focus>=0?mix(middle,pt(pick.d-1.5,pick.l,1.24),.32*ease(26,72,d)):middle;
+       const facing=unit(sub(target,eye)),horizontal=unit(cross(facing,Y)),vertical=cross(horizontal,facing);
        let tangent=.073;
        for(const v of bounds){
-         const z=dot(v,axis)-1.4*Math.abs(axis[1]);
+         const z=dot(v,facing)-1.4*Math.abs(facing[1]);
          tangent=Math.max(tangent,Math.abs(dot(v,horizontal))/(z*aspect*.91),
            (Math.abs(dot(v,vertical))+1.38)/(z*(patrol?.53:.69)))
        }
@@ -5105,9 +5185,9 @@ const View=(()=>{
      }
      case 'box':{
        // One fixed seat behind the top-floor glazing, panning around the eye only.
-       const eye=Cup.course.right?[58.5,27.1,Cup.R+65]:[73.5,34.9,Cup.R+72.4];
+       const eye=Cup.course.right?[58.5,27.1,Cup.R+64.2]:[73.5,34.9,Cup.R+67.8];
        let target=pt(pick.d-1.45,pick.l,1.28);
-       const natural=.445*zoom+.35*ease(.54,1,zoom);
+       const natural=.425*zoom+.035*ease(.54,1,zoom);
        let tangent=natural;
        if(focus<0){
          // Average all lanes at the break. As the pack stretches, taper
@@ -5138,7 +5218,7 @@ const View=(()=>{
            tangent+=cover*Math.max(0,tan(board.fov*PI/360)-tangent)
          }
        }
-       return {...look(eye,target,Math.atan(tangent)*360/PI),hideStand:true,telephoto:true}
+       return {...look(eye,target,Math.atan(tangent)*360/PI),telephoto:true}
      }
      case 'stand':{
        // Fixed elevated camera above the apron. The operator pans slightly ahead of the final turn.
@@ -6511,7 +6591,12 @@ const Commentary=((Cup)=>{
    // Evaluate the same pan at any playback speed, including a seek or replay.
    lookup.cameraAt=(t,group)=>{
      const lead=group[0];
-     let d=lead.d- Math.min(5,(lead.d-group.at(-1).d)/2),l=lead.l;
+     let d=lead.d-Math.min(5,(lead.d-group.at(-1).d)/2),l=0,total=0;
+     for(const s of group){
+       const w=Math.exp((s.d-lead.d)/2);
+       l+=s.l*w;total+=w
+     }
+     l/=total;
      for(const m of lights){
        if(m.at>t)break;
        const age=t-m.at;
@@ -6520,6 +6605,16 @@ const Commentary=((Cup)=>{
        if(!horse)continue;
        const k=Cup.ease(0,.92,age)*(1-Cup.ease(2.3,5.5,age));
        d+=(horse.d-d)*k;l+=(horse.l-l)*k
+     }
+     return {d,l}
+   };
+   // Smooth fast changes of subject against the current field, so the
+   // pan is identical after a seek and does not lag behind at higher speeds.
+   lookup.panAt=(t,group)=>{
+     let d=0,l=0;
+     for(let i=-3;i<=3;i++){
+       const p=lookup.cameraAt(t+i*.29,group),w=(4-Math.abs(i))/16;
+       d+=w*p.d;l+=w*p.l
      }
      return {d,l}
    };
@@ -6827,7 +6922,7 @@ function showDialog(html){
 $('overlay').onclick=e=>{if(e.target===$('overlay')&&(e.offsetX<0||e.offsetX>e.target.clientWidth||e.offsetY<0||e.offsetY>e.target.clientHeight))e.target.close()};
 $('help').onclick=()=>showDialog('<div class="kicker">HOW TO WATCH</div><h2>観戦ガイド</h2><p>東京2,000m・東京2,400m・中山2,500mの三冠ロード。第1・2戦は18頭が全馬出走。前2戦の総合上位16頭が順位順に内枠から並びます。Pで全周パトロール。出馬表で気になる馬を選ぶと、位置をマークできます。</p>'+
  '<div class="guide"><kbd>スペース</kbd><span>開始・一時停止・再開</span><kbd>C / 数字</kbd><span>カメラ切替（Cで順送り、7 スタンド上空、8 真横、9 顔、0 トモ）</span><kbd>R / V</kbd><span>全頭順位・音声実況の切替</span><kbd>↑ ↓</kbd><span>追跡馬の変更</span><kbd>← →</kbd><span>5秒戻す・進める</span><kbd>, / .</kbd><span>1コマ戻す・進める</span><kbd>S / H</kbd><span>再生速度・表示切替</span><kbd>M / F</kbd><span>音声切替・全画面</span><kbd>ドラッグ</kbd><span>フリーアングル・顔・トモで回転</span><kbd>ホイール</kbd><span>フリーアングル・顔・トモでズーム</span></div>'+
- '<p>出馬表で開始カメラを選べます。実況中継は呼ばれた馬、ターフビジョンは馬群全体を追います。フリーアングルでは馬や騎手を直接タップして追跡、ドラッグで回転。馬主席は最上階の固定席です。どちらもピンチやホイールでズームできます。</p><p>カメラ名・馬名をタップすると画面下に一覧が開きます。左右フリックでも切り替えられます。再生速度はタップまたは左右フリックで変更できます。水色の印で前半1,000m、金色で残り600mに移動。右上のスピーカーで音量と音声実況を設定できます。</p><p>「ここを記録」で一時停止し、その場でメモを書けます。空欄でも保存できます。結果画面の「レースをコピー」でメモ、再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでフリーアングルに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで発光や映像のみの表示を選べます。映像をタップすると操作に戻ります。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
+ '<p>出馬表で開始カメラを選べます。実況中継は呼ばれた馬、ターフビジョンは馬群全体を追います。フリーアングルでは馬や騎手を直接タップして追跡、ドラッグで回転。馬主席は最上階の固定席です。どちらもピンチやホイールでズームできます。</p><p>カメラ名・馬名をタップすると画面下に一覧が開きます。両端の矢印・横フリック・ホイールで前後に切替。騎手・後方・パトロールは未選択なら1番人気から始まり、映像の馬をタップして変更できます。再生速度はタップまたは左右フリックで変更できます。水色の印で前半1,000m、金色で残り600mに移動。右上のスピーカーで音量と音声実況を設定できます。</p><p>「ここを記録」で一時停止し、その場でメモを書けます。空欄でも保存できます。結果画面の「レースをコピー」でメモ、再現用データ、実況、記録時の位置、判定と着順をまとめてコピーできます。記録は端末内に直近20レース分残ります。</p><p>前半1,000mの時計から馬場別にペースを判定します。斜行の記録からパトロール映像を再生できます。総合成績の着順を選ぶと、その馬を追跡して再生します。</p><p>Bでフリーアングルに切り替え、↑ ↓ で追跡する馬を選べます。単騎の3視点では選んだ馬だけを表示します。Sで0.25倍にすると、脚と騎手の動きを見比べられます。決勝線カメラではゴール前へ移動します。発走から210mまでと、馬群が左右両端にかかる場面では順位表が自動で隠れます。リプレイでもカメラや再生位置を変更できます。</p><p class="note">実況で注目の馬と騎手が光ります。右上の光のアイコンで発光や映像のみの表示を選べます。映像をタップすると操作に戻ります。</p><p class="note">同枠で同じ勝負服の2頭目は四つ割り、3頭目は八つ割りの染め分け帽です。音声実況は等速と1.5倍に対応します。実況は初期設定でオフです。出馬表でAI男声・女声を選んで実況をオンにするか試聴すると、音声モデルをダウンロードして端末内で実況を作ります。準備中のセリフは端末の日本語音声で補います。</p>');
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
  let [c,p,s,b,type]=Cup.silks[h.silk];
@@ -7129,12 +7224,20 @@ function advanceSpeed(step=1){
 }
 const touchUI=!!window.matchMedia?.('(any-pointer:coarse)').matches;
 const singleShot=m=>m==='study'||m==='face'||m==='hind';
+const mountView=m=>['rider','chase','patrol'].includes(m);
+const tapView=m=>mountView(m)||m==='standard'||m==='box';
+let implicitMount=false;
 const orbitShot=m=>m==='standard'||m==='face'||m==='hind';
 function setCamera(m,go=true){
  if(go)exitSequence();
  if(m==='follow')m='standard';
+ if(implicitMount&&!mountView(m)){focus=-1;implicitMount=false}
+ if(mountView(m)&&focus<0){
+   focus=(race.entries.find(e=>e.pop===1)||race.entries[0]).i;implicitMount=true
+ }
+ $('focusSelect').value=String(focus);
  manualFocus=false;mode=m;$('viewSelect').value=m;closeCameras();
- $('cameraPick').textContent=$('viewSelect').selectedOptions[0].textContent;oldCamera=null;turn=0;tilt=0;zoom=1;renderNeeded=true;lastUI=-1;
+ $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=1;renderNeeded=true;lastUI=-1;
  refreshPick();
  if(m==='standard'&&go)message('馬をタップで追跡　ドラッグで回転　ピンチで拡大');
  if(m==='box'&&go)message('馬主席　馬を選択してピンチ・ホイールで拡大');
@@ -7147,6 +7250,8 @@ function setCamera(m,go=true){
  controls()
 }
 function choose(i){
+ if(i<0&&mountView(mode))return;
+ implicitMount=false;
  exitSequence();
  if((i!==focus||!manualFocus)&&oldCamera&&(mode==='standard'||mode==='box')){
    manualFocus=true;focusPan={from:oldCamera,start:performance.now()}
@@ -7157,7 +7262,7 @@ function choose(i){
 }
 function slide(button,step){
  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
- button.animate?.([{opacity:.45,transform:'translateX('+(-step*12)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:165,easing:'ease-out'})
+ (button.lastElementChild||button).animate?.([{opacity:.45,transform:'translateX('+(-step*12)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:165,easing:'ease-out'})
 }
 function refreshPick(){
  const e=race.entries[focus];
@@ -7165,8 +7270,8 @@ function refreshPick(){
  $('horsePick').setAttribute('aria-label',(e?e.num+'番 '+e.h.name+' '+e.h.jockey.name:'先頭を追跡')+'、タップで一覧')
 }
 function cyclePick(step){
- const n=race.entries.length+1;
- choose((focus+1+n+step)%n-1);slide($('horsePick'),step)
+ const first=mountView(mode)?0:-1,n=race.entries.length-first;
+ choose(first+(focus-first+n+step)%n);slide($('horsePick'),step)
 }
 function closePicker(id){
  const list=$(id+'List');
@@ -7203,7 +7308,7 @@ function showPicker(id){
    list.style.setProperty('--cell',clamp((.46*innerHeight-46)/rows,29,43)+'px');
    list.style.setProperty('--label',clamp((width/columns.length-10)/13.6,9,14)+'px');
    list.innerHTML=columns.map(col=>'<div>'+col.map(e=>'<button data-pick="'+e.i+'" aria-pressed="'+(focus===e.i)+'">'+num(e)+silk(e.h)+'<span>'+e.h.name+'</span></button>').join('')+'</div>').join('')+
-     '<button data-pick="-1" aria-pressed="'+(focus===-1)+'">先頭を追跡</button>'
+     (mountView(mode)?'':'<button data-pick="-1" aria-pressed="'+(focus===-1)+'">先頭を追跡</button>')
  }else{
    list.innerHTML=[...$('viewSelect').options].map((o,i)=>
      (i===7?'<small>確認用</small>':'')+'<button data-shot="'+o.value+'" aria-pressed="'+(o.value===mode)+'">'+o.textContent+'</button>').join('')
@@ -7247,8 +7352,24 @@ function bindCycle(button,cycle,picker=false){
  };
  button.onclick=e=>{
    if(skip&&e.detail){skip=false;return}
+   if(picker&&e.detail){
+     const box=button.getBoundingClientRect(),x=e.clientX-box.left,edge=Math.min(innerWidth<=660?18:26,box.width*.22);
+     if(x<edge||x>box.width-edge){closeCameras();closeList();cycle(x<edge?-1:1);return}
+   }
    if(picker)showPicker(button.id==='cameraPick'?'camera':'horse');
    else cycle(e.detail&&e.pointerType==='mouse'&&e.clientX-button.getBoundingClientRect().left<15?-1:1)
+ }
+ if(picker){
+   let sum=0,last=-Infinity,changed=-Infinity;
+   button.addEventListener('wheel',e=>{
+     if(e.ctrlKey)return;
+     e.preventDefault();
+     const now=performance.now(),v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+     if(now-last>155||v*sum<0)sum=0;
+     last=now;sum+=v*(e.deltaMode?36:1);
+     if(Math.abs(sum)<30||now-changed<130)return;
+     closeCameras();closeList();cycle(Math.sign(sum));changed=now;sum=0
+   },{passive:false})
  }
 }
 // Keep notes with the replay identity. No external requests, even on mobile.
@@ -7343,7 +7464,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:56,course:course().name,replay:replayData(),
+ return {legendCup:57,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7367,7 +7488,7 @@ function startRace(again,photo=false,from=null){
  try{if(!renderer)renderer=View.init($('field'))}catch(err){
    console.error(err);showDialog('<h2>3D映像を開始できません</h2><p>WebGL 2に対応したSafari、Chrome、Edgeなどで開いてください。</p><p id="error" class="note"></p>');$('error').textContent=String(err.message);return
  }
- navigate('race');updateMarks();ranks();replay=again;slow=photo;finishedHorn=false;
+ implicitMount=false;navigate('race');updateMarks();ranks();replay=again;slow=photo;finishedHorn=false;
  hideBoard();stage='';lastCue=null;lastSplit=-2;
  const tightlyInside=race.entries.filter(e=>e.line<1.4).length;
  railSignal=race.surface?(Math.abs(race.surface.inside)>.63?Math.sign(race.surface.inside):0):race.worn?(race.rail>=5.25?-1:0):
@@ -7753,8 +7874,9 @@ function placeRanks(group,project,now){
  const small=h<596&&w>555;
  const tight=allRanks&&small&&w>=664;
  const em=tight?Math.max(9,Math.min(h*.023,12,w*.0134)):Math.min(font,Math.max(8.6,w*.0268));
- const blockWidth=Math.floor(em*(tight?42:21));
- const blockHeight=Math.ceil(em*(allRanks?(tight?group.length*.79:group.length*1.58):8.7)+(allRanks?group.length:4));
+ const blockWidth=Math.floor(Math.min(em*(tight?42:21),w*.5-edge-18));
+ list.classList.toggle('compact',blockWidth/(tight?2:1)<em*19);
+ const blockHeight=Math.ceil(em*(allRanks?(tight?group.length*.86:group.length*1.72):8.7)+(allRanks?group.length:4));
  const y=Math.ceil(Math.max((button.getBoundingClientRect?.().bottom||h*.152)+7,
    ($('minimap').getBoundingClientRect?.().bottom||h*.18)+7));
  // Narrow layouts can still use the short list, or the grandstand view.
@@ -7938,8 +8060,8 @@ function hud(group,pick,project,now,pulse){
 
  const rank=group.indexOf(pick)+1;
  const deficit=rank>1&&t>1&&!done?'先頭まで '+(top.d-pick.d).toFixed(1)+'m　':'';
- if(!$('leaders').hidden)$('leaders').innerHTML=group.slice(0,allRanks?group.length:3).map((s,i)=>'<div class="'+(focus===s.e.i?'isPick':'')+'"><b>'+(i+1)+'</b>'+num(s.e)+s.e.h.name+'<small>'+s.e.h.jockey.name+'</small></div>').join('')+
- (!allRanks&&focus>=0&&rank>3?'<div><b>'+rank+'</b>'+num(pick.e)+pick.e.h.name+'<small>'+pick.e.h.jockey.name+'</small></div>':'');
+ if(!$('leaders').hidden)$('leaders').innerHTML=group.slice(0,allRanks?group.length:3).map((s,i)=>'<div class="'+(focus===s.e.i?'isPick':'')+'"><b>'+(i+1)+'</b>'+num(s.e)+'<span>'+s.e.h.name+'</span><small>'+s.e.h.jockey.name+'</small></div>').join('')+
+ (!allRanks&&focus>=0&&rank>3?'<div><b>'+rank+'</b>'+num(pick.e)+'<span>'+pick.e.h.name+'</span><small>'+pick.e.h.jockey.name+'</small></div>':'');
  $('modeDisplay').innerHTML=inquiry?'↓ '+race.entries[inquiry.actor].num+'番 斜行'+(inquiry.target!=null?'　○ '+race.entries[inquiry.target].num+'番 '+inquiry.type:''):stage||pending()?'':(paused?'<b>一時停止</b>　':'')+$('viewSelect').selectedOptions[0].textContent+'　'+pick.e.h.name+'　'+pick.e.h.jockey.name;
  $('reach').dataset.level=speedLevel(pick.v*3.6);
  $('reach').innerHTML=stage||pending()||inquiry?'':(t>.1?rank+'番手　':'')+deficit+'<b>'+(pick.v*3.6).toFixed(1)+'</b> km/h';
@@ -7960,7 +8082,7 @@ function render(now,delta){
  const shot=stage==='photo'||slow&&mode==='line'?'photo':stage?'line':mode;
  const shipShot=shot==='auto'&&!inquiry&&race.results[0].shipGP&&t>=race.win+.12&&t<race.win+5.3;
  let cam=View.camera(subjects,t,shipShot?'shipWin':shot,shipShot?race.results[0].i:focus,turn,zoom,innerWidth/innerHeight,tilt,
-   shot==='auto'&&!inquiry?calls.cameraAt(t,group):null,manualFocus);
+   shot==='auto'&&!inquiry?calls.panAt(t,group):null,manualFocus);
  // Pan in real time even while paused. Advance the origin with the field,
  // so selecting another horse never freezes the race or moves the box seat.
  if(focusPan&&(!oldCamera||focusPan.from.shot!==cam.shot))focusPan=null;
@@ -7975,7 +8097,7 @@ function render(now,delta){
  $('live').classList.toggle('boxSeat',cam.shot==='box'&&zoom>.8);
  $('live').classList.toggle('finishFilm',cam.shot==='photo'||cam.shot==='line');
  // Stabilise the framing during a change of leader without slowing the pan.
- if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='pan'&&cam.shot!=='photo'&&cam.shot!=='line'&&cam.shot!=='stand'){
+ if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='commentary'&&cam.shot!=='pan'&&cam.shot!=='photo'&&cam.shot!=='line'&&cam.shot!=='stand'){
    const k=1-Math.exp(-delta*7);
    const diff=Geo.sub(Cup.track(group[0].d,0),oldCamera.anchor);
    for(let field of ['eye','target']){
@@ -7988,8 +8110,9 @@ function render(now,delta){
  let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
  drawWeather();hud(group,pick,project,now,pulse);
  hitTargets=[];
- if((shot==='standard'||shot==='box')&&!inquiry&&!stage){
+ if(tapView(shot)&&!inquiry&&!stage){
    for(const s of group){
+     if(s.e.i===cam.own)continue;
      const distance=Math.hypot(...Geo.sub(s.pos,cam.eye));
      for(const [dx,dy,r] of [[-.43,1.77,.47],[-1.53,1.25,.74],[-2.39,1.24,.61],[-1.39,2.05,.54],[-2.24,.56,.36],[-.97,.58,.36]]){
        const p=Cup.track(s.d+dx,s.l),q=project([p[0],p[1]+dy,p[2]]),edge=project([p[0],p[1]+dy+r,p[2]]);
@@ -8070,7 +8193,7 @@ field.addEventListener('pointermove',e=>{
    renderNeeded=true;return
  }
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(mode==='box'){if(Math.hypot(dx,dy)>8)drag.moved=true;return}
+ if(mode==='box'||mountView(mode)){if(Math.hypot(dx,dy)>8)drag.moved=true;return}
  if(drag.moved||mode==='standard'&&Math.abs(dy)>(drag.touch?10:4)||Math.abs(dx)>(drag.touch?15:4)&&Math.abs(dx)>Math.abs(dy)){
    drag.moved=true;
    exitSequence();if(!orbitShot(mode))setCamera('standard',false);
@@ -8081,7 +8204,7 @@ field.addEventListener('pointermove',e=>{
 field.addEventListener('pointerup',e=>{
  if(drag&&e.pointerId!==drag.id&&e.pointerId!==drag.pair?.id)return;
  if(drag&&!drag.moved&&document.body.classList.contains('clean'))toggleHud();
- else if(drag&&!drag.moved&&!stage&&!inquiry&&(mode==='standard'||mode==='box'))tapHorse(e);
+ else if(drag&&!drag.moved&&!stage&&!inquiry&&tapView(mode))tapHorse(e);
  drag=null;controls()
 });
 field.addEventListener('pointercancel',()=>drag=null);
@@ -8159,8 +8282,8 @@ window.addEventListener('keydown',e=>{
      pause(true);moveTo(t+(key==='.'?1:-1)/30);break;
    case 'arrowleft':moveTo(t-5);break;
    case 'arrowright':moveTo(t+5);break;
-   case 'arrowup':choose((focus+race.entries.length+1)%(race.entries.length+1)-1);break;
-   case 'arrowdown':choose((focus+2)%(race.entries.length+1)-1);break;
+   case 'arrowup':cyclePick(-1);break;
+   case 'arrowdown':cyclePick(1);break;
    case 'p':setCamera('patrol');break;
    case 'b':setCamera('standard');break;
    case 'c':setCamera(modes[(modes.indexOf(mode)+1)%modes.length]);break;
