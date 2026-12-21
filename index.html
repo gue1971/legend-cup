@@ -654,7 +654,12 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 .wordmark span{display:flex;align-items:center;gap:.15em;letter-spacing:.06em;font-size:.88em}
 .wordmark span:before,.wordmark span:after{content:"";height:1px;flex:1;background:#e5c887}
 #home h1{color:#fff3d9;letter-spacing:.26em}
-#entries .entry small{display:block;flex:0 0 3.2em;margin:0;text-align:center;font-size:.83em}
+#entries [data-style="逃げ"]{color:#ff7979}
+#entries [data-style="先行"]{color:#ffad59}
+#entries [data-style="自在"]{color:#ffea63}
+#entries [data-style="差し"]{color:#6ae79a}
+#entries [data-style="追込"]{color:#72baff}
+#entries .entry small{display:block;font-weight:700;flex:0 0 3.2em;margin:0;text-align:center;font-size:.83em}
 #entries .entry strong{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis}
 #entries .entry .price{flex:0 0 4.35em;min-width:0;margin:0}
 #entries .entry .form{flex:0 0 3.4em;min-width:0;text-align:center}
@@ -1878,7 +1883,7 @@ const Cup = (() => {
     for(let tick=0;tick<1850;tick++){
       const t=tick*dt;
       if(!statsOnly)frames.push(states.map(s=>[s.d,s.l,s.v]));
-      if(finished===entries.length&&(statsOnly||t>Math.max(...entries.map(e=>e.finish))+7))break;
+      if(finished===entries.length&&(statsOnly||t>Math.max(...entries.map(e=>e.finish))+12))break;
       const late=ease(D-760,D-340,base);
       const order=entries.slice().sort((a,b)=>states[b.i].d-states[a.i].d||a.gap-b.gap);
       // A run up the rail must start behind, cross a clear lane and stay subject to traffic.
@@ -2217,7 +2222,7 @@ const Cup = (() => {
     for(let tick=0;tick<1850;tick++){
       const t=tick*dt;
       frames.push(states.map(s=>[s.d,s.l,s.v]));
-      if(finished===entries.length&&t>Math.max(...entries.map(e=>e.finish))+4) break;
+      if(finished===entries.length&&t>Math.max(...entries.map(e=>e.finish))+12) break;
       const late=ease(1640,2060,base);
       const cruise=16.72+.22*(1-ease(840,1280,base))-[0,.19,.49,.90][ground]+.32*pace*(1-late)+wind*.04
          +.87*ease(40,115,base)*(1-ease(220,420,base))-.17*ease(500,700,base)*(1-ease(1220,1530,base))
@@ -4853,7 +4858,14 @@ const View=(()=>{
      runners.draw(first,count);gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
      gl.uniform1i(scene.u.shadow,0);runners.draw(first,count)
    }
-   function film(group,skip,t,gateStart,gateCount){
+   function setBeacon(selected,t){
+     if(selected){
+       const [x,,z,a]=selected.pos,angle=a-selected.turn;
+       const offset=1.71*Runners.motion(selected,t).scale;
+       gl.uniform4f(scene.u.beacon,x-offset*cos(angle),z+offset*sin(angle),cos(angle),-sin(angle))
+     }else gl.uniform4f(scene.u.beacon,0,0,0,0);
+   }
+   function film(group,skip,t,gateStart,gateCount,pulse,selected){
      const first=group[0],cam=camera(group,t,'vision',-1,0,1,vw/vh);
      const {eye,target}=cam,forward=unit(sub(target,eye)),across=unit(cross(forward,Y)),up=cross(across,forward);
      const sx=vh/vw/tan(cam.fov*PI/360),u=scene.u;
@@ -4864,7 +4876,7 @@ const View=(()=>{
      gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.forward,forward);gl.uniform3fv(u.upV,up);
      gl.uniform3fv(u.rightV,Cup.course.right?mul(across,-1):across);
      gl.uniform2f(u.lens,sx,sx*vw/vh);gl.uniform1f(u.nearClip,.6);
-     gl.uniform1f(u.railCue,0);gl.uniform2f(u.flash,0,-1);gl.uniform4f(u.beacon,0,0,0,0);
+     gl.uniform1f(u.railCue,0);gl.uniform2f(u.flash,pulse?.light||0,pulse?.sweep??-1);setBeacon(selected,t);
      gl.uniform2f(u.clearView,0,0);
      env.bind();
      for(const s of sections)if(s.trackBed&&(s.radius>100||Math.hypot(...sub(s.pos,target))<78))
@@ -4901,6 +4913,13 @@ const View=(()=>{
      bind(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
      gl.enable(gl.DEPTH_TEST);bind(scene);gl.uniform3fv(scene.u.eye,eye);gl.uniform1i(scene.u.shadow,0);const wear=.08+.13*ground+(worn?.45:0)+(.21+.06*ground)*ease(0,Cup.course.D,group[0].d);
      const selected=cam.shot==='rider'?null:group.find(s=>s.e.i===focus);
+     function tagHorse(s,start){
+       if(s!==selected&&pulse?.id!==s.e.i)return;
+       for(let k=start*12+11;k<moving.n*12;k+=12){
+         if(s===selected&&moving.v[k]===3)moving.v[k]=-3;
+         if(pulse?.id===s.e.i)moving.v[k]+=16
+       }
+     }
      const pace=group[0].d;
      props.clear();
      if(!hideOrder)Tokyo.vision(props,group,t);
@@ -4921,10 +4940,7 @@ const View=(()=>{
        const start=moving.n;
        Runners.horse(moving,s,t,Math.hypot(...d)*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
        if(s.e.i===own)partial=moving.count;
-       // Tag only coat vertices. Depth testing keeps the glint behind other runners.
-       if(s===selected)for(let k=start*12+11;k<moving.n*12;k+=12)
-         if(moving.v[k]===3)moving.v[k]=-3;
-       if(pulse?.id===s.e.i)for(let k=start*12+11;k<moving.n*12;k+=12)moving.v[k]+=16;
+       tagHorse(s,start);
        if(s.v>6&&Math.hypot(...d)<36){
          props.pose(track(s.d-2.24,s.l),s.pos[3]);
          for(let j=0;j<8;j++){
@@ -4948,8 +4964,26 @@ const View=(()=>{
      const refresh=feedReady&&visible&&(t<lastVideo||t-lastVideo>=1/12);
      if(refresh){
        // Append missing runners only for the board. Never change the primary camera's draw range.
-       for(const s of group)if(!visibleHorses.has(s))
-         Runners.horse(moving,s,t,66,false)
+       for(const s of group)if(!visibleHorses.has(s)){
+         const start=moving.n;
+         Runners.horse(moving,s,t,66,false);
+         tagHorse(s,start)
+       }
+       // These particles belong only to the video texture. The main pass
+       // stops at mainCount, so they cannot float in front of the wall.
+       if(pulse?.sparks&&cam.hiddenRunners?.has(pulse.id)){
+         const horse=group.find(s=>s.e.i===pulse.id);
+         moving.pose(horse.pos,horse.pos[3]);
+         for(let i=0;i<(pulse.strong?20:14);i++){
+           const phase=pulse.age-(i%4)*.046;
+           if(phase<=0||phase>=1.15)continue;
+           const drift=ease(0,1.15,phase),angle=i*2.39996;
+           const x=-1.41+(1.5+.6*drift)*cos(angle)-.45*drift;
+           const y=1.26+(.91+.21*drift)*sin(angle)+.42*drift;
+           const r=.13*Math.min(1,pulse.light*1.5)*(1-drift);
+           moving.quad([x-r,y,0],[x,y+r,0],[x+r,y,0],[x,y-r,0],'#effaff',2)
+         }
+       }
      }
      runners.upload();
      gl.uniform1f(scene.u.raceTime,t);
@@ -4957,17 +4991,13 @@ const View=(()=>{
      gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
      if(refresh){
        if(gateCount)details.upload();
-       film(group,partial,t,gateStart,gateCount);lastVideo=t;
+       film(group,partial,t,gateStart,gateCount,pulse,selected);lastVideo=t;
        bind(scene);gl.uniform3fv(scene.u.eye,eye)
      }
      gl.uniform1f(scene.u.nearClip,nearClip(cam));
      gl.uniform2f(scene.u.flash,pulse?.light||0,pulse?.sweep??-1);
      gl.uniform1f(scene.u.railCue,signal&&t<-.3?signal*ease(-3.95,-2.1,t)*(1-ease(-2.1,-.3,t)):0);
-     if(selected){
-       const [x,,z,a]=selected.pos,angle=a-selected.turn;
-       const offset=1.71*Runners.motion(selected,t).scale;
-       gl.uniform4f(scene.u.beacon,x-offset*cos(angle),z+offset*sin(angle),cos(angle),-sin(angle))
-     }else gl.uniform4f(scene.u.beacon,0,0,0,0);
+     setBeacon(selected,t);
      gl.uniform1i(scene.u.video,2);
      // Only scenery in front of the field. Keep the turf and the infield backdrop.
      const lineView=cam.shot==='photo'||cam.shot==='line';
@@ -5057,24 +5087,20 @@ const View=(()=>{
      if(phase<half)return -.68-(PI-.68)*ease(venue.STR,half,phase);
      return PI
    }
-   // Tokyo's 2000 m start runs down the chute towards the camera,
-   // then bends across its field of view before the side camera takes over.
-   if(mode==='auto'&&venue.round===0&&d<191){
-     shot='chute';
-     const mid=(d+last.d)*.5-1.4;
-     const lane=(Math.min(...group.map(s=>s.l))+Math.max(...group.map(s=>s.l)))*.5;
-     const center=pt(mid,lane,1.32),bend=ease(84,184,d);
-     const a=track(mid)[3]+PI/2-.86*bend;
-     const eye=add(center,[88*sin(a),7+23*ease(12,170,d),88*cos(a)]);
-     const points=group.flatMap(s=>[-3.65,.5].flatMap(x=>[-.6,.6].flatMap(side=>
-       [0,2.74].map(h=>pt(s.d+x,s.l+side,h)))));
-     const pack=frameBounds(eye,center,points,.84,.59,.064);
-     if(d>=33)return {...pack,telephoto:true};
-     const start=breakView(PI/2,88,7+23*ease(12,170,d)),release=ease(4,33,d);
-     return {...look(mix(start.eye,eye,release),mix(start.target,pack.target,release),
-       start.fov+(pack.fov-start.fov)*release),telephoto:true}
-   }
-   if(mode==='auto'&&commentary&&d>=52){
+   const emperor=venue.round===0;
+   const opening=emperor||venue.right;
+   if(mode==='auto'&&(opening||commentary&&d>=52)){
+     shot='commentary';
+     // Keep the gate and the pack on one continuous arc before following the call.
+     const handoff=emperor?ease(225,345,d):ease(42,145,d);
+     let start;
+     if(opening&&handoff<1){
+       const yaw=emperor?1.04-3.5*ease(4,157,d)-.68*ease(157,244,d):broadcastYaw();
+       const pack=packCamera(false,yaw);
+       start=d<36?blendShot(breakView(yaw,68,7.4),pack,ease(2,36,d)):pack;
+       if(!handoff||!commentary)return {...start,telephoto:true,hideStand:start.eye[2]>Cup.R+36}
+     }
+     if(!commentary)return packCamera(true);
      // Leave the named trailer in the rear quarter. With the leader
      // on screen the same offset falls to zero, then eases back to the pack.
      const blend=ease(straight-(venue.right?365:215),straight-25,d);
@@ -5087,6 +5113,7 @@ const View=(()=>{
      const eye=add(center,[48*sin(a),9.5,48*cos(a)]);
      const tangent=Math.max(span/aspect,5)/48;
      let cam=look(eye,center,Math.atan(tangent*Math.min(1,aspect*1.09))*360/PI);
+     if(start)cam=blendShot(start,cam,handoff);
      if(blend>0){
        const homeCam=packCamera(true);
        cam=blend===1?homeCam:blendShot(cam,homeCam,blend)
@@ -5104,7 +5131,7 @@ const View=(()=>{
      const size=(1-k)*Math.hypot(...a)*tan(from.fov*PI/360)+k*Math.hypot(...b)*tan(to.fov*PI/360);
      return look(add(center,[r*sin(angle),h,r*cos(angle)]),center,Math.atan2(size,Math.hypot(r,h))*360/PI)
    }
-   function packCamera(live=false){
+   function packCamera(live=false,yaw=broadcastYaw()){
        // Close on the contest progressively, keeping every runner within
        // ten metres of the lead in view through the finishing post.
        const close=live?0:ease(D-Math.min(320,home),D-42,d);
@@ -5122,7 +5149,7 @@ const View=(()=>{
        const mid=(d+Math.min(...field.map(s=>s.d)))*.5-1.4;
        const center=pt(mid,(Math.min(...field.map(s=>s.l))+Math.max(...field.map(s=>s.l)))/2,1.3);
        // A low long lens from the infield, then the stand side on the run home.
-       const a=track(mid)[3]+broadcastYaw();
+       const a=track(mid)[3]+yaw;
        const rise=8+10*ease(straight,D-30,d)+(live?3:0);
        const eye=add(center,[96*sin(a),rise,96*cos(a)]);
        const points=field.flatMap(s=>[-3.7,.63].flatMap(x=>[-.55,.55].flatMap(side=>
@@ -5204,21 +5231,42 @@ const View=(()=>{
          const fit=Math.min(1,aspect*1.09)*Math.max(halfWidth/aspect,3.25)/Math.max(12,distance-9);
          tangent=Math.max(natural,fit,.022)
        }
-       // From this fixed seat the board obscures part of the far turn.
-       // Ease out to the full broadcast instead of magnifying a board corner.
-       const wall=Cup.R-84.78,ray=sub(target,eye);
-       if(target[2]<wall){
-         const k=(wall-eye[2])/ray[2],x=eye[0]+k*ray[0],y=eye[1]+k*ray[1];
-         const cover=ease(-164,-114,x)*(1-ease(-13,32,x))*(1-ease(22.8,29,y));
-         if(cover>0){
-           const corners=[-120,-10].flatMap(u=>[3,23].map(v=>[u,v,wall]));
-           const board=frameBounds(eye,[-65,13,wall],corners,.86,.66);
-           const axis=unit(sub(board.target,eye));
-           target=mix(target,add(eye,mul(axis,Math.hypot(...ray))),cover);
-           tangent+=cover*Math.max(0,tan(board.fov*PI/360)-tangent)
-         }
+       // Intersect sight lines with the physical front of the board.
+       const wall=Cup.R-84.78;
+       function coverAt(point){
+         if(point[2]>=wall)return 0;
+         const k=(wall-eye[2])/(point[2]-eye[2]);
+         const x=eye[0]+k*(point[0]-eye[0]),y=eye[1]+k*(point[1]-eye[1]);
+         return ease(-157,-120,x)*(1-ease(-10,27,x))*(1-ease(22.7,25,y))
        }
-       return {...look(eye,target,Math.atan(tangent)*360/PI),telephoto:true}
+       const cover=coverAt(target),hiddenRunners=new Set();
+       for(const s of group){
+         if(coverAt(pt(s.d-1.4,s.l,1.25))>.9)hiddenRunners.add(s.e.i)
+       }
+       const ray=sub(target,eye),distance=Math.hypot(...ray);
+       const scale=Math.min(1,aspect*1.09);
+       if(focus>=0)tangent=Math.max(tangent,scale*Math.max(1.94,2.12/aspect)/(distance-2));
+       if(rotate){
+         // Limit the pan by the projected nose and tail, including mirrored courses.
+         const right=unit(cross(ray,Y)),direction=Math.sign(rotate)*(venue.right?-1:1);
+         const half=aspect*tangent/scale;
+         let offset=Math.abs(rotate)*half;
+         const edges=focus<0?[target]:[-3.25,.32].map(x=>pt(pick.d+x,pick.l,1.28));
+         for(const point of edges){
+           const v=sub(point,eye),z=dot(v,unit(ray));
+           const x=direction*dot(v,right)/z;
+           offset=Math.min(offset,Math.max(0,(half*.96-x)/(1+half*.96*x)))
+         }
+         target=add(target,mul(right,-direction*distance*offset))
+       }
+       if(cover>0){
+         const corners=[-120,-10].flatMap(u=>[3,23].map(v=>[u,v,wall]));
+         const board=frameBounds(eye,[-65,13,wall],corners,.9,.72);
+         const axis=unit(sub(board.target,eye));
+         target=mix(target,add(eye,mul(axis,distance)),cover);
+         tangent+=cover*(tan(board.fov*PI/360)-tangent)
+       }
+       return {...look(eye,target,Math.atan(tangent)*360/PI),telephoto:true,watchBoard:cover>0,hiddenRunners}
      }
      case 'stand':{
        // Fixed elevated camera above the apron. The operator pans slightly ahead of the final turn.
@@ -5262,13 +5310,13 @@ const View=(()=>{
        return {...look(eye,p,(head?10.5:14.45)*zoom),solo:pick.e.i}
      }
      case 'shipWin':{
-       const u=clamp((t-pick.e.finish)/5.3);
        return look(pt(pick.d+7.6,pick.l+3.1-7.2*Cup.ease(1.6,2.65,t-pick.e.finish),2.82),pt(pick.d-1.12,pick.l,1.45),Math.max(22,16/Math.max(.42,aspect)))
      }
      case 'winner':{
-       let occupied=group.filter(s=>s.e!==pick.e&&Math.abs(s.d-pick.d)<3.6&&s.l>pick.l&&s.l-pick.l<8);
-       const side=occupied.length&&pick.l>3?-1:1;
-       return look(pt(pick.d+1.35,pick.l+side*9.7,side>0?2.09:2.53),pt(pick.d-1.27,pick.l,1.31),18.9)
+       const elapsed=t-pick.e.finish;
+       const angle=.72-.34*ease(.2,5,elapsed)+.6*ease(5,11,elapsed);
+       const eye=pt(pick.d-1.3+12*sin(angle),pick.l+12*cos(angle),2.8+1.4*ease(5,11,elapsed));
+       return {...look(eye,pt(pick.d-1.35,pick.l,1.48),Math.max(19,23/aspect*Math.min(1,aspect*1.09))),telephoto:true}
      }
      case 'finishRun':return look(aim(2,23,4.25),aim(-2.6,Math.max(4,l),1.18),19);
      case 'tower':return look(aim(8-24*part,39,10.5+4*part),aim(-wide*.65,d<180?9:4.8,1),d<180?36:14);
@@ -5620,7 +5668,7 @@ const AudioTrack=(()=>{
    const bend=.62*burst(d-1500,152,309,558);
    return Math.min(1.82,standsLevel(d)+gate+gasp+pass+move+bend+.38*Cup.ease(1800,2080,d)*(1-Cup.ease(2420,2500,d)))
  }
- function update(t=-1,d=0,v=0,rider=false,paused=false,mount=null,rate=1,sweepAt=null,miss=false){
+ function update(t=-1,d=0,v=0,rider=false,paused=false,mount=null,rate=1,sweepAt=null,miss=false,finishReplay=false){
    if(!ctx||!volume||ctx.state!=='running')return;
    let now=ctx.currentTime;
    if(hold!==paused){hold=paused;levels()}
@@ -5664,7 +5712,8 @@ const AudioTrack=(()=>{
      }
    }
    if(full()){
-     if(volume===2)cueMusic(d,t,live)
+     // Only the picture rewinds during automatic finish reviews.
+     if(volume===2)cueMusic(finishReplay?2400:d,t,live)
    }else if(volume===2&&(!live||t>.28&&d<2400)){
      if(next<now)next=now+.01;
      let spb=20/[106,126,142,158][power+1];
@@ -7155,7 +7204,7 @@ function showEntries(profileMode,sorting=false){
  heading.innerHTML=profileMode?'':titles+titles;
  for(const el of [heading,$('entries')])el.dataset.rounds=rounds;
  $('entries').style.setProperty('--rows',shown.length/2);
- $('entries').innerHTML=shown.map(e=>'<button class="entry" data-i="'+e.i+'">'+(profileMode?'':num(e))+silk(e.h)+pairing(e.h)+'<small>'+e.h.style+'</small>'+score(e)+(profileMode?'':'<span class="form" data-state="'+e.condition+'">'+e.condition+'</span><span class="price">'+e.odds.toFixed(1)+'倍<em>（'+e.pop+'人）</em></span>')+'<span class="star">' +(profileMode?'›':'☆')+'</span></button>').join('');
+ $('entries').innerHTML=shown.map(e=>'<button class="entry" data-i="'+e.i+'">'+(profileMode?'':num(e))+silk(e.h)+pairing(e.h)+'<small data-style="'+e.h.style+'">'+e.h.style+'</small>'+score(e)+(profileMode?'':'<span class="form" data-state="'+e.condition+'">'+e.condition+'</span><span class="price">'+e.odds.toFixed(1)+'倍<em>（'+e.pop+'人）</em></span>')+'<span class="star">' +(profileMode?'›':'☆')+'</span></button>').join('');
  const list=Array.from($('entries').children);
  function mark(){
    $('favTip').innerHTML=profileMode?'馬名を選ぶと、特徴と代表レースが見られます。':focus<0?'馬名でプロフィール　☆で追跡':'<b>★ '+race.entries[focus].h.name+'</b> を追跡　★で解除';
@@ -7237,10 +7286,10 @@ function setCamera(m,go=true){
  }
  $('focusSelect').value=String(focus);
  manualFocus=false;mode=m;$('viewSelect').value=m;closeCameras();
- $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=1;renderNeeded=true;lastUI=-1;
+ $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=m==='box'&&course().right?(focus<0?.05:.024):1;renderNeeded=true;lastUI=-1;
  refreshPick();
  if(m==='standard'&&go)message('馬をタップで追跡　ドラッグで回転　ピンチで拡大');
- if(m==='box'&&go)message('馬主席　馬を選択してピンチ・ホイールで拡大');
+ if(m==='box'&&go)message('馬主席　左右ドラッグで視点移動　ピンチ・ホイールでズーム');
  if(m==='line'&&go&&t<race.win-1.6)moveTo(race.win-1.55);
  if(singleShot(m)&&go){
    if(focus<0&&t>0)choose(race.sample(t)[0].e.i);
@@ -7256,7 +7305,11 @@ function choose(i){
  if((i!==focus||!manualFocus)&&oldCamera&&(mode==='standard'||mode==='box')){
    manualFocus=true;focusPan={from:oldCamera,start:performance.now()}
  }
- if(i<0&&mode==='box')zoom=Math.max(.05,zoom);
+ if(mode==='box'){
+   turn=0;
+   if(course().right&&focus<0&&zoom===.05&&i>=0)zoom=.024;
+   if(i<0)zoom=Math.max(.05,zoom)
+ }
  focus=i;$('focusSelect').value=String(i);refreshPick();
  lastUI=-1;renderNeeded=true;controls()
 }
@@ -7464,7 +7517,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:57,course:course().name,replay:replayData(),
+ return {legendCup:58,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -7666,7 +7719,7 @@ const dots=new Map();
 let trackerTime=-100;
 function packView(group){
  const d=group[0].d;
- pack.hidden=!!inquiry||!!stage||slow||paused||singleShot(mode)||d<180||d>course().D-350;
+ pack.hidden=!!oldCamera?.watchBoard||!!inquiry||!!stage||slow||paused||singleShot(mode)||d<180||d>course().D-350;
  if(pack.hidden)return;
  const step=t-trackerTime,blend=step<0||step>.7?1:1-Math.exp(-step*11);
  trackerTime=t;
@@ -7809,6 +7862,10 @@ function resolveFilm(){
  if(!verdict.board)return true;
  board(race.blanks.size?'judging':'arrival');return false
 }
+const victoryDuration=MusicBank.victory.duration;
+function clearVictory(){
+ return !verdict.close&&!verdict.second&&!verdict.board&&!verdict.inquiry
+}
 function advanceShow(dt){
  if(inquiry){
    const clip=inquiry;
@@ -7828,7 +7885,6 @@ function advanceShow(dt){
    if(verdict.board&&t>=race.win+1.13){slow=false;return resolveFilm()}
    return t>race.win+1.13
  }
- if(replay&&!verdict.board)return t>Math.max(race.end+2.6,race.results[0].shipGP?race.win+5.25:0);
  if(onBoard()){
    boardTime+=dt;
    const delay={judging:calls.verdict.judging?.window||3.3,arrival:calls.verdict.arrival?.window||1.22,stewards:4.25,revised:calls.verdict.revised?.window||3.2,official:calls.verdict.confirm?.window||3.45};
@@ -7847,7 +7903,9 @@ function advanceShow(dt){
      $('flag').textContent=verdict.close?'PHOTO':'GOAL';$('flag').style.background='#865624';
      setSpeed(1,false);lastUI=-1
    }
-   if(t>=race.win+(calls.liveTitle?7.85:race.results[0].shipGP?5.25:3.22))cut('slow')
+   if(clearVictory()||replay&&!verdict.board)return t>=Math.max(race.end+.6,race.win+victoryDuration+1.2);
+   const runOn=calls.liveTitle?7.85:verdict.second?3.22:5.95;
+   if(t>=race.win+runOn)cut('slow')
  }else if(stage==='slow'){
    if(t>=race.win)reviewLine('first');
    if(t>=race.win+(verdict.second?.54:.95)){
@@ -7864,7 +7922,7 @@ function advanceShow(dt){
 let rankSide='',rankCandidate='',clearSince=0,rankShot='';
 function placeRanks(group,project,now){
  const list=$('leaders'),button=$('rankSwitch');
- button.hidden=!!inquiry||pending()||group[0].d<210||!!stage||slow||lastShot==='rider'||['study','face','hind'].includes(lastShot);
+ button.hidden=lastShot==='box'&&oldCamera?.watchBoard||!!inquiry||pending()||group[0].d<210||!!stage||slow||lastShot==='rider'||['study','face','hind'].includes(lastShot);
  const hide=()=>{list.hidden=true;rankSide=''};
  if(button.hidden){
    rankCandidate='';hide();return
@@ -7934,7 +7992,7 @@ function callLight(group){
  const age=t-hit.at,attack=strong?.14:.22,life=strong?1.28:1.48;
  if(age>=life)return null;
  const gain=gentle.matches?.23:[0,.79,1.06,1.52][hit.power];
- return {id:hit.id,age,strong,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
+ return {id:hit.id,age,strong,sparks:!gentle.matches,light:gain*ease(0,attack,age)*(1-ease(attack,life,age)),sweep:strong?age/.46:-1}
 }
 function markers(group,pick,project,pulse){
  const above=s=>{
@@ -8080,8 +8138,10 @@ function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
  const shot=stage==='photo'||slow&&mode==='line'?'photo':stage?'line':mode;
- const shipShot=shot==='auto'&&!inquiry&&race.results[0].shipGP&&t>=race.win+.12&&t<race.win+5.3;
- let cam=View.camera(subjects,t,shipShot?'shipWin':shot,shipShot?race.results[0].i:focus,turn,zoom,innerWidth/innerHeight,tilt,
+ const followWinner=(shot==='auto'||shot==='turf')&&!inquiry&&!slow&&t>=race.win+.12&&clearVictory();
+ const winner=race.results[0];
+ const lens=followWinner?(winner.shipGP?'shipWin':'winner'):shot;
+ let cam=View.camera(subjects,t,lens,followWinner?winner.i:focus,turn,zoom,innerWidth/innerHeight,tilt,
    shot==='auto'&&!inquiry?calls.panAt(t,group):null,manualFocus);
  // Pan in real time even while paused. Advance the origin with the field,
  // so selecting another horse never freezes the race or moves the box seat.
@@ -8108,11 +8168,11 @@ function render(now,delta){
  cam.anchor=Cup.track(group[0].d,0);oldCamera=cam;lastShot=cam.shot;
  const pulse=callLight(group);
  let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
- drawWeather();hud(group,pick,project,now,pulse);
+ drawWeather();hud(group,pick,project,now,cam.hiddenRunners?.has(pulse?.id)?null:pulse);
  hitTargets=[];
  if(tapView(shot)&&!inquiry&&!stage){
    for(const s of group){
-     if(s.e.i===cam.own)continue;
+     if(s.e.i===cam.own||cam.hiddenRunners?.has(s.e.i))continue;
      const distance=Math.hypot(...Geo.sub(s.pos,cam.eye));
      for(const [dx,dy,r] of [[-.43,1.77,.47],[-1.53,1.25,.74],[-2.39,1.24,.61],[-1.39,2.05,.54],[-2.24,.56,.36],[-.97,.58,.36]]){
        const p=Cup.track(s.d+dx,s.l),q=project([p[0],p[1]+dy,p[2]]),edge=project([p[0],p[1]+dy+r,p[2]]);
@@ -8120,7 +8180,7 @@ function render(now,delta){
      }
    }
  }
- AudioTrack.update(t,group[0].d,pick.v,mode==='rider',paused,pick,speed,race.sweep?.time,calls.bigMiss);
+ AudioTrack.update(t,group[0].d,pick.v,mode==='rider',paused,pick,speed,race.sweep?.time,calls.bigMiss,stage==='slow'||stage==='photo');
  if(!inquiry&&!finishedHorn&&t>=race.win){finishedHorn=true;AudioTrack.effect('win')}
  renderNeeded=false
 }
@@ -8193,7 +8253,14 @@ field.addEventListener('pointermove',e=>{
    renderNeeded=true;return
  }
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(mode==='box'||mountView(mode)){if(Math.hypot(dx,dy)>8)drag.moved=true;return}
+ if(mode==='box'||mountView(mode)){
+   if(Math.hypot(dx,dy)>8)drag.moved=true;
+   if(mode==='box'&&drag.moved&&!oldCamera?.watchBoard){
+     turn=clamp(drag.from+2*dx/innerWidth,-1,1);
+     renderNeeded=true
+   }
+   return
+ }
  if(drag.moved||mode==='standard'&&Math.abs(dy)>(drag.touch?10:4)||Math.abs(dx)>(drag.touch?15:4)&&Math.abs(dx)>Math.abs(dy)){
    drag.moved=true;
    exitSequence();if(!orbitShot(mode))setCamera('standard',false);
