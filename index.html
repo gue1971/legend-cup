@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="64">
+<html lang="ja" data-version="65">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -289,8 +289,6 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
 .crown tr.out{opacity:.6}.crown .out:not(.out+.out){border-top:2px solid #cf8457}
 #velocity{display:inline-block;padding:.16em .8em .25em;background:#0a1f1fe8;color:#d8efed;font-size:clamp(10px,1vw,17px);line-height:1.1;border-bottom:2px solid var(--gold);margin:.16em 0 .4em}
 #velocity b{font:italic 700 1.65em Arial;color:white}
-#pack{position:absolute;left:50%;transform:translateX(-50%);bottom:1.5%;width:min(64vw,85vh,900px);height:auto;background:linear-gradient(90deg,transparent,#c9d7ce9c 7%,#c9d7ce9c 93%,transparent);filter:drop-shadow(0px 1px 4px #0005);pointer-events:none}
-.clean #pack,#live:has(#bottom:not(.dormant)) #pack{display:none}
 #leaders.expanded.twoColumns{grid-template-rows:repeat(var(--size,9),auto)}
 #finish .result{gap:.48em;padding-inline:.5em}
 #finish .result small{color:#edd6a2}
@@ -305,7 +303,6 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
  #weather,.summary{font-size:12px;text-align:left}
  #weather{border:0;border-left:3px solid var(--gold)}
  #weather br{display:none}#weather b{margin-left:1.5em}
- #pack{width:98vw;bottom:6%}
  #totals{font-size:12px;gap:.7em;padding:.8em}
  .conditions{font-size:11px}
  #onAir{font-size:.88em}
@@ -318,8 +315,6 @@ button.result:hover{background:#ffffff15;color:#ffdd91}
  #trackState{font-size:.73em}
 }
 @media(max-height:540px){
- #pack{width:min(65vw,106vh);bottom:1%}
- #live:has(#pack:not([hidden])) #announce{bottom:18%}
  #continueRoad{margin-top:.36em}
 }
 #ranking{white-space:nowrap}
@@ -961,8 +956,13 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-w,100%);height:var(--screen-h,100%);right:auto;bottom:auto}
 #camPref{display:flex;align-items:center;gap:.6em;white-space:nowrap;color:#d7e4e1;font-size:13px}
 #defaultCam{color:var(--gold);background:#092624;padding:.6em;border-color:#93b6a869}
+/* With the lower tracker removed, the commentary sits near the bottom
+   edge during the broadcast and rises only as far as the controls require. */
+#announce,#sequence{
+ bottom:max(4.5vh,calc(env(safe-area-inset-bottom,0px) + 14px));
+}
 #live:has(#bottom:not(.dormant)) :is(#announce,#sequence){
- bottom:max(20%,calc(var(--controls-height,94px) + 7px))
+ bottom:calc(var(--controls-height,94px) + 10px)
 }
 #timeline{position:relative;display:flex;align-items:center;height:40px}
 #timeline #seek{display:block;height:24px;margin:0;touch-action:none;transform:translateY(5px)}
@@ -1146,7 +1146,6 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div class="leaders" id="leaders"></div>
  </div>
  <div id="minimap"><canvas id="map" width="520" height="194"></canvas></div>
- <canvas id="pack" width="1200" height="160" hidden></canvas>
 
  <div id="callSparks" hidden aria-hidden="true"></div>
  <div id="patrolPins" hidden><span id="actorPin">↓</span><span id="otherPin">○</span></div>
@@ -3623,6 +3622,9 @@ const Runners=(()=>{
        ...[0,.18,.36,.5,.64,.82,1].map(bendRow),
        lower(.45,.048,.78),lower(.7,.041,.88),lower(.9,.036,.96),lower(1,.033,1)];
      if(h.silk===1||h.silk===2){
+       // The yellow yoke also covers the small armhole overlap where the
+       // sleeve curves into the torso. The solid cap closes the seam.
+       if(h.silk===1)g.ball(mix(sh,shoulder,.095),.077,.077,.071,pattern,0,detailed?16:10,8);
        g.loft(rows,white,detailed?24:12,5,Geo.Z,uv)
      }else{
        // Keep the colour edges sharp even in close-ups. Add two closely
@@ -3847,6 +3849,7 @@ const Tokyo=(()=>{
      const [base,mark,arm,band,kind]=Cup.silks[i];
      const [x,y]=fabric(i);
      rect(x-3,y-3,326,186,base);
+     if(kind==='zig')rect(x-3,y-3,326,3,mark);
      const panelX=u=>160*(Math.asin(Cup.clamp(u,-1,1))/Math.PI+.5);
      for(let k=0;k<2;k++){
        const a=x+k*160;
@@ -3854,7 +3857,10 @@ const Tokyo=(()=>{
          const v=(j+.5)/180;
          const strip=(lo,hi)=>{
            const l=panelX(lo),r=panelX(hi);
-           if(r>l)rect(a+l,y+j,r-l,1,mark)
+           if(r>l){
+             const left=k===0&&l===0?3:0,right=k===1&&r===160?3:0;
+             rect(a+l-left,y+j,r-l+left+right,1,mark)
+           }
          };
          if(kind==='cross'){
            const crossAt=i===2?.46:.52;
@@ -3879,10 +3885,13 @@ const Tokyo=(()=>{
          }else if(kind==='zig'){
            // Three pointed lobes on both front and back, with the yellow
            // shoulder yoke continuing to the side seams.
-           if(v<.235)strip(-1,1);
-           else if(v<.49){
-             const radius=.29*(.49-v)/.255;
-             for(const center of [-.65,0,.65])strip(center-radius,center+radius)
+           if(v<.25)strip(-1,1);
+           else if(v<.445){
+             const radius=.337*(.445-v)/.195;
+             for(const center of [-.66,0,.66])strip(center-radius,center+radius);
+             // The shoulder over the armhole stays yellow around the side.
+             const side=.12*Math.max(0,(.35-v)/.10);
+             strip(-1,-1+side);strip(1-side,1)
            }
          }
        }
@@ -3896,14 +3905,18 @@ const Tokyo=(()=>{
      const [sx,sy,sw,sh]=fabric(i,true);
      rect(sx-3,sy-3,sw+6,sh+6,arm);
      if(kind==='zig'){
-       rect(sx-2,sy-2,sw+4,sh*.17+2,mark);
-       for(let j=0;j<4;j++){
-         const mid=sx+sw*(j+.5)/4;
-         c.fillStyle=mark;c.beginPath();
-         c.moveTo(mid-sw*.105,sy+sh*.17);
-         c.lineTo(mid,sy+sh*.29);
-         c.lineTo(mid+sw*.105,sy+sh*.17);
-         c.closePath();c.fill()
+       // Fill the root, including the sampling margin, in yellow. The
+       // pointed lower edge continues around the sleeve as one yoke.
+       rect(sx-3,sy-3,sw+6,sh*.21+3,mark);
+       for(let j=0;j<sh;j++){
+         const v=(j+.5)/sh;
+         if(v<=.21||v>=.335)continue;
+         const radius=sw*.125*(.335-v)/.125;
+         for(let n=0;n<=4;n++){
+           const mid=sx+sw*n/4;
+           const lo=Math.max(sx-3,mid-radius),hi=Math.min(sx+sw+3,mid+radius);
+           rect(lo,sy+j,hi-lo,1,mark)
+         }
        }
      }else if(i===2){
        // One broad yellow stripe on the outer arm and another on its
@@ -8080,7 +8093,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:64,course:course().name,replay:replayData(),
+ return {legendCup:65,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -8113,7 +8126,6 @@ function startRace(again,photo=false,from=null){
  $('sequence').hidden=true;$('quit').textContent='終了';
  t=from??(photo?race.win-1.54:preStart.at);
  $('onAir').textContent=course().name;
- dots.clear();trackerTime=-100;
  initWeather();
  const first=race.thousand??race.splits[4], band=Cup.paceBand(first,race.ground);
  $('paceAlert').hidden=true;$('paceAlert').dataset.band=band;
@@ -8275,38 +8287,6 @@ function drawMap(group){
  map.textAlign='center';map.fillStyle='#fff';map.font='bold 25px sans-serif';
  const d=group[0].d;
  map.fillText(course().zone(d),260,102)
-}
-const pack=$('pack'),pen=pack.getContext('2d');
-// Continuous course-relative positions. Never snap to rows or reassign icons by rank.
-const dots=new Map();
-let trackerTime=-100;
-function packView(group){
- const d=group[0].d;
- pack.hidden=!!oldCamera?.watchBoard||!!inquiry||!!stage||slow||paused||singleShot(mode)||d<180||d>course().D-350;
- if(pack.hidden)return;
- const step=t-trackerTime,blend=step<0||step>.7?1:1-Math.exp(-step*11);
- trackerTime=t;
- const extent=Math.max(14,d-group.at(-1).d),outer=Math.max(8,...group.map(s=>s.l)),dir=course().right?-1:1;
- const targets=group.map(s=>({e:s.e,x:600+dir*(.5-(d-s.d)/extent)*1040,y:28+104*s.l/outer}));
- // Soft separation, bounded so that passing horses can still overlap.
- for(let pass=0;pass<3;pass++)for(let i=0;i<targets.length;i++){
-   const a=targets[i];
-   for(let j=0;j<i;j++){
-     const b=targets[j],dx=a.x-b.x,dy=a.y-b.y,len=Math.hypot(dx,dy);
-     if(len>=47)continue;
-     const k=.32*(47-len)/Math.max(2,len);
-     a.x+=dx*k;b.x-=dx*k;a.y+=dy*k;b.y-=dy*k
-   }
- }
- pen.clearRect(0,0,1200,160);
- for(const p of targets.sort((a,b)=>(a.e.i===focus)-(b.e.i===focus)||a.e.i-b.e.i)){
-   const e=p.e,prev=dots.get(e.i)||p;
-   const x=clamp(prev.x+blend*(p.x-prev.x),27,1173),y=clamp(prev.y+blend*(p.y-prev.y),27,133);
-   dots.set(e.i,{x,y});pen.beginPath();pen.arc(x,y,23,0,Math.PI*2);
-   pen.fillStyle=e.cap;pen.fill();pen.strokeStyle=e.i===focus?'#ffd568':e.frame===1?'#fff':'#122824';
-   pen.lineWidth=e.i===focus?6:e.frame===1?4:2.5;pen.stroke();
-   pen.font='900 31px Arial';pen.textAlign='center';pen.fillStyle=[0,4,7].includes(e.frame)?'#101718':'#fff';pen.fillText(e.num,x,y+11)
- }
 }
 const precipitation=$('rain'),wetPen=precipitation.getContext('2d');
 let drops=[];
@@ -8661,7 +8641,6 @@ function subtitle(cue){
  }
 }
 function hud(group,pick,project,now,pulse){
- packView(group);
  $('paceAlert').hidden=t<(race.thousand??race.splits[4]);
  placeRanks(group,project,now);
  let top=group[0],done=t>=race.win;
