@@ -1,5 +1,5 @@
 const cachePrefix = 'legend-cup-web-';
-const cacheName = cachePrefix + 'pwa-v47';
+const cacheName = cachePrefix + 'pwa-v48';
 const appRoot = new URL('./', self.location.href);
 const entry = new URL('index.html', appRoot).href;
 const assets = ["apple-touch-icon.png", "favicon-16.png", "favicon-32.png", "favicon-48.png", "favicon.ico", "icon-192.png", "icon-512.png", "manifest.json", "manifest.webmanifest", "maskable-512.png"];
@@ -35,22 +35,26 @@ self.addEventListener('fetch', event => {
   const navigation = request.mode === 'navigate' &&
     (url.pathname === appRoot.pathname || url.pathname === new URL(entry).pathname);
   if (!navigation && !assetUrls.has(url.href)) return;
+  // Installation already caches the versioned application. A warm start
+  // should never wait for GitHub Pages or the network to respond.
+  const key = navigation ? entry : request;
   event.respondWith((async () => {
-    const cache = await caches.open(cacheName);
-    if (!navigation) {
-      const cached = await cache.match(request);
-      if (cached) return cached;
-    }
+    let cache;
     try {
-      const response = await fetch(request);
-      if (navigation && response.ok && response.headers.get('Content-Type')?.includes('text/html')) {
-        await cache.put(entry, response.clone());
-      }
-      return response;
-    } catch (error) {
-      const cached = await cache.match(navigation ? entry : request);
+      cache = await caches.open(cacheName);
+      const cached = await cache.match(key);
       if (cached) return cached;
-      throw error;
+    } catch (error) {
+      // Storage may be unavailable in a restricted or low-space profile.
+      // The online application must still be usable.
+      console.warn('Legend Cup cache unavailable', error);
     }
+    const response = await fetch(request);
+    if (cache && response.ok && (!navigation || response.headers.get('Content-Type')?.includes('text/html'))) {
+      // Do not delay delivery of the document while storing its large body.
+      event.waitUntil(cache.put(key, response.clone()).catch(error =>
+        console.warn('Legend Cup cache write failed', error)));
+    }
+    return response;
   })());
 });
