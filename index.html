@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="59">
+<html lang="ja" data-version="60">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3578,13 +3578,19 @@ const Tokyo=(()=>{
    c.restore();
    for(let i=0;i<16;i++)label(i*128,200,128,128,'#ffffff','#d51e36',i+1,i<9?86:70)
    const ink=finishColors[cse.round];
-   // Four stretches of clipped foliage, with a darker base under the leaves.
+   // Leaf clusters wrap over the entire hedge, from root to root.
    const hedge=rand(430);
-   rect(0,340,2048,150,'#374b27');
-   for(let i=0;i<24000;i++){
-     const x=hedge()*2048,y=hedge()*143;
-     const value=(.62+.61*hedge())*(1.2-y*.003+.1*sin(x*.054)*cos(y*.08));
-     rect(x,340+y,2+hedge()*8,2+hedge()*5,'rgb('+[70,91,43].map(v=>Math.round(v*value)).join(',')+')')
+   rect(0,340,2048,150,'#304027');
+   const greens=Array.from({length:32},(_,i)=>'rgb('+[64,85,39].map(v=>Math.round(v*(.48+i*.037))).join(',')+')');
+   for(let i=0;i<4100;i++){
+     const x=hedge()*2048,y=hedge()*150;
+     const shade=4+hedge()*14+3*sin(x*.085)*cos(y*.14);
+     for(let k=0;k<10;k++){
+       const v=y+hedge()*13-6;
+       if(v<3||v>146)continue;
+       c.fillStyle=greens[Math.floor(shade+hedge()*10)];
+       c.beginPath();c.ellipse(x+hedge()*17-8,340+v,1.4+hedge()*2.3,1.3,hedge()*PI,0,TAU);c.fill()
+     }
    }
    // Dedicated starting gantry lettering. The two green spans have separate plates.
    if(cse.round===1){
@@ -4189,20 +4195,48 @@ const Tokyo=(()=>{
    }
    // Follow the outermost rail, including the two branches. The land
    // between the Tokyo chute and the first turn stays open to the boxes.
-   function hedgeSection(line,d,e){
-     const top=u=>2.75+.55*sin(u*.033)+.16*sin(u*.32);
-     const point=(u,l,h)=>add(line(u,l),[0,h,0]);
-     const a=point(d,40,top(d)),b=point(e,40,top(e));
-     const c=point(d,43,top(d)-.06),f=point(e,43,top(e)-.06);
-     const uv=[(4+512*Math.floor(grove()*4))/2048,344/2048,503/2048,133/2048];
-     g.quad(a,b,point(e,40,-.65),point(d,40,-.65),[.93,1,.92],6,uv);
-     g.quad(c,f,b,a,[1.32,1.29,1.18],6,uv);
-     g.quad(f,c,point(d,43,-.9),point(e,43,-.9),[.75,.82,.78],6,uv);
-     g.quad(point(d,34,-.012),point(e,34,-.012),point(e,37,-.012),point(d,37,-.012),'#aca894');
-     if(line===route){
-       const ground=u=>{const [x,,z]=line(u,56);return [x,-.14,z]};
-       g.quad(point(d,32,-.02),point(e,32,-.02),point(e,43,-.03),point(d,43,-.03),'#648244',4,[0,-2,1,1],Y);
-       g.quad(point(d,43,-.03),point(e,43,-.03),ground(e),ground(d),'#4c6b36',4,[0,-2,1,1],Y)
+   const leaves=rand(1684),leafUV=[1711/2048,1796/2048,318/2048,238/2048];
+   // Offset, height and daylight around a clipped, rounded shrub.
+   const profile=[[-.88,0,.45],[-1,.33,.78],[-.96,.79,.97],[-.79,.94,1.13],
+     [-.46,.99,1.21],[0,1,1.26],[.48,.99,1.22],[.82,.93,1.08],[.98,.78,.91],[1,.35,.69],[.86,0,.41]];
+   function hedgeSection(line,d,e,first,last){
+     const count=Math.ceil(e-d),n=profile.length;
+     let prev;
+     for(let i=0;i<=count;i++){
+       const u=d+(e-d)*i/count,base=g.n;
+       const edge=Math.min(first?u-d:3,last?e-u:3);
+       const taper=1-Math.min(1,edge/Math.min(1.8,e-d));
+       const width=(1.47+.12*sin(u*.37)+.05*cos(u*2.1))*(1-.61*taper*taper);
+       const height=(2.37+.29*sin(u*.033)+.13*sin(u*.39)+.055*cos(u*2.37))*(1-.23*taper*taper);
+       const center=41.45+.15*sin(u*.14);
+       const point=(x,y)=>add(line(u,center+x*width),[0,y*height-.31,0]);
+       const light=1+.065*sin(u*.58)+.038*cos(u*1.96);
+       const tex=1-Math.abs((u/96%2+2)%2-1);
+       for(let j=0;j<n;j++){
+         const [x,y,k]=profile[j],v=k*light;
+         g.vertex(point(x+.028*sin(5*u+j),y+.014*sin(2*u-j)),Y,[v,v,v*.98],
+           (10+2028*tex)/2048,(480-130*j/(n-1))/2048,10);
+         if(i&&j)g.face(prev+j-1,base+j-1,base+j,prev+j)
+       }
+       if(first&&!i||last&&i===count){
+         // Fan across the end, including the bottom edge below turf.
+         const hub=g.n;
+         g.vertex(point(0,.48),Y,[.85,.87,.82],.5,415/2048,10);
+         for(let j=0;j<n;j++){
+           const [x,y,k]=profile[j];
+           g.vertex(point(x+.028*sin(5*u+j),y+.014*sin(2*u-j)),Y,[k,k,k],.5+x*.013,(463-y*92)/2048,10)
+         }
+         for(let j=0;j<n;j++)g.face(hub,hub+1+j,hub+1+(j+1)%n,hub)
+       }
+       prev=base;
+       if(!i)continue;
+       // A few irregular leaf sprays break the ruled silhouette.
+       for(let k=0;k<2;k++){
+         const x=k?leaves()*1.4-.7:-.97,y=k?.93:.42+.38*leaves();
+         const h=.23+.31*leaves(),w=.32+.37*leaves(),a=line(u,center)[3]+.8*leaves()-.4;
+         const dir=[w*cos(a),0,-w*sin(a)],p=point(x,y),q=add(p,[0,h*.45,0]),r=add(p,[0,-h*.55,0]);
+         g.quad(sub(q,dir),add(q,dir),add(r,dir),sub(r,dir),k?[1.29,1.33,1]:[1,1,.84],6,leafUV)
+       }
      }
    }
    function observationTower(p){
@@ -4222,25 +4256,33 @@ const Tokyo=(()=>{
      g.pose()
    }
    function perimeter(line,from,to){
+     function planted(d){
+       if(d<from||d>=to)return false;
+       const p=line(d,41);
+       return right?!(p[2]<-315&&Math.abs(p[0])<85):!(p[0]>260&&p[2]>-95)
+     }
      for(let first=from;first<to;first+=48){
        const start=g.count,limit=Math.min(first+48,to);
        for(let d=first;d<limit;d+=6){
+         if(!planted(d))continue;
          const e=Math.min(d+6,limit);
-         const p=line(d,41);
-         if(!right&&p[0]>260&&p[2]>-95)continue;
-         if(right&&p[2]<-315&&Math.abs(p[0])<85)continue;
-         if(sin(d*.023)>.94)continue;
-         hedgeSection(line,d,e);
+         hedgeSection(line,d,e,!planted(d-6),!planted(d+6));
          const t=line(d+grove()*4,48+grove()*7);
          const height=(right?7:10)+grove()*5+1.8*sin(d*.061);
          const width=height*(.32+grove()*.24);
          tree([t[0],-.14,t[2]],t[1]+height,width,[.86+grove()*.36,.9+grove()*.24,.76+grove()*.33],true);
+         const bush=line(d+2,45+3*leaves());
+         tree([bush[0],-.14,bush[2]],bush[1]+2.8+leaves()*2,3.5+leaves()*2,[.98,1.11,.85]);
          if(!right||grove()>.46){
            const back=line(d+3,62+grove()*13);
            tree([back[0],-.12,back[2]],height+3+grove()*5,6+grove()*3,[.75,.87,.83])
          }
        }
-       if(g.count>start)section(line((first+limit)/2,54),62,start)
+       if(g.count>start){
+         const mid=(first+limit)/2;
+         section(line(mid,54),62,start);
+         sections.at(-1).hedge=line(mid,40)
+       }
      }
    }
    perimeter(route,right?begin:130,join);
@@ -4290,9 +4332,14 @@ const Tokyo=(()=>{
      for(const l of [0,32]){
        const p=route(d,l),q=route(next,l);
        // Cut the turf banks back to ground level away from the junctions.
-       const edge=l===0?-12:44;
+       const edge=l===0?-12:56;
        const base=d=>{const [x,,z]=route(d,edge);return [x,-.14,z]};
-       if(clearance(p)>33)g.quad(p,q,base(next),base(d),'#6f9142',4,[0,-2,1,1],Y);
+       // The outer grass bank continues behind openings in the planting.
+       if(l===32){
+         const rim=u=>add(route(u,45),[0,-.03,0]);
+         g.quad(p,q,rim(next),rim(d),'#5b803f',4,[0,-2,1,1],Y);
+         g.quad(rim(d),rim(next),base(next),base(d),'#648c42',4,[0,-2,1,1],Y)
+       }else if(clearance(p)>33)g.quad(p,q,base(next),base(d),'#6f9142',4,[0,-2,1,1],Y);
        if(l===0&&(clearance(q)<32||clearance(p)<32))continue;
        rail(p,q,l)
      }
@@ -4508,7 +4555,7 @@ const Tokyo=(()=>{
    function sign(lo,hi,u,width){
      const mid=(lo+hi)/2,w=hi-lo;
      g.box(.16,3.93,mid,.105,.88,w,green);
-     g.decal([.22,4.33,hi],[.22,4.33,lo],[.22,3.53,lo],[.22,3.53,hi],u,500,width,70);
+     g.decal([.25,4.33,hi],[.25,4.33,lo],[.25,3.53,lo],[.25,3.53,hi],u,500,width,70);
      for(const y of [3.5,4.36])g.box(.17,y,mid,.14,.052,w,'#94ad98');
      for(const z of [lo,hi]){
        g.box(.16,3.92,z,.14,.92,.055,green);
@@ -4732,6 +4779,14 @@ const View=(()=>{
      col=mix(col,interior.rgb*.69,.32*interior.a*smoothstep(.42,.85,tex.y));
      col+=.038*step(.46,fract(posW.x/6.));
      col+=vec3(.04,.045,.05)*step(.984,fract(tex.y*4.));
+   }else if(tex.z>9.5){
+     // A finer layer of leaves shares the hedge strip. Keep the original
+     // derivatives across the mirrored repeats to avoid seams in the mips.
+     vec2 uv=tex.xy*vec2(3.3,3.7);
+     vec2 fine=abs(fract(uv*0.5)*2.-1.);
+     fine=vec2(.005,.17)+fine*vec2(.99,.062);
+     vec4 leaf=textureGrad(sheet,fine,dFdx(uv)*vec2(.99,.062),dFdy(uv)*vec2(.99,.062));
+     col=C*texture(sheet,tex.xy).rgb*clamp(.51+leaf.g*1.54,.74,1.38);
    }else if(tex.z>8.5){
      // A single facade surface prevents thin window strips flickering.
      vec2 cell=vec2(posW.x+posW.z,posW.y)/vec2(3.1,3.04);
@@ -4921,7 +4976,8 @@ const View=(()=>{
    }
    // Use more of the depth buffer for the course in high, long shots.
    function nearClip(cam){
-     if(cam.shot==='box'&&cam.fov<8)return Math.min(8,Math.hypot(...sub(cam.target,cam.eye))*.024);
+     if(cam.shot==='standard')return clamp((cam.eye[1]-8)*.024,.48,8);
+     if(cam.shot==='box'&&(cam.gateClose||cam.fov<8))return Math.min(8,Math.hypot(...sub(cam.target,cam.eye))*.024);
      return cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8)
    }
    function develop(cam){
@@ -5162,7 +5218,10 @@ const View=(()=>{
        if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
-       gl.uniform2f(scene.u.clearView,s.trackBed||s.distanceMarkers||orbit&&s.winningPost?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       // The depth cut for foreground obstacles would slice the hedge open
+       // even when looking down the rail from the track side.
+       const inside=s.hedge&&dot(sub(eye,s.hedge),sub(s.pos,s.hedge))<=0;
+       gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||orbit&&s.winningPost?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
        if(s.count)env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
          crowd[z<136?1:0](s);
@@ -5182,7 +5241,7 @@ const View=(()=>{
  }
  // Shots keyed to metres, so playback speed never changes the director's cuts.
  const cuts=[[0,'start'],[52,'tower'],[180,'side'],[315,'bend'],[445,'lead'],[571,'sky'],[734,'back'],[875,'side'],[988,'stand'],[1103,'tower'],[1234,'low'],[1350,'sky'],[1480,'pan']];
- function camera(group,t,mode,focus,rotate=0,zoom=1,aspect=16/9,tilt=0,commentary=null,manualFocus=false){
+ function camera(group,t,mode,focus,rotate=0,zoom=1,aspect=16/9,tilt=0,commentary=null,manualFocus=false,gateStart=null){
    let first=group[0],d=first.d,last=group.at(-1),pick=group.find(s=>s.e.i===focus)||first;
    let shot=mode,part=0;const {D,home}=Cup.course;
    if(mode==='auto'){
@@ -5420,6 +5479,27 @@ const View=(()=>{
          const axis=unit(sub(board.target,eye));
          target=mix(target,add(eye,mul(axis,distance)),cover);
          tangent+=cover*(tan(board.fov*PI/360)-tangent)
+       }
+       // A zoom from the box alone leaves the 2000 m stalls aligned behind
+       // each other. Move round to the front, then rejoin the fixed seat.
+       if(gateStart!==null&&!venue.right&&t<5.5){
+         const approach=ease(gateStart+.15,-.85,t),push=approach*(1-ease(.7,5.5,t));
+         const lane=focus<0?(Cup.gates(0)+Cup.gates(group.length-1))/2:pick.l;
+         const along=focus<0?d:pick.d;
+         const aim=pt(along-.65,lane,1.68);
+         const front=pt(along+19.5,lane+(emperor?-6:6),3.6);
+         const half=scale*Math.max(focus<0?3.14:2.9,1.9/aspect)*Math.sqrt(zoom/(focus<0?.05:.024));
+         const pan=mul(unit(cross(sub(aim,front),Y)),-rotate*half*aspect/scale*.76);
+         const center=mix(target,add(aim,pan),push);
+         const far=sub(eye,target),near=sub(front,aim);
+         const axis=unit(mix(unit(far),unit(near),push));
+         // Interpolate distance and framed height separately so apparent
+         // size stays continuous even as the lens changes direction.
+         const farRange=Math.hypot(...far),range=farRange*(Math.hypot(...near)/farRange)**push;
+         const wide=farRange*(.46+(tangent-.46)*approach);
+         const radius=wide*(half/wide)**push;
+         return {...look(add(center,mul(axis,range)),center,Math.atan2(radius,range)*360/PI),
+           telephoto:true,gateClose:true,hiddenRunners}
        }
        return {...look(eye,target,Math.atan(tangent)*360/PI),telephoto:true,watchBoard:cover>0,hiddenRunners}
      }
@@ -7441,8 +7521,8 @@ function setCamera(m,go=true){
  }
  $('focusSelect').value=String(focus);
  manualFocus=false;mode=m;$('viewSelect').value=m;closeCameras();
- $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=m==='box'&&course().right?(focus<0?.05:.024):1;
- gateZoom=m==='box'&&!course().right&&t<0;
+ $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=m==='box'&&(course().right||t<=0)?(focus<0?.05:.024):1;
+ gateZoom=m==='box'&&!course().right&&t<=0;
  renderNeeded=true;lastUI=-1;
  refreshPick();
  if(m==='standard'&&go)message('馬をタップで追跡　ドラッグで回転　ピンチで拡大');
@@ -7464,7 +7544,7 @@ function choose(i){
  }
  if(mode==='box'){
    turn=0;
-   if(course().right&&focus<0&&zoom===.05&&i>=0)zoom=.024;
+   if((course().right||gateZoom)&&focus<0&&zoom===.05&&i>=0)zoom=.024;
    if(i<0)zoom=Math.max(.05,zoom)
  }
  focus=i;$('focusSelect').value=String(i);refreshPick();
@@ -7674,7 +7754,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:59,course:course().name,replay:replayData(),
+ return {legendCup:60,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -8295,16 +8375,12 @@ function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
  const shot=stage==='photo'||slow&&mode==='line'?'photo':stage?'line':mode;
- if(gateZoom){
-   const progress=ease(preStart.at+.15,-.72,t);
-   zoom=Math.pow(focus<0?.05:.024,progress);
-   if(progress===1)gateZoom=false
- }
+ if(t>=5.5)gateZoom=false;
  const followWinner=(shot==='auto'||shot==='turf')&&!inquiry&&!slow&&t>=race.win+.12&&clearVictory();
  const winner=race.results[0];
  const lens=followWinner?(winner.shipGP?'shipWin':'winner'):shot;
  let cam=View.camera(subjects,t,lens,followWinner?winner.i:focus,turn,zoom,innerWidth/innerHeight,tilt,
-   shot==='auto'&&!inquiry?calls.panAt(t,group):null,manualFocus);
+   shot==='auto'&&!inquiry?calls.panAt(t,group):null,manualFocus,gateZoom?preStart.at:null);
  // Pan in real time even while paused. Advance the origin with the field,
  // so selecting another horse never freezes the race or moves the box seat.
  if(focusPan&&(!oldCamera||focusPan.from.shot!==cam.shot))focusPan=null;
@@ -8312,11 +8388,11 @@ function render(now,delta){
    const {from,start}=focusPan,advance=Geo.sub(Cup.track(group[0].d),from.anchor);
    const k=ease(0,gentle.matches?260:680,now-start);
    cam.target=Geo.mix(Geo.add(from.target,advance),cam.target,k);
-   if(cam.shot!=='box')cam.eye=Geo.mix(Geo.add(from.eye,advance),cam.eye,k);
-   else cam.fov=from.fov+(cam.fov-from.fov)*k;
+   if(cam.shot!=='box'||cam.gateClose)cam.eye=Geo.mix(Geo.add(from.eye,advance),cam.eye,k);
+   if(cam.shot==='box')cam.fov=from.fov+(cam.fov-from.fov)*k;
    if(k>=1)focusPan=null
  }
- $('live').classList.toggle('boxSeat',cam.shot==='box'&&zoom>.8);
+ $('live').classList.toggle('boxSeat',cam.shot==='box'&&(zoom>.8||gateZoom&&t<preStart.at+.6));
  $('live').classList.toggle('finishFilm',cam.shot==='photo'||cam.shot==='line');
  // Stabilise the framing during a change of leader without slowing the pan.
  if(oldCamera&&lastShot===cam.shot&&!paused&&mode==='auto'&&cam.shot!=='commentary'&&cam.shot!=='pan'&&cam.shot!=='photo'&&cam.shot!=='line'&&cam.shot!=='stand'){
@@ -8389,7 +8465,6 @@ function tapHorse(e){
  if(id>=0)choose(id)
 }
 function zoomTo(v){
- gateZoom=false;
  zoom=mode==='box'?clamp(v,focus<0?.05:.024,1):mode==='standard'?clamp(v,.26,4):clamp(v,.48,2.65);
  renderNeeded=true
 }
