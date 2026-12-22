@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="61">
+<html lang="ja" data-version="62">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1246,14 +1246,14 @@ const Cup = (() => {
       t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}
   }
   const caps=['#fafbff','#242630','#ed2339','#2363ee','#ffd826','#00a464','#ff7a18','#ff80ba'];
-  const white='#fafaff',black='#212433',yellow='#ffcf19',red='#f81b35',blue='#1248db',aqua='#61cdff',green='#009956';
+  const white='#fafaff',black='#212433',yellow='#ffcf19',red='#f81b35',blue='#1248db',aqua='#61cdff';
   // 胴・模様・袖・袖輪・模様の種類
   const silks=[
-    [aqua,red,aqua,red,'dots'],[black,yellow,blue,blue,'zig'],
+    ['#64cefa','#f72c47','#64cefa','#f72c47','dots'],['#1b1920','#ffe455','#2a5cce','#ffe455','zig'],
     [black,red,black,yellow,'cross'],['#141316','#b47334','#141316','#b47334','hoops'],
     [red,red,white,red,'plain'],[aqua,red,red,aqua,'cross'],
     [yellow,black,yellow,blue,'stripe'],[white,blue,red,blue,'stripe'],
-    [green,white,white,red,'two'],[yellow,'#62c4eb',yellow,yellow,'sash'],[blue,white,white,white,'bar']
+    ['#009d68',white,white,'#fa3628','two'],[yellow,'#62c4eb',yellow,yellow,'sash'],[blue,white,white,white,'bar']
   ];
   const going=['良','稍重','重','不良'];
   // 能力はゲーム内の相対値。前半の位置、仕掛け距離、速力、瞬発力、持久力、道悪、気性の振れ、完歩長。
@@ -1606,6 +1606,16 @@ const Cup = (() => {
     if(leader.e.clearRun&&d>D-54){
       const clear=ease(D-54,D-16,d)*ease(1.25,2.85,gap);
       leader.easeOff=clear;
+      if(leader.e.finishAction==='double'){
+        // Two low pulls, timed from the crossing so replay and slow motion agree.
+        const u=leader.after;
+        leader.nodFist=ease(-.24,.035,u)*(1-ease(.10,.46,u));
+        leader.pumpFist=ease(.88,1.28,u)*(1-ease(2.43,2.93,u));
+        leader.celebrate=Math.max(leader.nodFist,leader.pumpFist);
+        leader.easeOff=clear*(.24+.76*ease(2.8,4.9,u));
+        leader.relax=Math.max(leader.relax,clear);
+        return pack
+      }
       if(leader.e.finishAction==='gather'){
         leader.gather=clear*(1-ease(D+9,D+37,d));
         leader.easeOff=clear-.86*leader.gather
@@ -2151,19 +2161,24 @@ const Cup = (() => {
         return row[winner.i][0]-Math.max(...row.map((v,i)=>i===winner.i?-Infinity:v[0]))
       };
       const margin=gapAt(0),early=gapAt(2.8),late=gapAt(1.1);
-      winner.clearRun=!ruling.review.length&&winner.place===1&&early>1.6&&late>2.15&&margin>2.45&&
+      const uncontested=!ruling.review.length&&winner.place===1;
+      const decisive=uncontested&&early>2.2&&late>2.8&&margin>3.15;
+      winner.clearRun=uncontested&&early>1.6&&late>2.15&&margin>2.45&&
         (winner.salute>0||show()<.36);
-      winner.fist=winner.clearRun&&margin>3.15&&late>2.8&&early>2.2&&
+      winner.fist=winner.clearRun&&decisive&&
         (winner.salute===2||show()<.32);
-      if(revised&&winner.clearRun){
+      if(revised&&decisive&&winner.h.jockey?.name==='武豊'){
+        winner.finishAction='double';
+        winner.fist=winner.clearRun=true
+      }else if(revised&&winner.clearRun){
         const roll=rand(seed^0x76ba791a)();
-        const gp=margin>3.15&&late>2.8&&early>2.2&&roll<.52;
+        const gp=decisive&&roll<.52;
         const coast=rand(seed^0x2f83ce51)();
         winner.finishAction=gp?(roll<.04?'early':'after'):coast<.4?'gather':coast<.7?'ease':'drive';
         winner.fist=gp;
         winner.clearRun=winner.finishAction!=='drive';
         winner.pat=gp&&roll>=.04&&winner.formType===5;
-        if(winner.uchida&&margin>3.15&&late>2.8&&early>2.2&&roll<.8){
+        if(winner.uchida&&decisive&&roll<.8){
           winner.shipGP=true;winner.finishAction='ship';winner.fist=false;
           winner.clearRun=false;winner.pat=false
         }
@@ -2460,10 +2475,11 @@ const Runners=(()=>{
  ].map(([sock,face,tack,fore,hind,hood,roll])=>({sock,face,tack,fore,hind,hood,roll}));
  function cropPhase(s){
    const D=s.e.D||2400;
-   if(s.easeOff>.1||s.gather>.06)return -1;
+   const double=s.e.finishAction==='double';
+   if(!double&&(s.easeOff>.1||s.gather>.06))return -1;
    const {start,period}=s.e.crop||Cup.cropTiming(s.e);
    const x=(s.d-start)/period,j=Math.floor(x);
-   if(x<0||j>4||start+(j+.32)*period>D-5)return -1;
+   if(x<0||j>4||start+(j+.32)*period>D-(double?42:5))return -1;
    // A complete, short accent, followed by several strides on both reins.
    return j+Math.min(.98,(x-j)*period/(s.e.stride*4.45))
  }
@@ -2897,10 +2913,13 @@ const Runners=(()=>{
    const D=s.e.D||2400,style=s.e.style||0,flair=s.e.flair||0;
    const seat=s.e.h.jockey?.name;
    const bounce=seat==='岩田康誠',strong=seat==='川田将雅';
-   const low=seat==='武豊'||seat==='C.ルメール'||seat==='D.レーン';
+   const take=seat==='武豊',low=take||seat==='C.ルメール'||seat==='D.レーン';
    const drive=effort*ease(D-490,D-290,s.d)*(1-ease(D-5,D+20,s.d));
    const accent=drive*ease(D-195,D-153,s.d)*(1-ease(D-53,D-25,s.d));
    const salute=s.celebrate||0;
+   const small=s.nodFist||0,pump=s.pumpFist||0;
+   const quiet=take?run*ease(D-540,D-340,s.d)*(1-ease(2.65,4.85,s.after??-1))*(1-(s.brake||0)):0;
+   const pull=pump?pump*(.5+.5*cos((s.after-1.30)*TAU/.86)):0;
    const push=ease(480,742,s.e.move);
    const power=drive*(.1+.65*push+.25*(s.pressure||0));
    const basePump=power*(.65+.35*ease(D-260,D-120,s.d))*[1,1.31,.56,1.18][style]+accent*[0,.23,.04,.31][flair];
@@ -2929,6 +2948,8 @@ const Runners=(()=>{
    hip[0]+=-.067*rear-.07*brake+.069*hipDrive*sin(a-.28);
    hip[1]+=.094*brake-.022*rear+.037*spring*follow+.032*hipDrive*rhythm;
    hip[1]+=.048*shipPush*follow;
+   // Absorb part of the saddle movement in the knees and keep the back level.
+   hip[1]+=quiet*(.021-.013*rhythm-.009*follow-.014*cue);
    // Settle behind the stirrups before lifting the arm. Turn the shoulders
    // toward the stand without carrying the whole spine out over one knee.
    const brace=s.standArm?ease(-.22,.24,s.after)*(1-ease(1.53,2.12,s.after)):0;
@@ -2938,20 +2959,30 @@ const Runners=(()=>{
    const baseLean=-.43*(m.hx-1.17)*run*(1-brace)+.069*cruise+drive*(low?0:[0,.018,-.08,.045][style])+.39*(s.easeOff||0)+accent*(low?0:[0,-.065,-.112,.052][flair])+.29+.28*(1-run)-.054*effort-(low?.013:.032)*rhythm-.171*pumping*rhythm+.121*cue;
    const ridingLean=clamp(baseLean+.09*shipPush*rhythm+.63*brake+.155*rear+.133*spring+surge*(bounce?.12*sin(a-.65):strong?-.057:low?-.109:0)+.135*(s.easeOff||0),-.17,1.03);
    const gather=s.gather||0;
-   const lean=lerp(lerp(ridingLean,.36-.016*rhythm,gather),.61-.022*rhythm,brace),heading=.08*armSide*wing;
+   const settled=lerp(ridingLean,.118-.018*rhythm+.042*cue+.027*small+.14*pump-.063*pull,quiet);
+   const lean=lerp(lerp(settled,.36-.016*rhythm,gather),.61-.022*rhythm,brace),heading=.08*armSide*wing;
    const axis=[cos(lean)*cos(heading),sin(lean),cos(lean)*sin(heading)],up=[-sin(lean)*cos(heading),cos(lean),-sin(lean)*sin(heading)];
    const shoulder=add(hip,mul(axis,.499));
    const center=u=>add(add(hip,mul(axis,.499*u)),mul(up,(.041+.022*rear)*sin(u*PI)));
-   const neckAngle=.195+.33*lean+.18*wing;
+   const neckAngle=.195+.33*lean+.18*wing-.10*small-.19*pull;
    const face=add(shoulder,[.162*cos(neckAngle)*cos(yaw*.34),.162*sin(neckAngle),.162*cos(neckAngle)*sin(yaw*.34)]);
    const limbs=[];
    for(let k of [-1,1]){
-     const H=add(hip,[0,0,k*.105]),ankle=[-.082+.052*cruise-.075*kickBack-.025*hipDrive,y+.046+.044*kickBack-.01*pitch,.34*k];
+     const H=add(hip,[0,0,k*.105]),ankle=[-.082+.052*cruise-.075*kickBack-.025*hipDrive,y+.046+.016*quiet+.044*kickBack-.01*pitch,.34*k];
      const knee=bend(H,ankle,.376,.348,1);
      const sh=add(shoulder,[-.143*k*sin(yaw),-.012,.143*k*cos(yaw)]),right=k===1;
      const x=thrust+.785-.035*cruise+(low?.032:.066)*rhythm+.108*pumping*rhythm+.043*drive-.078*(1-run);
      const h=y+.415+.054*cruise+seatLift*.32+.48*pitch+.024*follow-.013*effort-.016*rhythm;
      const target=[x-.046*k*signal-(right?.465*raise+.695*sweep:0),h+.023*k*signal+(right?.423*raise-.116*sweep:0),k*(.192+(right?.215*cue:0))];
+     if(take){
+       target[0]+=quiet*(.38*(m.hx-1.18)-.018*rhythm);
+       target[1]+=quiet*(.014*follow-.026);
+       if(right){
+         target[0]+=.165*raise+.175*sweep;
+         target[1]+=-.183*raise+.046*sweep;
+         target[2]-=.055*cue
+       }
+     }
      target[0]+=.055*extra*rhythm-.31*brake-.075*brace;
      target[1]+=.175*brake-.044*hipDrive+.03*extra*follow;
      target[0]+=.082*urge*rhythm+.056*shipPush*follow;
@@ -2977,7 +3008,15 @@ const Runners=(()=>{
        target[1]=lerp(target[1],y+.34+.135*tap,s.pat);
        target[2]=lerp(target[2],.125,s.pat)
      }
-     if(right&&salute){
+     if(right&&(small||pump)){
+       // A glance of the knuckles at the post, then bring the glove toward the chest.
+       target[0]=lerp(target[0],sh[0]+.307,small);
+       target[1]=lerp(target[1],sh[1]-.143,small);
+       target[2]=lerp(target[2],.254,small);
+       target[0]=lerp(target[0],sh[0]+.314-.128*pull,pump);
+       target[1]=lerp(target[1],sh[1]-.207+.154*pull,pump);
+       target[2]=lerp(target[2],.30-.034*pull,pump)
+     }else if(right&&salute){
        target[0]=lerp(target[0],sh[0]+.14+.041*cos(a),salute);
        target[1]=lerp(target[1],sh[1]+.54+.036*sin(a),salute);
        target[2]=lerp(target[2],.36,salute)
@@ -2986,7 +3025,7 @@ const Runners=(()=>{
      // The wrist passes beside the shoulder as the arm goes up. A 2D
      // solution flips at that point. Project a continuous 3D elbow guide.
      const line=sub(wrist,sh),d=Math.hypot(...line),axis=unit(line);
-     const pole=[-.54-.83*(right?cue:0),-.96+.39*(right?cue:0),.208*k];
+     const pole=[-.54-.83*(right?cue:0),-.96+.39*(right?cue:0),.208*k+(right?1.15*pump:0)];
      const normal=unit(sub(pole,mul(axis,Geo.dot(axis,pole))));
      const v=(.302*.302+d*d-.32*.32)/(2*d);
      const elbow=add(add(sh,mul(axis,v)),mul(normal,Math.sqrt(Math.max(0,.302*.302-v*v))));
@@ -3317,10 +3356,11 @@ const Runners=(()=>{
    // Lift the poll in recovery, then let the nose reach forward on extension.
    const extension=run*path(strideCycle,ph,2);
    const tilt=.804-.42*extension+ship*(.032*carriage+.028*cos(a-.34))+.045*carriage+.081*nod+.116*cos(a+.16)*run+.101*(1-run)-.064*effort;
-   const reach=1.034+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+1.11*extension+.041*effort;
+   const stretch=e.h.id===1?effort*(.013+.22*extension):0;
+   const reach=1.034+stretch+ship*(.037*effort+.022*sin(a-.28))-.038*carriage+.143*run+1.11*extension+.041*effort;
    const nose=noseAt(tilt);
    const hx=lerp(reach,1.71-nose,1-ease(.5,10,Math.abs(s.d-D)));
-   const hy=y+.045*(s.gather||0)+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod-.19*extension+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
+   const hy=y-.57*stretch+.045*(s.gather||0)+ship*(.048*carriage+.033*sin(a-.65)-.024*effort)+.119*carriage-.059*nod-.19*extension+lerp(.621,.083+path(strideCycle,ph,3),run)-.033*effort+.02*breath;
    const legs=[];
    for(let i=0;i<4;i++){
      const side=i%2?1:-1;
@@ -3430,7 +3470,7 @@ const Runners=(()=>{
    }
    g.skin=null;if(own)return;
    saddle(g,e,y,pitch,detailed,legs);
-   const [shirt,pattern,sleeve]=silks[h.silk],uv=Tokyo.fabric(h.silk,true);
+   const [shirt,pattern,sleeve,armBand,kind]=silks[h.silk],uv=Tokyo.fabric(h.silk,true);
    const {hip,shoulder,center,face,limbs,raise,sweep}=rider;
    g.ball(hip,.125,.103,.136,white,-.14,detailed?14:8,detailed?8:4);
    const silkRows=[[.03,.096,.125],[.08,.109,.133],[.152,.105,.132],[.205,.111,.129],[.32,.105,.127],
@@ -3441,7 +3481,7 @@ const Runners=(()=>{
        [...mix(H,knee,.847),.073,.064],[...knee,.066,.06]],white,12);
      g.ball(knee,.069,.069,.063,white,-.48,9,6);
      const shin=(u,r,w,c)=>[...mix(knee,ankle,u),r,w,c];
-     g.loft([shin(0,.06,.056,white),shin(.123,.057,.054,white),shin(.128,.064,.057,sleeve),shin(.245,.062,.053,sleeve),
+     g.loft([shin(0,.06,.056,white),shin(.123,.057,.054,white),shin(.245,.059,.053,white),
        shin(.249,.069,.061,ink),shin(.297,.068,.06,ink),shin(.54,.062,.051,ink),shin(.806,.043,.038,ink),shin(1,.042,.04,ink)],ink,10,3);
      // Heel, instep and toe share the same ankle frame as the stirrup.
      const foot=(x,h,z=0)=>add(ankle,[x,h-x*(.10+.065*m.cruise),k*(z+.085*x)]);
@@ -3466,13 +3506,27 @@ const Runners=(()=>{
        g.tube(crown,[.123,y+.266,.302*k],.012,leather)
      }
      g.ball(sh,.079,.084,.07,h.silk===1?pattern:sleeve,0,10,6);
-     const armRow=(p,r,v)=>[...p,r,r,null,v];
-     g.loft([armRow(sh,.079,0),armRow(mix(sh,el,.25),.082,.135),armRow(mix(sh,el,.68),.067,.34),armRow(el,.053,.485)],white,12,5,Geo.Z,uv);
-     g.ball(el,.056,.054,.055,h.silk===3?pattern:h.silk===6||h.silk===7?silks[h.silk][3]:sleeve,0,8,5);
-     // wrist is the rein contact. Stop the cuff before the palm.
+     // Keep a single ring on the biceps, even with the elbow tightly folded.
+     const armRow=(u,r,c=sleeve)=>[...mix(sh,el,u),r,r,c,u];
+     const striped=h.silk===2,printed=striped||kind==='zig';
+     const upper=[armRow(0,.079),armRow(.22,.082)];
+     if(!printed&&sleeve!==armBand){
+       const rings=h.silk===3||h.silk===5?[[.26,.43],[.56,.73]]:[[.31,.735]];
+       for(const [a,b] of rings){
+         const row=(u,c)=>armRow(u,.082-.029*(u-.22)/.78,c);
+         upper.push(row(a),row(a+.002,armBand),row(b,armBand),row(b+.002))
+       }
+     }else upper.push(armRow(.66,.068));
+     upper.push(armRow(1,.053));
+     g.loft(upper,sleeve,12,printed?5:0,Geo.Z,printed?uv:null);
+     g.ball(el,.056,.054,.055,sleeve,0,8,5);
      const grip=unit(sub(wrist,el)),cuff=add(wrist,mul(grip,-.069));
-     g.loft([armRow(el,.055,.485),armRow(mix(el,cuff,.29),.056,.638),
-       armRow(mix(el,cuff,.88),.036,.927),armRow(cuff,.034,1)],white,12,5,Geo.Z,uv);
+     const fore=(u,r,c=sleeve)=>[...mix(el,cuff,u),r,r,c,u];
+     const lower=[fore(0,.055)];
+     if(h.silk===3||h.silk===5)lower.push(fore(.16,.056),fore(.162,.056,armBand),fore(.36,.054,armBand),fore(.362,.054));
+     else lower.push(fore(.29,.056));
+     lower.push(fore(.88,.036),fore(1,.034));
+     g.loft(lower,sleeve,12,striped?5:0,Geo.Z,striped?uv:null);
      const glove=(u,r,w)=>[...add(wrist,mul(grip,u)),r,w];
      g.loft([glove(-.081,.031,.029),glove(-.065,.034,.031),glove(-.052,.03,.026),
        glove(-.021,.043,.032),glove(.012,.045,.034),glove(.036,.038,.029),
@@ -3487,8 +3541,14 @@ const Runners=(()=>{
        }
      }
      if(k>0){
-       const rot=3.225-1.46*(s.celebrate||0)-1.115*raise+.088*arm+.263*sweep;
-       const stick=u=>add(wrist,[u*cos(rot),u*sin(rot)-(.044+.35*sweep)*u*u,u*(.465-.41*raise-.31*sweep)]);
+       const pump=s.pumpFist||0,small=s.nodFist||0;
+       const compact=h.jockey?.name==='武豊';
+       const saluteAngle=(pump||small) ? .85*pump+.19*small : -1.46*(s.celebrate||0);
+       const rot=3.225+saluteAngle-(compact?.79:1.115)*raise+.088*arm+.263*sweep;
+       const side=.465-(compact?.21:.41)*raise-.31*sweep+.17*pump;
+       const direction=[cos(rot),sin(rot),side];
+       const axis=compact?unit(direction):direction;
+       const stick=u=>add(wrist,[u*axis[0],u*axis[1]-(.044+.35*sweep)*u*u,u*axis[2]]);
        g.tube(stick(-.068),stick(.126),.016,ink,.014);
        g.tube(stick(.126),stick(.401),.009,'#332b25',.008);
        g.tube(stick(.401),stick(.606),.008,'#332b25',.007);
@@ -3496,7 +3556,7 @@ const Runners=(()=>{
      }
    }
    const at=(x,h,z=0)=>add(face,[x,h,z]),cap=at(-.011,.072);
-   g.tube(shoulder,at(-.033,-.008),.083,shirt,.069);
+   g.tube(shoulder,at(-.033,-.008),.083,kind==='zig'?pattern:shirt,.069);
    const headStart=g.n;
    function turnHead(){
      if(!s.wing)return;
@@ -3670,11 +3730,12 @@ const Tokyo=(()=>{
      const [base,mark,arm,band,kind]=Cup.silks[i];
      const [x,y]=fabric(i);
      rect(x-3,y-3,326,188,base);
+     c.save();c.beginPath();c.rect(x,y,320,180);c.clip();
      c.fillStyle=mark;
      for(let k=0;k<2;k++){
        const a=x+k*160;
        if(kind==='dots')for(let j=0;j<3;j++)for(let l of [0,1]){
-         c.beginPath();c.arc(a+40+80*l,y+32+j*58,17,0,TAU);c.fill()
+         c.beginPath();c.arc(a+50+60*l,y+44+j*49,18.5,0,TAU);c.fill()
        }
        if(kind==='stripe')for(let j of [30,80,130])rect(a+j-7,y,14,180,mark);
        if(kind==='sash'){c.strokeStyle=mark;c.lineWidth=33;c.beginPath();c.moveTo(a+(k?12:148),y+10);c.lineTo(a+(k?148:12),y+170);c.stroke()}
@@ -3682,20 +3743,27 @@ const Tokyo=(()=>{
          c.strokeStyle=mark;c.lineWidth=kind==='cross'?27:33;c.beginPath();
          if(kind==='cross'){c.moveTo(a+13,y+10);c.lineTo(a+147,y+170);c.moveTo(a+147,y+10);c.lineTo(a+13,y+170)}
          else {
-           c.moveTo(a,y);c.lineTo(a+160,y);c.lineTo(a+160,y+65);
-           for(let j=1;j<=6;j++)c.lineTo(a+160-j*160/6,y+(j%2?101:65));
+           c.moveTo(a,y);c.lineTo(a+160,y);c.lineTo(a+160,y+41);
+           for(let j=0;j<=6;j++)c.lineTo(a+146-j*22,y+(j%2?(j===3?94:89):41));
+           c.lineTo(a,y+41);
            c.closePath();c.fill()
          }
          if(kind==='cross')c.stroke()
        }
      }
-     const bands=kind==='bar'?[80]:kind==='two'?[45,116]:kind==='hoops'?[23,78,133]:[];
-     for(let v of bands)rect(x-2,y+v,324,kind==='bar'?38:23,mark);
+     const bands=kind==='bar'?[80]:kind==='two'?[54,111]:kind==='hoops'?[23,78,133]:[];
+     for(let v of bands)rect(x-2,y+v,324,kind==='bar'?38:kind==='two'?28:23,mark);
+     c.restore();
+     // The upper sleeve occupies a short UV island. Plain rings are part of the mesh.
      rect(x-3,y+191,326,54,arm);
-     if(i===1)rect(x-2,y+191,324,15,mark);
-     else if(i===2)for(let j=0;j<4;j++)rect(x+23+j*80,y+191,27,54,band);
-     else if(i===3||i===5)for(let j=0;j<3;j++)rect(x,y+196+j*15,320,6,band);
-     else rect(x,y+210,320,10,band);
+     if(kind==='zig'){
+       rect(x-2,y+191,324,14,mark);
+       for(let j=0;j<4;j++){
+         const mid=x+40+80*j;
+         c.beginPath();c.moveTo(mid-18,y+204);c.lineTo(mid,y+224);
+         c.lineTo(mid+18,y+204);c.fill()
+       }
+     }else if(i===2)for(let j=0;j<4;j++)rect(x+23+j*80,y+191,27,54,band);
    }
    // The last tile holds a cutout canopy. Branch and leaf clusters at different depths
    // are crossed in world space so passing trees change silhouette as the lens moves.
@@ -3714,7 +3782,7 @@ const Tokyo=(()=>{
  }
  function fabric(i,arm=false){
    let x=8+i%6*340,y=1536+Math.floor(i/6)*255;
-   return arm?[x,y+194,320,48]:[x,y,320,180]
+   return arm?[i===1?x+40:x,y+194,i===1?160:320,48]:[x,y,320,180]
  }
  // Reuse one small solid mesh per level of detail. Local front is -Z.
  // Attribute u selects skin, fabric or hair, v the arm to pivot at the shoulder.
@@ -5627,9 +5695,12 @@ const View=(()=>{
      }
      case 'winner':{
        const elapsed=t-pick.e.finish;
-       const angle=.72-.34*ease(.2,5,elapsed)+.6*ease(5,11,elapsed);
-       const eye=pt(pick.d-1.3+12*sin(angle),pick.l+12*cos(angle),2.8+1.4*ease(5,11,elapsed));
-       return {...look(eye,pt(pick.d-1.35,pick.l,1.48),Math.max(19,23/aspect*Math.min(1,aspect*1.09))),telephoto:true}
+       const twoPulls=pick.e.finishAction==='double';
+       const close=twoPulls?ease(.12,1.22,elapsed)*(1-ease(2.8,5,elapsed)):0;
+       const side=twoPulls&&Cup.course.right?-1:1;
+       const angle=.72-.34*ease(.2,5,elapsed)+.6*ease(5,11,elapsed)+.56*close;
+       const eye=pt(pick.d-1.3+12*sin(angle),pick.l+side*12*cos(angle),2.8+1.4*ease(5,11,elapsed));
+       return {...look(eye,pt(pick.d-1.35,pick.l,1.48+.12*close),Math.max(19-3*close,23/aspect*Math.min(1,aspect*1.09))),telephoto:true}
      }
      case 'finishRun':return look(aim(2,23,4.25),aim(-2.6,Math.max(4,l),1.18),19);
      case 'tower':return look(aim(8-24*part,39,10.5+4*part),aim(-wide*.65,d<180?9:4.8,1),d<180?36:14);
@@ -7292,17 +7363,17 @@ function silk(h){
   dots:'<circle cx="17" cy="12" r="2.15"/><circle cx="25" cy="12" r="2.15"/><circle cx="17" cy="19" r="2.15"/><circle cx="25" cy="19" r="2.15"/><circle cx="17" cy="26" r="2.15"/><circle cx="25" cy="26" r="2.15"/>',
   cross:'<path d="m13 7 16 22v-7L17 6h-4zm16 0L13 29v-7L25 6h4z"/>',
   stripe:'<path d="M15 5h2v28h-2zm5 0h2v28h-2zm5 0h2v28h-2z"/>',
-  zig:'<path d="M13 5h16v10l-2.67 5-2.66-5L21 20l-2.67-5-2.66 5L13 15z"/>',
+  zig:'<path d="M13 5h16v6l-2.67 8-2.66-8L21 20l-2.67-9-2.66 8L13 11z"/>',
   sash:'<path d="M13 6h4l12 20v7h-1L13 10z"/>',
   hoops:'<path d="M13 9h16v4H13zm0 8h16v4H13zm0 8h16v4H13z"/>',
   scale:'<path d="M13 14l4-7 4 7 4-7 4 7H13zm0 8 4-7 4 7 4-7 4 7H13zm0 8 4-7 4 7 4-7 4 7H13z"/>',
   check:'<path d="M13 8h8v8h-8zm8 8h8v8h-8zm-8 8h8v8h-8z"/>',
-  two:'<path d="M13 12h16v4H13zm0 9h16v4H13z"/>',bar:'<path d="M13 15h16v7H13z"/>'
+  two:'<path d="M13 13h16v4.4H13zm0 9h16v4.4H13z"/>',bar:'<path d="M13 15h16v7H13z"/>'
  }[type]||'';
- if(type==='zig')motif+='<path d="M13 5 5 8 4 14l3-2 2 4 3-3 1 3zm16 0 8 3 1 6-3-2-2 4-3-3-1 3z"/>';
- const sleeve=h.silk===2?'M7 8h3L6 31H3z':[3,5].includes(h.silk)?'M5 12l8 1.5-.6 3L4 15zm-1 6 8 1.5-.6 3L3 21zm-1 6 8 1.5-.6 3L2 27z':'M4 16l9 1.5-1 5-9-1.5z';
+ if(type==='zig')motif+='<path d="M13 5 6 7 5 11 8 16 11 11 13 12zm16 0 7 2 1 4-3 5-3-5-2 1z"/>';
+ const sleeve=h.silk===2?'M7 8h3L6 31H3z':[3,5].includes(h.silk)?'M5 12l8 1.5-.6 3L4 15zm-1 6 8 1.5-.6 3L3 21zm-1 6 8 1.5-.6 3L2 27z':'M4.7 12l8.8 1.6-1.24 4.8-8.59-1.55z';
  const arm='<path fill="'+s+'" d="M14 5L7 7Q5 8 5 11L1 30l8 2 5-17Z"/>'+(type==='zig'?'':'<path fill="'+b+'" d="'+sleeve+'"/>')+'<path fill="#06132255" d="M13 10L7 31l2 1 5-16zM2 28l8 2-1 3-8-2z"/>';
- return '<svg class="silk" viewBox="-1 0 44 37" aria-hidden="true">'+arm+'<g transform="translate(42) scale(-1 1)">'+arm+'</g><path fill="'+c+'" d="M13 5h16v28H13z"/><g fill="'+p+'">'+motif+'</g><path fill="#fff" opacity=".18" d="M7 7l10-3 1 3L6 11 2 29zM15 9l2 21h-2z"/><path fill="#06152b" opacity=".26" d="M29 9v24H13v-3h13z"/><path fill="#0a1826" stroke="'+c+'" stroke-width="2" d="M16 4Q21 0 26 4Q21 12 16 4"/><path d="M13 5v28h16V5" fill="none" stroke="#07162277" stroke-width=".8"/></svg>'
+ return '<svg class="silk" viewBox="-1 0 44 37" aria-hidden="true">'+arm+'<g transform="translate(42) scale(-1 1)">'+arm+'</g><path fill="'+c+'" d="M13 5h16v28H13z"/><g fill="'+p+'">'+motif+'</g><path fill="#fff" opacity=".18" d="M7 7l10-3 1 3L6 11 2 29zM15 9l2 21h-2z"/><path fill="#06152b" opacity=".26" d="M29 9v24H13v-3h13z"/><path fill="#0a1826" stroke="'+(type==='zig'?p:c)+'" stroke-width="2" d="M16 4Q21 0 26 4Q21 12 16 4"/><path d="M13 5v28h16V5" fill="none" stroke="#07162277" stroke-width=".8"/></svg>'
 }
 const bios=[
  [
@@ -7832,7 +7903,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:61,course:course().name,replay:replayData(),
+ return {legendCup:62,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
