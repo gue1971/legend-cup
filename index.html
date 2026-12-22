@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="ja" data-version="57">
+<html lang="ja" data-version="59">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081312">
 <meta name="apple-mobile-web-app-title" content="LEGEND CUP">
-<title>レジェンドカップ｜LEGEND CUP</title>
+<meta name="application-name" content="LEGEND CUP">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>LEGEND CUP</title>
 <style>:root{--gold:#e2c88d;--pale:#e2eaf3;--ink:#0b192e;--edge:#ffffff26;--trans:#0a1c35da;--serif:Georgia,'Times New Roman','Hiragino Mincho ProN','Yu Mincho',serif;--lg:clamp(16px,1.45vw,24px)}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#081312;overflow:hidden;color:#fff;-webkit-tap-highlight-color:transparent}
@@ -959,6 +961,9 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
 body:not(.writingMoment) :is(.screen,#field,#skyshade,#rain){width:var(--screen-w,100%);height:var(--screen-h,100%);right:auto;bottom:auto}
 #camPref{display:flex;align-items:center;gap:.6em;white-space:nowrap;color:#d7e4e1;font-size:13px}
 #defaultCam{color:var(--gold);background:#092624;padding:.6em;border-color:#93b6a869}
+#live:has(#bottom:not(.dormant)) :is(#announce,#sequence){
+ bottom:max(20%,calc(var(--controls-height,94px) + 7px))
+}
 #timeline{position:relative;display:flex;align-items:center;height:40px}
 #timeline #seek{display:block;height:24px;margin:0;touch-action:none;transform:translateY(5px)}
 #timeline button{position:absolute;transform:translateX(-50%);top:0;height:36px;min-width:45px;display:flex;align-items:center;flex-direction:column;color:#82eff0;font:700 11px/16px system-ui;text-shadow:0 1px 3px #000}
@@ -3572,30 +3577,14 @@ const Tokyo=(()=>{
    }
    c.restore();
    for(let i=0;i<16;i++)label(i*128,200,128,128,'#ffffff','#d51e36',i+1,i<9?86:70)
-   const ink=finishColors[cse.round],gold='#efcb84';
-   // Two alternating trackside ribbons, with the same enamel and gilding as the post.
-   for(const side of [0,1]){
-     const ox=side*1024;
-     rect(ox,340,1024,150,ink);
-     for(const y of [347,481])rect(ox,y,1024,3,gold);
-     for(const s of [-1,1]){
-       c.save();c.translate(ox+512+s*447,415);
-       c.fillStyle=gold;
-       const count=[16,4,6][cse.round];
-       for(let i=0;i<count;i++){
-         c.rotate(TAU/count);
-         if(cse.right){
-           c.fillRect(-2,0,4,48);
-           for(const a of [-1,1]){c.save();c.translate(0,23);c.rotate(a*.77);c.fillRect(-2,0,4,20);c.restore()}
-         }else{
-           c.beginPath();c.ellipse(0,27,cse.round?6:3.8,21,0,0,TAU);c.fill()
-         }
-       }
-       c.restore()
-     }
-     c.font=side?'bold 68px Helvetica,Arial,sans-serif':'bold 87px Georgia,serif';
-     c.textBaseline='middle';c.textAlign='center';c.fillStyle=side?gold:'#fff8e9';
-     c.fillText(side?place+'   ·   '+cse.raceNo+'R   ·   GⅠ':cse.en,ox+512,419,772)
+   const ink=finishColors[cse.round];
+   // Four stretches of clipped foliage, with a darker base under the leaves.
+   const hedge=rand(430);
+   rect(0,340,2048,150,'#374b27');
+   for(let i=0;i<24000;i++){
+     const x=hedge()*2048,y=hedge()*143;
+     const value=(.62+.61*hedge())*(1.2-y*.003+.1*sin(x*.054)*cos(y*.08));
+     rect(x,340+y,2+hedge()*8,2+hedge()*5,'rgb('+[70,91,43].map(v=>Math.round(v*value)).join(',')+')')
    }
    // Dedicated starting gantry lettering. The two green spans have separate plates.
    if(cse.round===1){
@@ -3773,12 +3762,25 @@ const Tokyo=(()=>{
 
    const g=new Mesh(540000),r=rand(2603),sections=[];
    function section(pos,radius,start){sections.push({pos,radius,first:start,count:g.count-start})}
-   function tree(pt,h,w,tint){
+   const grove=rand(8917);
+   function tree(pt,h,w,tint,near=false){
      const [x,y,z]=pt;
-     g.tube(pt,add(pt,[0,h*.71,0]),.21,'#4a4238',.088);
+     const lean=grove()-.5,angle=grove()*PI;
+     const fork=[x+lean,y+h*.38,z];
+     g.tube(pt,fork,.12+h*.009,'#514637',.13,5);
+     function crown(cx,cy,cz,span,rise,a,shade){
+       const dx=cos(a)*span,dz=sin(a)*span;
+       g.quad([cx-dx,cy+rise,cz+dz],[cx+dx,cy+rise,cz-dz],
+         [cx+dx,cy,cz-dz],[cx-dx,cy,cz+dz],tone(tint,shade),6,[1711/2048,1796/2048,318/2048,238/2048])
+     }
      for(let j=0;j<3;j++){
-       const a=.50+j*PI/3,dx=cos(a)*w,dz=sin(a)*w,b=y+h*(.24+.04*j);
-       g.quad([x-dx,y+h,dz+z],[x+dx,y+h,z-dz],[x+dx,b,z-dz],[x-dx,b,z+dz],tint,6,[1711/2048,1796/2048,318/2048,238/2048])
+       const a=angle+j*PI/3;
+       crown(x+lean,y+h*(.24+.035*j),z,w,h*(.74-.04*j),a,.84+.12*grove());
+       if(!near)continue;
+       const b=angle+j*TAU/3,dx=w*.56*cos(b),dz=w*.56*sin(b);
+       const branch=[x+dx*.78,y+h*(.51+grove()*.12),z+dz*.78];
+       g.tube(fork,branch,.115,'#4c4534',.043,4);
+       crown(x+dx,branch[1]-h*.1,z+dz,w*.69,h*(.37+grove()*.2),b+PI/2,1+.25*grove())
      }
    }
    // Service roads, training lanes and low obstacles in the open infield.
@@ -3848,9 +3850,14 @@ const Tokyo=(()=>{
      g.box(x,h/2-.15,z,w,h+.3,19,['#b4c3cc','#e6dfd8','#caceca','#a5b6bc'][Math.floor(r()*4)]);
      for(let i=g.n-24;i<g.n;i++)if(!g.v[i*12+4])g.v[i*12+11]=9;
      g.box(x,h+.2,z,w+.7,.45,19.6,'#e2e6e6');
-     if(r()<.48)g.box(x,h+1,z,6,2,5,'#a9b0b3');
-     else if(h>9){
-       for(let y=3;y<h;y+=3.04)g.box(x,y,z,w+.4,.61,20.8,'#adb3b5');
+     if(h>9){
+       g.box(x,h+1,z,6,2,5,'#a9b0b3');
+       const trim=grove()>.5?'#dcd9ce':'#a8b2b6';
+       for(let y=3;y<h;y+=3.04){
+         g.box(x,y,z,w+.4,.61,20.8,trim);
+         g.box(x,y-.38,z,w+.37,.14,20.7,'#505d66')
+       }
+       for(let dx=-w/2;dx<w/2;dx+=5.8)g.box(x+dx,h*.5,z,.19,h,20.45,trim);
        g.box(x+w*.32,h*.5,z,w*.15,h+.6,21,'#9aa3a9')
      }else{
        for(const side of [-1,1]){
@@ -3880,6 +3887,20 @@ const Tokyo=(()=>{
      for(let z=-(right?385:276);z<R+149;z+=6+r()*8)
        tree([(end-16+r()*6)*side,-.2,z],6+r()*7,4+r()*3,[.8+r()*.23,.86+r()*.17,.82+r()*.19])
    }
+   // Set a second irregular belt inside the perimeter road, beyond the gates.
+   for(const side of [-1,1]){
+     for(let z=-(right?195:214);z<215;z+=4+grove()*4){
+       const x=side*(end-64-grove()*14);
+       tree([x,-.16,z],8+grove()*8,5+grove()*4,[.87+grove()*.29,1,.85],true);
+       if(grove()>.24)tree([x-side*7,-.16,z+3],3+grove()*5,4+grove()*3,[.78,.94,.84]);
+       const foot=x-side*12;
+       for(let k=0;k<3;k++){
+         const h=1.2+grove()*2.6;
+         g.quad([foot,h,z-4+k*2],[foot,h,z+3+k*2],[foot,-.65,z+3+k*2],[foot,-.65,z-4+k*2],
+           [.66,.76,.6],6,[1711/2048,1796/2048,318/2048,238/2048])
+       }
+     }
+   }
    // A low perimeter fence separates the course from the access road.
    const front=R+121,back=right?-375:-265,side=end-44;
    for(const z of [back,front]){
@@ -3899,7 +3920,8 @@ const Tokyo=(()=>{
    for(let j=0;j<blocks;j++){
      const start=g.count,x=(j-(blocks-1)/2)*39-(right?0:24);
      const wing=right?j===0:j<2;
-     const apron=track(x+STR/2-START)[1],floor=right?3.5:3;
+     const apron=u=>track(x+u+STR/2-START)[1]+.12;
+     const floor=right?4:3.12;
      g.pose([x,0,R]);
      const slab=(y,z,h,d,color)=>g.box(0,y,z,39,h,d,color);
      // One instance per person. Keep seats stable during camera changes.
@@ -3916,7 +3938,7 @@ const Tokyo=(()=>{
          const u=x+left+w*(i+.5)/count+(standing?.23:.11)*(fans()-.5);
          const color=tone(coats[Math.floor(fans()*coats.length)],brightness*(.76+.28*fans()));
          const scale=.88+.19*fans();
-         seats.push(u,y,R+z+(standing?.36:.22)*(fans()-.5),fans()*TAU,...color,scale)
+         seats.push(u,standing&&z<47?apron(u-x):y,R+z+(standing?.36:.22)*(fans()-.5),fans()*TAU,...color,scale)
        }
      }
      function glass(y,z,h,tint){
@@ -3928,15 +3950,25 @@ const Tokyo=(()=>{
        for(let i=0;i<rows;i++){
          const h=y+i*step,d=z+i*.86;
          slab(h-.25,d,.51,.88,i%2?'#a8abab':'#c3c1b8');
-         const gap=i>4&&i<10&&rows>12?3.1:.86;
+         const gap=rows>12&&i>=3&&i<=11?4.1:1.09;
          for(const left of [-19.3,gap])people(h,d,left,19.3-gap,shade*(.88+fans()*.17),z>60?.82:.92);
-         if(i%3===0)g.box(.65,h+.38,d,.055,.88,.06,steel)
+         if(i%3===0)g.box(.86,h+.38,d,.055,.88,.06,steel);
+         if(rows>12){
+           g.box(0,h+.06,d,1.4,.12,.43,'#d4d0c8');
+           for(const edge of [-19.37,19.37])g.box(edge,h*.5,d,.24,h+.38,.88,concrete)
+         }
        }
-       g.tube([.65,y+.78,z],[.65,y+.78+step*(rows-1),z+.86*(rows-1)],.043,'#d6d6ca');
+       g.tube([.86,y+.78,z],[.86,y+.78+step*(rows-1),z+.86*(rows-1)],.043,'#d6d6ca');
        if(rows>12){
-         g.box(0,y+step*5+.65,z+5.2,5.7,1.65,2.14,'#25303c');
-         g.box(0,y+step*5+1.64,z+5.1,6.6,.38,2.9,concrete);
-         for(const dir of [-1,1])g.box(3*dir,y+step*5+.67,z+5,.35,1.85,2.65,concrete)
+         const sill=y+step*3;
+         g.box(0,sill+1.15,z+4,6.8,2.35,2.14,'#18232d');
+         g.box(0,sill+2.4,z+4.2,7.8,.48,3.5,concrete);
+         g.box(0,sill+2.38,z+2.4,2.1,.35,.14,right?'#144669':'#287161');
+         for(const dir of [-1,1]){
+           g.box(3.6*dir,sill+1.16,z+4,.44,2.42,3,concrete);
+           g.box(1.7*dir,sill+1.05,z+2.91,.1,2.1,.14,steel);
+           g.tube([3.76*dir,sill+.3,z+1],[3.76*dir,sill+2.85,z+7.4],.09,'#d3d0c6')
+         }
        }
      }
      function balcony(y,z,rows){
@@ -3951,6 +3983,12 @@ const Tokyo=(()=>{
          slab(y+.32,z+3.53,.08,.16,steel)
        }
        slab(y-.48,z+12,.14,25,'#687278');
+       slab(y-.18,z-.53,.62,.14,concrete);
+       slab(y+.17,z-.62,.075,.2,'#eef0ee');
+       if(rows){
+         glass(y+.35,z+rows*.86+1.5,3.6,'#293a41');
+         for(let k=-18;k<=18;k+=6)g.box(k,y+2.27,z+rows*.86+1,.29,4.5,.41,steel)
+       }
        slab(y+.54,z-.35,.56,.13,'#92a9ac');
        slab(y+.89,z-.35,.085,.16,'#353e43');
        for(let k=-18;k<=18;k+=3){
@@ -3959,24 +3997,53 @@ const Tokyo=(()=>{
        }
        if(rows)deck(y+.38,z+.55,rows,.34,.79)
      }
-     const base=apron+.11;
-     slab(base-.3,45,.6,15,'#adaba1');
-     slab(base+.44,37.85,1.04,.36,'#364449');
-     slab(base+1.02,37.85,.09,.39,'#dbe0dd');
+     const base=apron(0);
+     // The apron follows the course grade, while the seated floors are level.
+     for(let i=0;i<6;i++){
+       const a=-19.5+i*6.5,b=a+6.5;
+       const point=(u,z,y=0)=>[u,apron(u)+y,z];
+       g.quad(point(a,37),point(a,47),point(b,47),point(b,37),i%2?'#b8b1a4':'#bab4a9');
+       g.quad(point(a,37),point(b,37),point(b,37,-.62),point(a,37,-.62),'#858988');
+       for(const h of [.52,1.04])g.tube(point(a,37.85,h),point(b,37.85,h),.053,'#e3e3d8');
+       for(const x of [a,a+3.25])g.tube(point(x,37.85),point(x,37.85,1.04),.047,steel)
+     }
      for(let i=0;i<10;i++){
        if(i===6)continue;
        people(base,38.45+i*.86,-19.45,38.9,1,i<3?.99:i<6?.86:.69,true)
      }
      slab((floor-.5)/2,60,floor+.5,18,concrete);
+     for(const dir of [-1,1]){
+       g.box(11.35*dir,floor+.19,50.55,16,.44,.11,right?'#377385':'#556358');
+       g.box(11.35*dir,floor+.83,50.55,16,.076,.11,'#dfe3e0');
+       for(let k=4;k<=19;k+=3)g.box(k*dir,floor+.56,50.55,.07,.57,.11,steel)
+     }
      // Stepped access to the first bank behind the apron.
      for(let k=0;k<5;k++){
-       const y=base+.43+(floor-base-.43)*k/5;
-       slab(y-.23,47.3+k*.82,.46,.86,'#918f88');
+       const y=base+(floor-base)*(k+1)/6;
+       slab(y/2,47.3+k*.82,y,.86,'#a8a39b');
        people(y,47.3+k*.82,-19.4,38.8,.94,.79,true)
      }
      const roof=wing?(right?25:33):right?30:40;
      const face=right?68:75;
-     deck(floor,51,right?18:26,right?.36:.395,.99);
+     const lowerRows=right?18:26,rise=right?.205:.255;
+     deck(floor,51,lowerRows,rise,.99);
+     const landing=floor+rise*(lowerRows-1);
+     slab(landing-.3,face-1.5,.6,5,concrete);
+     if(right)glass(landing,face-.82,10.1-landing,'#43545c');
+     else{
+       // Recessed concourse under the first cantilever.
+       slab(12,74.8,5.1,.3,'#1d282e');
+       slab(landing+.55,72.4,1.14,.2,'#908f8b');
+       for(let k=-18;k<=18;k+=3){
+         g.box(k,12,74.5,.12,4.98,.16,steel);
+         g.box(k,13.94,71,.54,.12,.38,'#fff2ca')
+       }
+     }
+     for(const k of [-18,-6,6,18]){
+       const ceiling=right?10.1:14.6;
+       g.box(k,(landing+ceiling)/2,face-1.1,.45,ceiling-landing,.52,concrete);
+       if(!right)g.tube([k,10.2,face-1.1],[k,14.6,face-7],.19,steel,.27,5)
+     }
      slab(roof/2-1,face+14,roof-1,28,'#28313b');
      if(wing){
        glass(right?10:13,face-3,right?11:15,'#426779');
@@ -3984,7 +4051,8 @@ const Tokyo=(()=>{
        slab(roof-2,face+9,2.7,24,'#7898a6')
      }else if(right){
        slab(10.1,67,1,4,concrete);
-       glass(10.55,65.1,9.7,'#355668');
+       glass(10.55,65.1,9.7,'#436882');
+       for(const h of [12.6,15.25,17.9])slab(h,65.02,.075,.1,'#728894');
        balcony(20.8,64,5);balcony(25.35,65,4);
        slab(26.03,64.94,1.18,.17,'#748c95');
        slab(26.65,64.94,.086,.19,steel);
@@ -4004,6 +4072,13 @@ const Tokyo=(()=>{
      slab(roof,(lip+slot+103)/2,.67,103-lip-slot,'#c5c9ca');
      slab(roof-.38,(lip+slot+103)/2,.15,103-lip-slot,'#828b90');
      slab(roof,lip,.73,.44,concrete);
+     slab(roof+.39,lip,.1,.66,'#e7eaeb');
+     slab(roof-.45,lip,.14,.5,steel);
+     if(!right&&!wing){
+       for(let k=-19.5;k<19;k+=4.875)g.box(k,roof+.86,lip+.12,.045,1,.06,steel);
+       slab(roof+1.36,lip+.12,.045,.06,steel);
+       for(let n=1;n<6;n++)slab(roof-.47,lip+slot+n*5,.065,.12,steel)
+     }
      for(let i=1;i<slot;i++)slab(roof,lip+i,.15,.22,steel);
      for(let a=-19.5;a<19;a+=9.75){
        g.box(a,roof-.55,(lip+95)/2,.36,.76,95-lip,steel);
@@ -4016,13 +4091,23 @@ const Tokyo=(()=>{
        g.tube([a,roof-.84,lip+2],[a,roof-2.45,78],.18,'#2e3b45',.33,5);
        g.tube([a,roof-2.4,78],[a,roof-.9,86],.24,steel)
      }
+     if(right&&j===0){
+       // Rounded glazed end of the Nakayama wing.
+       for(let i=0;i<14;i++){
+         const edge=(u,h)=>[-19.5-14*sin(u*PI/14),h,82-14*cos(u*PI/14)];
+         for(const [lo,hi,color,material] of [[0,9,concrete,0],[9,16,'#386681',11],[16,18,concrete,0],[18,23,'#487790',11],[23,23.5,concrete,0]]){
+           g.quad(edge(i,hi),edge(i+1,hi),edge(i+1,lo),edge(i,lo),color,material)
+         }
+         g.quad(edge(i,23.5),edge(i+1,23.5),[-19.5,23.5,82],[-19.5,23.5,82],concrete,0,null,Y)
+       }
+     }
      if(j===0||j===blocks-1||j===(right?1:2)){
        const end=j===blocks-1?19.45:-19.45;
        g.quad([end,roof-1,face-6],[end,roof-1,100],[end,0,100],[end,0,face-6],'#55798b',11);
        for(let k=face-6;k<100;k+=2.8)g.box(end,roof/2,k,.28,roof,.2,concrete)
      }
      g.pose();
-     section([x,roof*.5,R+70],49,start);
+     section([x,roof*.5,R+70],right&&j===0?65:49,start);
      Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart})
    }
    const standsEnd=g.count;
@@ -4093,35 +4178,104 @@ const Tokyo=(()=>{
      section(track(d0+ds*.5,0),86,start);
      sections.at(-1).trackBed=true;
      start=g.count;
-     for(let k=0;k<6;k++){
-       let d=d0+ds*k/6,p=track(d,36);
-       if(nearSpur(p,6))continue;
-       g.pose(p,p[3]);
-       g.box(0,.56,0,5.1,1.31,2,'#264636');
-       for(let j=0;j<9;j++)g.ball([-2.28+j*.57,1.23,-.74+r()*.29],.41,.14+r()*.09,.39,['#c79d53','#9d5343','#ece2c5','#753239'][(k+j)%4],0,6,4);
-       if(k%2===0){
-         const half=ds/6*(1+35*(p[3]%PI>0?1/R:0))-.05;
-         g.decal([half,.97,-1.08],[-half,.97,-1.08],[-half,.07,-1.08],[half,.07,-1.08],((j*3+k/2)%2)*1024,340,1024,150)
-       }
-       g.pose();
-       // Outside only. Keep a wide sightline through the first and fourth turns.
-       const bend=Math.abs(p[0])>STR/2;
-       if((bend||p[2]<0)&&k%2===0&&(!right||p[2]>-10||p[0]<-STR/2-55)){
-         const pt=track(d,76+r()*9);
-         pt[1]=0;
-         if(!nearSpur(pt,21))tree(pt,8+r()*6,4+r()*2,[.8+r()*.23,.88+r()*.15,.89+r()*.29])
-       }
-       if(k===0&&j%4===0){
-         let p=track(d,-36),h=23;
-         if(p[2]>0&&p[0]>-145&&p[0]<12)continue;
-         for(let a of [-1,1])g.tube(add(p,[a,0,0]),add(p,[a*.65,h,0]),.09,'#89919a');
-         for(let a=0;a<8;a++)g.tube(add(p,[a%2?-.68:.68,a*2.8,0]),add(p,[a%2?.68:-.68,a*2.8+2.8,0]),.073,'#b6babe');
-         g.box(p[0],p[1]+h,p[2],3.84,2.3,.66,'#b8c5cc');
-         for(let i=0;i<5;i++)g.box(p[0]+(i-2)*.72,p[1]+h,p[2],.61,2,.72,'#fffdeb')
+     if(j%4!==0)continue;
+     const p=track(d0,-36),h=23;
+     if(p[2]>0&&p[0]>-145&&p[0]<12)continue;
+     for(let a of [-1,1])g.tube(add(p,[a,0,0]),add(p,[a*.65,h,0]),.09,'#89919a');
+     for(let a=0;a<8;a++)g.tube(add(p,[a%2?-.68:.68,a*2.8,0]),add(p,[a%2?.68:-.68,a*2.8+2.8,0]),.073,'#b6babe');
+     g.box(p[0],p[1]+h,p[2],3.84,2.3,.66,'#b8c5cc');
+     for(let i=0;i<5;i++)g.box(p[0]+(i-2)*.72,p[1]+h,p[2],.61,2,.72,'#fffdeb');
+     section(p,28,start)
+   }
+   // Follow the outermost rail, including the two branches. The land
+   // between the Tokyo chute and the first turn stays open to the boxes.
+   function hedgeSection(line,d,e){
+     const top=u=>2.75+.55*sin(u*.033)+.16*sin(u*.32);
+     const point=(u,l,h)=>add(line(u,l),[0,h,0]);
+     const a=point(d,40,top(d)),b=point(e,40,top(e));
+     const c=point(d,43,top(d)-.06),f=point(e,43,top(e)-.06);
+     const uv=[(4+512*Math.floor(grove()*4))/2048,344/2048,503/2048,133/2048];
+     g.quad(a,b,point(e,40,-.65),point(d,40,-.65),[.93,1,.92],6,uv);
+     g.quad(c,f,b,a,[1.32,1.29,1.18],6,uv);
+     g.quad(f,c,point(d,43,-.9),point(e,43,-.9),[.75,.82,.78],6,uv);
+     g.quad(point(d,34,-.012),point(e,34,-.012),point(e,37,-.012),point(d,37,-.012),'#aca894');
+     if(line===route){
+       const ground=u=>{const [x,,z]=line(u,56);return [x,-.14,z]};
+       g.quad(point(d,32,-.02),point(e,32,-.02),point(e,43,-.03),point(d,43,-.03),'#648244',4,[0,-2,1,1],Y);
+       g.quad(point(d,43,-.03),point(e,43,-.03),ground(e),ground(d),'#4c6b36',4,[0,-2,1,1],Y)
+     }
+   }
+   function observationTower(p){
+     const steel=right?'#82a89b':'#a2a9a4',h=right?21:25;
+     g.pose(p,p[3]);
+     for(const a of [-1,1])for(const b of [-1,1]){
+       g.box(a*1.46,h/2,b*1.46,.21,h,.21,steel);
+       for(let k=0;k<4;k++){
+         const x=k%2?1.46:-1.46;
+         g.tube([a*x,k*h/4,b*1.46],[-a*x,(k+1)*h/4,b*1.46],.07,steel,.07,4)
        }
      }
-     section(track(d0+ds*.5,0),86,start)
+     g.box(0,h,0,4.5,.55,4.1,steel);
+     g.box(0,h+1,0,3.65,1.8,3.4,'#d2dfd8');
+     g.box(0,h+1.55,0,3.7,.82,3.46,'#38535c');
+     g.box(0,h+2.1,0,4.4,.26,4,steel);
+     g.pose()
    }
+   function perimeter(line,from,to){
+     for(let first=from;first<to;first+=48){
+       const start=g.count,limit=Math.min(first+48,to);
+       for(let d=first;d<limit;d+=6){
+         const e=Math.min(d+6,limit);
+         const p=line(d,41);
+         if(!right&&p[0]>260&&p[2]>-95)continue;
+         if(right&&p[2]<-315&&Math.abs(p[0])<85)continue;
+         if(sin(d*.023)>.94)continue;
+         hedgeSection(line,d,e);
+         const t=line(d+grove()*4,48+grove()*7);
+         const height=(right?7:10)+grove()*5+1.8*sin(d*.061);
+         const width=height*(.32+grove()*.24);
+         tree([t[0],-.14,t[2]],t[1]+height,width,[.86+grove()*.36,.9+grove()*.24,.76+grove()*.33],true);
+         if(!right||grove()>.46){
+           const back=line(d+3,62+grove()*13);
+           tree([back[0],-.12,back[2]],height+3+grove()*5,6+grove()*3,[.75,.87,.83])
+         }
+       }
+       if(g.count>start)section(line((first+limit)/2,54),62,start)
+     }
+   }
+   perimeter(route,right?begin:130,join);
+   perimeter(track,join+branch.START-START,(right?0:LAP)-START-12);
+   if(right)perimeter(track,STR-START+20,fork-START);
+   // Low service buildings peek through the trees.
+   const towers=g.count;
+   for(const x of (right?[-270,-241,-213,239,265,289]:[-391,-365,-257,-232,121,144,169,321,342])){
+     const z=(right?-334:-248)-grove()*13;
+     pavilion(x,z,14+grove()*6);
+     const h=4+grove()*1.8;
+     for(const side of [-1,1]){
+       const e=z+side*6;
+       g.quad([x-11,3.7,e],[x+11,3.7,e],[x+11,h,z],[x-11,h,z],'#586975',0,null,[0,1,side*.22])
+     }
+     for(let i=-1;i<=1;i++)tree([x+7*i,-.14,z+11+grove()*5],4+grove()*4,3+grove()*2,[.94,1.08,.88])
+   }
+   if(right){
+     for(const d of [-516,-28,114])observationTower(route(d,46));
+     pond(0,-217,53,17);
+     for(let i=-4;i<=4;i++)tree([17*i,0,-276+6*sin(i)],5+grove()*4,3+grove()*2,[.98,1.1,.89],true)
+   }else{
+     for(const d of [543,1008,1342])observationTower(route(d,48));
+     for(let d=212;d<1435;d+=118){
+       const p=route(d,45);
+       g.pose(p,p[3]);
+       g.tube([0,0,0],[0,26,0],.33,'#6b786d',.2);
+       for(let row=0;row<3;row++)for(let col=-2;col<=2;col++){
+         g.box(col*.78,26+row*.78,-row*.17,.74,.73,.52,'#485c54');
+         g.box(col*.78,26+row*.78,-row*.17-.27,.58,.56,.05,'#dbe0d6')
+       }
+       g.pose()
+     }
+   }
+   section([0,0,0],3000,towers);
    // Open the outside rail where the two turf surfaces meet. On the
    // shared section the main inner rail takes over from the branch.
    const clearance=p=>Math.hypot(Math.max(0,Math.abs(p[0])-STR/2),p[2])-R;
@@ -4140,12 +4294,6 @@ const Tokyo=(()=>{
        const base=d=>{const [x,,z]=route(d,edge);return [x,-.14,z]};
        if(clearance(p)>33)g.quad(p,q,base(next),base(d),'#6f9142',4,[0,-2,1,1],Y);
        if(l===0&&(clearance(q)<32||clearance(p)<32))continue;
-       if(l===32&&right&&d>begin+4&&d<join-4){
-         const a=route(d,34),b=route(next,34);
-         g.quad(a,b,add(b,[0,.68,0]),add(a,[0,.68,0]),finishColors[Cup.course.round]);
-         if(Math.floor((d-begin)/18)%3===1)
-           g.quad(add(a,[0,.68,0]),add(b,[0,.68,0]),add(b,[0,.83,0]),add(a,[0,.83,0]),'#e5cf94')
-       }
        rail(p,q,l)
      }
    }
@@ -4772,7 +4920,10 @@ const View=(()=>{
      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){rt=null;gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
    }
    // Use more of the depth buffer for the course in high, long shots.
-   const nearClip=cam=>cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8);
+   function nearClip(cam){
+     if(cam.shot==='box'&&cam.fov<8)return Math.min(8,Math.hypot(...sub(cam.target,cam.eye))*.024);
+     return cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8)
+   }
    function develop(cam){
      if(!rt)return;
      const u=lens.u,[dist,strength]=optics(cam);
@@ -5225,11 +5376,15 @@ const View=(()=>{
            const w=1-run+run*Math.exp((s.d-d)/1.55);
            along+=w*s.d;lane+=w*s.l;sum+=w
          }
-         target=pt(along/sum-1.45,lane/sum,1.96-.64*run);
+         const startHeight=venue.right?1.96:1.05;
+         target=pt(along/sum-1.45,lane/sum,startHeight+(1.32-startHeight)*run);
          const distance=Math.hypot(...sub(target,eye));
-         const halfWidth=15.8*(1-run)+9.6*run;
+         // The Emperor's Cup gate is seen almost end-on from the boxes.
+         const chute=venue.round===0?1-ease(14,78,d):0;
+         const halfWidth=15.8*(1-run)+9.6*run-8*chute;
          const fit=Math.min(1,aspect*1.09)*Math.max(halfWidth/aspect,3.25)/Math.max(12,distance-9);
-         tangent=Math.max(natural,fit,.022)
+         const gateTangent=natural*(1-.34*chute*(1-ease(.05,.7,zoom)));
+         tangent=Math.max(gateTangent,fit,.022-.008*chute)
        }
        // Intersect sight lines with the physical front of the board.
        const wall=Cup.R-84.78;
@@ -6809,7 +6964,7 @@ const booth=Booth.make(AudioTrack,text=>{
   if(text.includes('切替')&&page==='race')message(text)
 });
 const narrator=Commentary.announcer(()=>message('日本語音声が利用できないため、字幕で実況します'),AudioTrack,booth);
-let preStart;
+let preStart,gateZoom=false;
 let preparedRace,prepared,trial,playlist;
 function prepareRace(retry=false){
  if(!race)return;
@@ -7286,7 +7441,9 @@ function setCamera(m,go=true){
  }
  $('focusSelect').value=String(focus);
  manualFocus=false;mode=m;$('viewSelect').value=m;closeCameras();
- $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=m==='box'&&course().right?(focus<0?.05:.024):1;renderNeeded=true;lastUI=-1;
+ $('cameraPick').innerHTML='<span>'+$('viewSelect').selectedOptions[0].textContent+'</span>';oldCamera=null;turn=0;tilt=0;zoom=m==='box'&&course().right?(focus<0?.05:.024):1;
+ gateZoom=m==='box'&&!course().right&&t<0;
+ renderNeeded=true;lastUI=-1;
  refreshPick();
  if(m==='standard'&&go)message('馬をタップで追跡　ドラッグで回転　ピンチで拡大');
  if(m==='box'&&go)message('馬主席　左右ドラッグで視点移動　ピンチ・ホイールでズーム');
@@ -7517,7 +7674,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:58,course:course().name,replay:replayData(),
+ return {legendCup:59,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -8138,6 +8295,11 @@ function render(now,delta){
  const group=race.sample(t),pick=group.find(s=>s.e.i===focus)||group[0];
  const subjects=inquiry?group.filter(s=>s.e.i===inquiry.actor||s.e.i===inquiry.target):group;
  const shot=stage==='photo'||slow&&mode==='line'?'photo':stage?'line':mode;
+ if(gateZoom){
+   const progress=ease(preStart.at+.15,-.72,t);
+   zoom=Math.pow(focus<0?.05:.024,progress);
+   if(progress===1)gateZoom=false
+ }
  const followWinner=(shot==='auto'||shot==='turf')&&!inquiry&&!slow&&t>=race.win+.12&&clearVictory();
  const winner=race.results[0];
  const lens=followWinner?(winner.shipGP?'shipWin':'winner'):shot;
@@ -8227,6 +8389,7 @@ function tapHorse(e){
  if(id>=0)choose(id)
 }
 function zoomTo(v){
+ gateZoom=false;
  zoom=mode==='box'?clamp(v,focus<0?.05:.024,1):mode==='standard'?clamp(v,.26,4):clamp(v,.48,2.65);
  renderNeeded=true
 }
@@ -8302,6 +8465,13 @@ function rotateLayout(){
  };
  requestAnimationFrame(()=>requestAnimationFrame(settle));
  for(const delay of [180,500,950])setTimeout(settle,delay)
+}
+// The control strip can change height as Safari's safe area and labels change.
+if(window.ResizeObserver){
+ const strip=$('bottom');
+ new ResizeObserver(()=>{
+   $('live').style.setProperty('--controls-height',strip.offsetHeight+'px')
+ }).observe(strip,{box:"border-box"})
 }
 window.addEventListener('orientationchange',rotateLayout);
 window.screen?.orientation?.addEventListener?.('change',rotateLayout);
