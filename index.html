@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="68">
+<html lang="ja" data-version="69">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -6593,17 +6593,19 @@ const Commentary=((Cup)=>{
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
  const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル'};
  const readings={
+   '逃げ切り':'にげきり','押し切り':'おしきり','目':'め','立った':'たった','上り坂':'のぼりざか','追い込':'おいこ','追い上げ':'おいあげ','上がった':'あがった',
+   '先団':'せんだん','中ほど':'なかほど','迫って':'せまって','接近':'せっきん',
    'さらに内':'さらにうち','離す':'はなす','後退':'こうたい','押し切って':'おしきって','抜け出した':'ぬけだした','突き放した':'つきはなした',
    '一騎打ち':'いっきうち','大混戦':'だいこんせん','混戦':'こんせん','加わる':'くわわる','独走':'どくそう','追う':'おう','三つ巴':'みつどもえ',
    '逃げ切った':'にげきった','押し切った':'おしきった','押し切る':'おしきる','続く':'つづく',
    '切り':'きり','来た':'きた','強い':'つよい','すごい脚':'すごいあし','突き放す':'つきはなす','突き抜け':'つきぬけ','最内':'さいうち','大外':'おおそと','急坂':'きゅうざか','あとわずか':'あとわずか',
    '交わし':'かわし','交わす':'かわす','捉え':'とらえ','保っ':'たもっ','残し':'のこし','残っ':'のこっ','残した':'のこした','残って':'のこって','粘り':'ねばり','粘っ':'ねばっ','前に':'まえに','先か':'さきか','先に':'さきに','入口':'いりぐち','狭く':'せまく','点灯':'てんとう','審議':'しんぎ','脚色':'あしいろ','際どい':'きわどい','並ん':'ならん','出て':'でて','一歩':'いっぽ','抜け':'ぬけ','進路':'しんろ','最後':'さいご','凌い':'しのい','差した':'さした','追い比べ':'おいくらべ','踏ん張':'ふんば','届いた':'とどいた',
    '乗り替わ':'のりかわ','総合優勝':'そうごうゆうしょう','決め':'きめ','決まり':'きまり','手綱':'たづな','最終戦':'さいしゅうせん','残して':'のこして','今回':'こんかい',
-   ...horseReadings,'立ち上がって':'たちあがって','切っ':'きっ','入っ':'はいっ','改め':'あらため','長い':'ながい','大歓声の中':'だいかんせいのなか','続き':'つづき','凌ぎ':'しのぎ','向こう':'むこう','大ケヤキ':'おおけやき','大きく':'おおきく','頭差':'あたまさ','急坂へ':'きゅうはんえ','届き':'とどき','早く':'はやく','横に':'よこに','広が':'ひろが','替わ':'かわ','躍り':'おどり','番手':'ばんて','先頭へ':'せんとうえ','殿':'しんがり','詰ま':'つま','通り':'どおり','立ち':'たち','変わ':'かわ','抜け出し':'ぬけだし','最高':'さいこう','先頭に立':'せんとうにた',
+   ...horseReadings,'立ち上がって':'たちあがって','切っ':'きっ','入っ':'はいっ','改め':'あらため','長い':'ながい','大歓声の中':'だいかんせいのなか','続き':'つづき','凌ぎ':'しのぎ','向こう':'むこう','大ケヤキ':'おおけやき','大きく':'おおきく','頭差':'あたまさ','急坂へ':'きゅうざかえ','届き':'とどき','早く':'はやく','横に':'よこに','広が':'ひろが','替わ':'かわ','躍り':'おどり','番手':'ばんて','先頭へ':'せんとうえ','殿':'しんがり','詰ま':'つま','通り':'どおり','立ち':'たち','変わ':'かわ','抜け出し':'ぬけだし','最高':'さいこう','先頭に立':'せんとうにた',
    '態勢完了':'たいせいかんりょう','枠入り':'わくいり','終わ':'おわ','全馬':'ぜんば','番':'ばん','身を':'みを','秋':'あき','暮れ':'くれ','府中':'ふちゅう','雪':'ゆき','舞う':'まう','開いて':'ひらいて','出た':'でた','好ダッシュ':'こうだっしゅ','争う':'あらそう','左':'ひだり','右':'みぎ','続いて':'つづいて','先手を取':'せんてをと','向か':'むか','曲が':'まが','回っ':'まわっ','隊列':'たいれつ','正面スタンド前':'しょうめんすたんどまえ','大歓声':'だいかんせい','飛ば':'とば','固ま':'かたま','分':'ふん','秒':'びょう','差を詰め':'さをつめ','駆け上が':'かけあが','譲ら':'ゆずら','首':'くび','上げ下げ':'あげさげ','際ど':'きわど','圧勝':'あっしょう','板':'ばん','振り切':'ふりき','凌い':'しのい','差し切':'さしき','直線':'ちょくせん','着':'ちゃく','馬番':'うまばん','今':'いま','青い':'あおい','進路':'しんろ','審議':'しんぎ','位':'い','入線':'にゅうせん','失格':'しっかく','降着':'こうちゃく','到達順位':'とうたつじゅんい','繰り上が':'くりあが','初戦':'しょせん','制し':'せいし','始ま':'はじま','第1コーナー':'だいいちこーなー',
    '凌ぎきった':'しのぎきった','全くわかりません':'まったくわかりません','写真判定':'しゃしんはんてい',
    '確定':'かくてい','同着':'どうちゃく','ハナ差':'はなさ','鼻先':'はなさき','待ち':'まち',
-   '届いた':'とどいた','抜けた':'ぬけた','勝ちました':'かちました','先に':'さきに','重なる':'かさなる','決着':'けっちゃく','一着':'いっちゃく','もう一度':'もういちど','差し切':'さしき','中山':'なかやま','全く':'まったく','寄せ':'よせ','最初':'さいしょ','急坂':'きゅうはん',
+   '届いた':'とどいた','抜けた':'ぬけた','勝ちました':'かちました','先に':'さきに','重なる':'かさなる','決着':'けっちゃく','一着':'いっちゃく','もう一度':'もういちど','差し切':'さしき','中山':'なかやま','全く':'まったく','寄せ':'よせ','最初':'さいしょ',
    '大きな':'おおきな','スタンド前':'スタンドまえ','大きく':'おおきく','出遅れ':'でおくれ','通過':'つうか','好位':'こうい',
    '先行勢':'せんこうぜい','大外':'おおそと','上げ':'あげ','上がって':'あがって','縦長':'たてなが',
    '歓声':'かんせい','正面':'しょうめん','行き':'いき','行く':'いく','動いた':'うごいた','手綱':'たづな',
@@ -6644,14 +6646,15 @@ const Commentary=((Cup)=>{
    return prefix.replace('さんひゃく','さんびゃく').replace('ろくひゃく','ろっぴゃく').replace('はちひゃく','はっぴゃく')+(n%unit?cardinal(n%unit):'')
  }
  function reading(text){
-   return text.replace(/\s+/g,'').replace('前半1000','前半、1000').replace(/は(?=\d|[ァ-ヶ]|、|控|ひと|平|速|ゆっ|失格|並|一団|出|馬|最後|まだ|ど|ここ|内|外|少し|先頭|後方|前|好|しんがり)/g,'わ')
+   return text.replace(/\s+/g,'').replace('前半1000','前半、1000').replace(/は(?=\d|[ァ-ヶ]|、|控|ひと|平|速|直|およそ|あと|変|半|ゆっ|失格|並|一団|出|馬|最後|まだ|ど|ここ|内|外|少し|先頭|後方|前|好|しんがり)/g,'わ')
+     .replace(/あと1周/g,'あといっしゅう')
      .replace(/(\d+)着/g,(_,n)=>cardinal(+n).replace(/いち$/,'いっ').replace(/はち$/,'はっ').replace(/じゅう$/,'じゅっ')+'ちゃく')
      .replace(/(\d+)分/g,(_,n)=>cardinal(+n).replace(/いち$/,'いっ')+'ぷん')
      .replace(/(\d+)秒(\d)/g,(_,n,m)=>cardinal(+n)+'びょう、'+digits[m])
      .replace(/(\d+)頭/g,(_,n)=>cardinal(+n).replace(/いち$/,'いっ').replace(/はち$/,'はっ').replace(/じゅう$/,'じゅっ')+'とう')
      .replace(/\d+/g,n=>cardinal(+n)).replace(tokens,k=>readings[k])
      .replace(/は(?=[、。！]|[ァ-ヶ]|いちばん|おなじ|じゅう|しっかく|ならん|いちだん|かく|はん|にちゃく|さんちゃく|よんちゃく|ごちゃく)/g,'わ')
-     .replace(/コーナーへ/g,'コーナーえ').replace(/じょうめんへ/g,'じょうめんえ')
+     .replace(/コーナーへ/g,'コーナーえ').replace(/じょうめんへ/g,'じょうめんえ').replace(/(せんとう|ばんて|ちょくせん|こうい|いっしゅう)へ/g,'$1え')
  }
  function delivery(g,at,win){
    const [a,b]=g,dist=a.d+2400-(a.e.D||2400),gap=a.d-b.d;
@@ -6771,6 +6774,14 @@ const Commentary=((Cup)=>{
        (r.snow?'雪の舞う中山、':'暮れの中山、')+'16頭、態勢完了。':
        (D===2000?'秋の府中、芝の2000メートル。':'府中の2400メートル。')+'態勢完了。');
    const preStart={at:-3.95,text:leadIn,heat:.24,window:3.75};
+   // 77 broadcasts. Course-specific counts use the 25 races per layout
+   // (exclude the two Tokyo fixtures held at Nakayama). No transcript text.
+   const profile=[
+     {number:.58,straight:25,six:9,four:16,two:10,hill:6},
+     {number:.52,straight:22,six:12,four:19,two:16,hill:12},
+     {number:.30,straight:25,six:11,four:8,two:11,hill:10}
+   ][venue.round];
+   const style=Cup.rand(r.seed^0x68764af1),pick=(...a)=>a[Math.floor(style()*a.length)];
    const front=(g,a,b)=>a.d-b.d<1.2?
      ['ハナを争うのは','先頭争いは','逃げるのは'][r.seed%3]+nm(a)+'と'+nm(b)+(a.d-g[2].d<.6?'、'+nm(g[2])+'も並ぶ！':'。'):
      nm(a)+'が先手を取りました。'+length(a.d-b.d)+'差で'+nm(b)+'。';
@@ -6798,13 +6809,29 @@ const Commentary=((Cup)=>{
    });
    const opening=cues.at(-1);
    if(opening.text.includes('両者押して'))Object.assign(opening,{heat:.86,rapid:true,spotlight:true});
-   call(188,g=>g[0].d-g[1].d<1.2?'まだ先頭争い、'+nm(g[0])+'と'+nm(g[1])+'！':(D===2000?'左にカーブを切って、3番手に':'3番手に')+nm(g[2])+'、その後ろに'+nm(g[3])+'。');
+   const early=r.sample(openingTime);
+   call(188,(g,a,b)=>{
+     if(a.d-b.d<1.2){
+       const [u,v]=a.l<b.l?[a,b]:[b,a];
+       return '内に'+nm(u)+'、外に'+nm(v)+'。'+(early[0].d-early[1].d<1.2?'まだ並んでいます。':'ハナを争います。')
+     }
+     if(a.e!==early[0].e)return nm(a)+'が先頭に替わりました。2番手は'+nm(b)+'。';
+     if(early[0].d-early[1].d<1.2)return nm(a)+'が前に出ました。'+length(a.d-b.d)+'のリードです。';
+     return '3番手に'+nm(g[2])+'、その後ろに'+nm(g[3])+'。'
+   });
    call(263,(g,a,b)=>D===2400?choice('大歓声の中、最初のスタンド前です。','正面スタンドの前を通過していきます。'):
-     D===2000?(a.d-b.d<1?'第2コーナー、まだ先頭は並んでいます。':'第2コーナーをカーブして、向正面へ。'):
+     D===2000?(a.d-b.d<1?'第2コーナー、先頭は並んでいます。':'第2コーナーを左に回ります。'):
      '最初の第3コーナーを回っていきます。');
+   const corner=D===2500?590:620;
+   const bridge=D===2000?1315:D===2400?1685:0;
+   const firstPass=new Map();
+   function progress(g,s,old){
+     const rank=g.indexOf(s),before=old.findIndex(v=>v.e.i===s.e.i);
+     return {gain:before-rank,closed:old[0].d-old[before].d-(g[0].d-s.d)}
+   }
    // Re-sample at every breath. A horse moving up through the field must
    // neither disappear between groups nor be counted twice.
-   function rundown(marks,back){
+   function rundown(marks,back,end){
      const named=new Set();
      let reported=false;
      marks.forEach((m,index)=>{
@@ -6821,53 +6848,100 @@ const Commentary=((Cup)=>{
          }
          const runners=pending.slice(0,Math.ceil(pending.length/slots));
          for(const s of runners)named.add(s.e.i);
-         const rank=g.indexOf(runners[0])+1;
-         const zone=venue.zone(m),lastZone=index?venue.zone(marks[index-1]):'';
-         const gap=rank>1?g[rank-2].d-runners[0].d:0;
-         let prefix=rank===1?'先頭は':rank===g.length?'最後方は':choice(rank+'番手、','続いて、','そのあと、','あとは、');
-         if(rank!==1&&rank!==g.length){
-           if(gap>4.8)prefix=length(gap)+'離れて、';
-           else if(runners[0].e.pop===1)prefix='1番人気の';
-           else if(rank===Math.ceil(g.length/2))prefix='中団に';
-           else if(rank>=g.length-3)prefix='後方に';
-           else if(rank===4)prefix='好位に';
+         const [head]=runners,rank=g.indexOf(head)+1;
+         const zone=venue.zone(m),changed=index&&zone!==venue.zone(marks[index-1]);
+         const next=marks[index+1]??end;
+         const budget=Math.floor((at(m<1000&&next>1000?1000:next)-at(m)-.38)*9.6);
+         // Give movement and the course transition first claim on each breath.
+         // Add saddle numbers only when the spoken names still fit.
+         let place='',intro='',ending='。';
+         if(changed||!index&&back){
+           place=zone==='スタンド前'?'正面スタンド前、':zone==='向正面'?'向正面、':'第'+zone+'、'
          }
-         if(!index&&back&&zone==='向正面')prefix='向正面、改めて先頭は';
-         else if(index&&zone!==lastZone)prefix=(zone==='スタンド前'?'正面スタンド前、':zone==='向正面'?'向正面に入って、':'第'+zone+'、')+prefix;
-         else if(!index&&D===2500)prefix=back?'第1コーナー、先頭は':'最初の第4コーナーへ、先頭は';
-         if(!index&&back&&a.d-g.at(-1).d>30)prefix='縦長の隊列、先頭は';
-         if(!index&&back&&a.d-g.at(-1).d<17)prefix='馬群は一団、先頭は';
-         if(D===2400&&m===1505)prefix='大ケヤキの向こう、'+prefix;
-         if(index&&rank===g.length)prefix='しんがりは';
-         const names=runners.map((s,i)=>{
-           if(i&&s===g.at(-1))return choice('最後方は','しんがりは')+nm(s);
-           if(i===1&&rank===1&&s.d<a.d-1.5)return '2番手に'+nm(s);
-           if(i&&s.l>runners[i-1].l+2)return (i>1&&runners[i-1].l>runners[i-2].l+2?'さらに外に':'その外に')+nm(s);
-           if(i&&s.l<runners[i-1].l-2)return (i>1&&runners[i-1].l<runners[i-2].l-2?'さらに内に':'内には')+nm(s);
-           return nm(s)
+         if(!index&&!back&&D===2500)place='最初の第4コーナー、';
+         if(m===833&&D===2500)place='あと1周です。';
+         if(m===1505&&D===2400)place='大ケヤキの向こう、';
+         const prev=g[rank-2],gap=prev?prev.d-head.d:0;
+         const old=r.sample(at(m)-6),{gain,closed}=progress(g,head,old);
+         const labels=runners.map(nm),links=labels.map(()=> '');
+         if(rank===1){
+           const lead=a.d-g[1].d,span=(a.d-g.at(-1).d)/2.45;
+           intro=back&&firstPass.get(a.e.i)!==1?'先頭に替わったのは':pick('先頭は','ハナに立ったのは');
+           if(back&&firstPass.get(a.e.i)===1)intro=span>14?'縦長の隊列、先頭は':span<7?'馬群は一団、先頭は':'先頭は変わらず';
+           if(runners[1]===g[1]){
+             if(lead<.95){intro='先頭は';links[1]='並んで'}
+             else links[1]=lead>2?length(lead)+'差で':'2番手に'
+           }
+         }else if(rank===g.length)intro=pick('しんがりは','最後方に');
+         else if(gain>=2&&closed>1){
+           intro=rank+'番手に上がってきた'
+         }else if(gap>3.7)intro=length(gap)+'離れて、';
+         else if(back&&firstPass.get(head.e.i)-rank>=3)intro='今は'+rank+'番手に';
+         else if(rank<=5)intro=pick('好位に',rank+'番手に','先団の一角に');
+         else if(rank>=g.length-3)intro=pick('後方に','後ろから'+(g.length-rank+1)+'頭目、');
+         else if(rank>=g.length*.42&&rank<=g.length*.58)intro=pick('中団に','馬群の中ほどに','前から'+rank+'番手、');
+         else intro=pick(rank+'番手に','あとは、','続いて、','その後ろに');
+         for(let j=1;j<labels.length;j++){
+           const u=runners[j-1],v=runners[j];
+           if(v===g.at(-1))links[j]=pick('最後方は','しんがりは');
+           else if(rank===1&&j===1)continue;
+           else if(v.d<u.d-4)links[j]=length(u.d-v.d)+'離れて';
+           else if(v.d>u.d-2.9&&Math.abs(v.l-u.l)>1.25){
+             const dir=v.l>u.l?'外':'内';
+             links[j]=(links[j-1].includes(dir)?'さらに':'その')+dir+'に'
+           }
+         }
+         if(rank>1&&gain<2&&runners.at(-1)!==g.at(-1)&&style()<.55)ending=pick('が続きます。','が追走。','と続いています。');
+         const line=()=>place+intro+labels.map((name,j)=>links[j]+name).join('、')+ending;
+         const fits=()=>reading(line()).length<=budget;
+         if(!fits())ending='。';
+         for(let j=links.length-1;j>0&&!fits();j--)if(runners[j]!==g.at(-1)&&!(rank===1&&j===1))links[j]='';
+         if(!fits()&&rank>1)intro=rank+'番手、';
+         if(!fits()&&rank===1)intro='先頭は';
+         if(!fits()&&place==='向正面、'&&rank===1)place='';
+         if(!fits()&&rank===1&&links.length>1)links[1]='';
+         if(!fits()&&place&&rank>1&&rank!==g.length)intro='';
+         runners.forEach((v,j)=>{
+           if(!back)firstPass.set(v.e.i,g.indexOf(v)+1);
+           if(style()>=profile.number*(back?.65:1.2))return;
+           const bare=labels[j];
+           labels[j]=v.e.num+'番'+bare;
+           const originalEnd=ending;
+           if(!fits()&&j===0)ending='。';
+           if(!fits()){labels[j]=bare;ending=originalEnd}
          });
-         return prefix+names.join('、')+'。'
+         return line()
        },5.4)
      })
    }
-   if(D===2000){
-     rundown([320,397,475,552,630,710],false);
-     rundown([786,852,921,1090,1160,1235],true)
-   }else if(D===2500){
-     rundown([320,411,510,620,714,810,903],false);
-     rundown([1100,1210,1320,1420,1520,1620,1720,1820],true)
-   }else{
-   rundown([310,391,470,550,628,706,786],false);
-   rundown([865,932,1110,1210,1310,1420,1505,1580],true);
-   }
+   const [earlyMarks,lateMarks]=[
+     [[320,397,475,552,630,710],[786,852,921,1090,1160,1235]],
+     [[310,391,470,550,628,706,786],[865,932,1110,1210,1310,1420,1505,1580]],
+     [[320,411,510,620,714,833,910],[1100,1210,1320,1420,1520,1620,1720,1820]]
+   ][venue.round];
+   rundown(earlyMarks,false,lateMarks[0]);
+   rundown(lateMarks,true,bridge||D-corner);
    call(1000,()=>{
      const time=r.thousand??r.splits[4],band=Cup.paceBand(time,r.ground);
      return '前半の1000メートルは、'+split(time)+'。'+(band==='ハイ'?choice('速い流れです。','かなり飛ばしています。'):
         band==='スロー'?choice('ゆったりと流れています。','スローペースです。'):choice('平均ペースです。','よどみのない流れです。'))
    },5.2);
+   if(bridge)call(bridge,(g,a,b)=>{
+     const old=r.sample(at(bridge)-7),gap=a.d-b.d;
+     const move=g.slice(1,10).find(s=>{
+       const {gain,closed}=progress(g,s,old);
+       return gain>=2&&closed>2&&s.v>a.v
+     });
+     if(move)return (move.l>a.l+1?'外から':'')+nm(move)+'が上がってきた。今、'+(g.indexOf(move)+1)+'番手です！';
+     if(a.e!==old[0].e)return 'ここで先頭が替わって、'+nm(a)+'！';
+     if(gap<1.2)return nm(a)+'と'+nm(b)+'、先頭争い！';
+     const delta=old[0].d-old[1].d-gap;
+     return delta>1.6&&b.v>a.v?'先頭との差を詰めてきたのは'+nm(b)+'！':
+       delta< -2&&a.v>b.v?nm(a)+'が差を広げる！　'+length(gap)+'のリード！':
+       '先頭から最後方までおよそ'+length(a.d-g.at(-1).d)+'。'
+   });
    const side=(s,a)=>s.l<a.l-1?'内から':s.l>a.l+1?'外から':'';
    // Leave room for the final backstretch roll call, including at Nakayama.
-   const corner=D===2500?590:620;
    const field=r.sample(at(D-corner));
    const count=cornerCount(field),compact=count>5,firstCall=cues.length;
    // Re-evaluate the running order at each name, including mid-sentence passes.
@@ -6884,7 +6958,7 @@ const Commentary=((Cup)=>{
      const runner=g.find(s=>!called.has(s.e.i));
      if(!runner)break;
      const text=nm(runner)+(!offset?(count===1?'、'+length(a.d-b.d)+'のリード！':compact?'先頭！':'が先頭！'):
-       runner===b&&!compact?'が続く！':'！');
+       runner===b&&!compact?pick('が続く！','が追走！'):'！');
      cue(time,()=>text,3.5);
      called.set(runner.e.i,time);
      lastSecond=b.e.i
@@ -7244,16 +7318,28 @@ const Commentary=((Cup)=>{
      verdict.closing=phrase(['シリーズ初戦を制したのは、','府中の2400メートルを制したのは、','暮れの中山、グランプリは、'][venue.round]+winner+'！',.75,3.1)
    }
    const champion=r.spec?.champion;
-   const liveTitle=!!champion&&!film.board&&!decision.close;
+   const liveTitle=!!champion&&!film.inquiry&&!film.board&&!decision.close;
    if(champion){
      const text=venue.round===1?'最終戦を残して、'+champion+'の総合優勝が決まりました！':
        'ウインターグランプリを制した'+champion+'、総合優勝も決めました！';
      if(liveTitle)cues.push({...phrase(text,.97,4.6),at:r.win+3.15,life:4.65,spotlight:true});
      else verdict.title=phrase(text,.97,4.65)
    }
+   // The winner's lap has its own voice slot. Never pre-empt a photo,
+   // an inquiry, a series title or the slow-motion finish.
+   if(!champion&&!film.board&&!film.inquiry&&!film.second&&!decision.close){
+     const rank=first.corners?.at(-1);
+     const story=rank>=6?'第4コーナーでは'+rank+'番手。そこから一気に差し切りました！':
+       rank===1&&leaders.every(id=>id===first.i)?'後続を振り切って、見事に逃げ切りました！':
+       decision.lengths>=3?'2着におよそ'+Math.round(decision.lengths)+'馬身の差、圧勝です！':
+       hundred[0].e.i!==first.i?'最後の100メートルで差し切りました！':
+       'そのまま押し切りました！';
+     const text=tag(first)+'、'+first.h.jockey.name+'騎手。'+story;
+     verdict.recap={...phrase(text,.78,6.9),at:r.win+3.65,life:6.9,spotlight:true}
+   }
    if(r.sweep&&!cues.some(c=>c.text.includes('仕掛け'))){
      const time=r.sweep.time+2.7,mover=r.entries[r.sweep.i];
-     const report=mover.h.name+'、ここで早くも仕掛けました！';
+     const report=mover.h.name+'、仕掛けました！';
      const adjacent=cues.findIndex(c=>c.at>time-1.1&&!c.text.includes('1000メートル'));
      if(adjacent>=0&&cues[adjacent].at<time+6&&!cues[adjacent].live&&!cues[adjacent].goal){
        const c=cues[adjacent];
@@ -7282,9 +7368,89 @@ const Commentary=((Cup)=>{
    }
    cues.forEach((c,i)=>c.window=Math.max(1,(cues[i+1]?.at??c.at+4)-c.at-.15));
    callBattle(cues,r);
+   // The last turn and straight share a timeline with overtakes. Preserve
+   // the runner, lane and start time, changing only what fits before the next call.
+   const spoken=c=>c.speechText||c.text;
+   const room=c=>Math.floor((c.window-.21)*10*(c.rapid?1.18:1));
+   const replaceLine=(c,fn)=>{
+     const speech=fn(spoken(c));
+     if(reading(speech).length>Math.max(room(c),reading(spoken(c)).length))return false;
+     c.text=fn(c.text);
+     if(c.speechText)c.speechText=speech;
+     return true
+   };
+   const finish=cues.filter(c=>c.corner||c.live);
+   const recentLines=[];
+   for(const c of finish){
+     if(['dominant','sprint','post','blanket'].includes(c.topic))continue;
+     const [a,b]=r.sample(c.at);
+     const vary=(end,options)=>{
+       if(!c.text.endsWith(end))return;
+       const start=Math.floor(style()*options.length);
+       const order=options.slice(start).concat(options.slice(0,start));
+       for(const option of order){
+         if(recentLines.some(t=>t.endsWith(option)))continue;
+         if(replaceLine(c,line=>line.slice(0,-end.length)+option))break
+       }
+     };
+     if(c.text.endsWith('が伸びてきた！')){
+       vary('が伸びてきた！',['が追い込んでくる！','が差を詰める！','が追い上げる！','が来た！','が伸びてきた！'])
+     }else if(c.text.endsWith('が迫る！')){
+       vary('が迫る！',['が迫ってくる！','が差を詰める！','が迫る！','接近！'])
+     }else if(c.text.endsWith('が2番手に進出！')){
+       vary('が2番手に進出！',['が2番手に進出！','が2番手に上がった！','が2番手へ！'])
+     }else if(c.topic==='pass'){
+       vary('が先頭！',['が先頭に替わる！','が前に出た！','が先頭！'])
+     }else if(c.topic==='lead'){
+       const match=c.text.match(/(、(?:半|[0-9]+)馬身のリード！|が先頭！)$/);
+       if(match&&recentLines.some(t=>t.includes(nm(a))&&/リード|先頭|前に出た/.test(t))){
+         const change=a.v-b.v;
+         const options=change>.25?['が後続を離す！','が差を広げる！']:
+           change<-.25?['、差が詰まる！','、後続が迫る！']:['、リードを保っている！'];
+         // A repeated lead call should report how the gap is changing.
+         const updated=options.some(end=>!recentLines.some(t=>t.endsWith(end))&&
+           replaceLine(c,line=>line.slice(0,-match[0].length)+end));
+         if(!updated)vary(match[0],['、まだ先頭！','が先頭！','、先頭！'])
+       }
+     }
+     recentLines.push(c.text);
+     if(recentLines.length>4)recentLines.shift()
+   }
+   // Distance boards, straight and slopes are tied to the leader's actual
+   // position. A close battle takes priority over an optional course cue.
+   const markers=Cup.rand(r.seed^0x69ca11);
+   function landmark(key,meters,low,high,pattern,words){
+     if(markers()*25>=profile[key]||finish.some(c=>pattern.test(c.text)))return;
+     const target=at(D-meters);
+     const nearby=finish.filter(c=>!c.marker&&!['dominant','sprint','post','blanket'].includes(c.topic)
+       &&!/(独走|一騎打ち|混戦|三つ巴|残り|急坂|直線)/.test(c.text))
+       .sort((a,b)=>Math.abs(a.at-target)-Math.abs(b.at-target));
+     for(const c of nearby){
+       const left=D-r.sample(c.at)[0].d;
+       if(left<low||left>high)continue;
+       for(const w of words){
+         if(replaceLine(c,line=>w+line)){c.marker=key;return}
+       }
+     }
+     const i=cues.findIndex(c=>c.at>=target),prev=cues[i-1];
+     if(!prev||!cues[i]||prev.rapid||prev.goal||prev.marker)return;
+     const spare=cues[i].at-target;
+     if(target-prev.at<Math.max(1.8,reading(spoken(prev)).length*.11+.52)||spare<1.9)return;
+     const text=words.find(w=>reading(w).length<(spare-.45)*9.6)?.replace(/、$/,'！');
+     if(!text)return;
+     prev.window=target-prev.at-.15;
+     const g=r.sample(target);
+     cues.splice(i,0,{at:target,text,marker:key,life:Math.min(2.5,spare),window:spare-.15,...delivery(g,target,r.win)})
+   }
+   landmark('straight',home-18,home-62,home,/直線/,[D===2500?'さあ、中山の直線！':'府中の長い直線！','直線に入った！','直線、']);
+   landmark('six',600,578,622,/残り600/,['残り600、']);
+   landmark('four',400,379,421,/残り400/,['残り400、']);
+   landmark('two',200,183,217,/残り200/,['残り200、']);
+   if(D===2500)landmark('hill',176,91,200,/坂/,['最後の急坂！','急坂、']);
+   else landmark('hill',372,301,460,/坂/,['坂を駆け上がる！','上り坂、']);
    for(const c of cues){
      const hits=r.entries.map(e=>({id:e.i,at:c.text.indexOf(e.h.name)})).filter(m=>m.at>=0).sort((a,b)=>a.at-b.at);
-     const hot=/すごい脚|一気に|仕掛け|突っ込|伸びて|飛んで/.test(c.text);
+     const hot=/すごい脚|一気に|仕掛け|突っ込|伸びて|飛んで|追い込|追い上げ/.test(c.text);
      const spoken=c.speechText||c.text;
      const span=Math.min(c.life,c.window,reading(spoken).length*.112+.28)*.91;
      for(const m of hits){
@@ -7293,7 +7459,12 @@ const Commentary=((Cup)=>{
      }
      c.mentions=hits.map((m,i)=>({id:m.id,start:Math.min(reading(spoken.slice(0,m.at)).length/reading(spoken).length*span,(i+.35)*span/hits.length),power:c.live?(c.powers[m.id]||0):hot&&i===0?2:1,hot:hot&&i===0}))
    }
-   const lookup=t=>{const i=cues.findLastIndex(c=>c.at<=t);return i>=0&&t<cues[i].at+cues[i].life?cues[i]:null};
+   const lookup=t=>{
+     const recap=verdict.recap;
+     if(recap&&t>=recap.at&&t<recap.at+recap.life)return recap;
+     const i=cues.findLastIndex(c=>c.at<=t);
+     return i>=0&&t<cues[i].at+cues[i].life?cues[i]:null
+   };
    const lights=cues.flatMap(c=>c.mentions.map(m=>({...m,at:c.at+m.start-.42}))).sort((a,b)=>a.at-b.at);
    lookup.lightAt=t=>lights.findLast(m=>m.at<=t);
    // Evaluate the same pan at any playback speed, including a seek or replay.
@@ -7320,8 +7491,11 @@ const Commentary=((Cup)=>{
    // pan is identical after a seek and does not lag behind at higher speeds.
    lookup.panAt=(t,group)=>{
      let d=0,l=0;
+     // Widen the smoothing interval when returning from a strung-out field.
+     const spread=group[0].d-group.at(-1).d;
+     const step=.29+.22*Cup.ease(19,38,spread);
      for(let i=-3;i<=3;i++){
-       const p=lookup.cameraAt(t+i*.29,group),w=(4-Math.abs(i))/16;
+       const p=lookup.cameraAt(t+i*step,group),w=(4-Math.abs(i))/16;
        d+=w*p.d;l+=w*p.l
      }
      return {d,l}
@@ -8221,7 +8395,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:68,course:course().name,replay:replayData(),
+ return {legendCup:69,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -8530,6 +8704,7 @@ function nextPhase(){
 }
 $('toResult').onclick=nextPhase;
 function resolveFilm(){
+ if(!verdict.board&&calls.verdict.title){board('official');return false}
  if(!verdict.board)return true;
  board(race.blanks.size?'judging':'arrival');return false
 }
