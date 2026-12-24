@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="71">
+<html lang="ja" data-version="72">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -938,17 +938,24 @@ body:not(.writingMoment) :is(.screen:not(#finish):not(#lobby),#field,#skyshade,#
 #horseList,#cameraList{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
 #cameraList,#horseList,#levels{position:fixed;z-index:12;pointer-events:auto;box-shadow:0 12px 40px #0007;border:1px solid #e6cf925e;border-radius:13px;background:linear-gradient(145deg,#102f30ee,#08141ceb);backdrop-filter:blur(10px)}
 #horseList,#cameraList{display:grid;left:50%;transform:translateX(-50%);overflow:auto;background:linear-gradient(155deg,#102c30f5,#0b1824f7)}
-#horseList{grid-template-columns:repeat(var(--columns),minmax(0,1fr));width:min(1200px,97vw);padding:6px;gap:4px}
-#horseList>div{display:flex;flex-direction:column;gap:2px}
-#horseList button,#cameraList button{background:#ffffff0c;border-radius:5px}
-#horseList button{display:flex;align-items:center;text-align:left;gap:.28em;height:var(--cell);padding:0 .31em;font-size:var(--label);white-space:nowrap}
+#horseList{
+ grid-template-columns:repeat(var(--columns),minmax(0,1fr));width:min(1100px,calc(100vw - 16px));
+ gap:5px;padding:6px;background:#0c2026f5;border:1px solid #c3d2cf42;
+ border-radius:9px;box-shadow:0 3px 14px #0005;backdrop-filter:none
+}
+#horseList>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+#horseList button{
+ display:flex;align-items:center;text-align:left;gap:.35em;min-height:var(--cell);
+ padding:0 .4em;font-size:var(--label);white-space:nowrap;
+ background:#ffffff09;border:1px solid transparent;border-radius:4px;color:#f1f5f4
+}
 #horseList button>*{pointer-events:none}
-#horseList>button{grid-column:1/-1;justify-content:center;color:#efcf8b;width:var(--leader-width,100%);margin-left:var(--leader-offset,0px);height:var(--leader-height,32px);font-size:12px}
-:is(#horseList,#cameraList) button[aria-pressed=true]{background:#23564d;color:#ffe4a8;box-shadow:inset 0 0 0 1px #ebcc84}
-@media(hover:hover){:is(#horseList,#cameraList) button:hover{background:#306b63}}
+#horseList button[data-pick="-1"]{justify-content:center;color:#e3c98e}
+#horseList button[aria-pressed=true]{background:#324034;border-color:#c7ac70;color:#ffe3a6}
+@media(hover:hover){#horseList button:hover{background:#344748}}
 #horseList .silk{stroke:none;width:1.72em;height:1.9em;flex:none}
 #horseList .num,#horsePick .num{width:1.65em;line-height:1.65;text-align:center;border-radius:3px;flex:none;font-size:.94em}
-#live:has(#horseList:not([hidden])) :is(.playLine,#split){visibility:hidden}
+#live:has(#horseList:not([hidden])) :is(#bottom,#split){visibility:hidden}
 @media(max-height:460px){#live:has(:is(#horseList,#cameraList):not([hidden])) #minimap{display:none}}
 body[data-screen=race]:not(.writingMoment) :is(#field,#rain,#callSparks,#patrolPins){transform:translateY(var(--lift,0px))}
 @media(prefers-reduced-motion:no-preference){
@@ -5612,7 +5619,6 @@ const View=(()=>{
      const clearHeight=height(group[0].d)+.28;
      env.bind();
      for(let s of sections){
-       if(s.finishStripe&&(lineView||cam.shot==='goalSlow'))continue;
        if(s.outerPost&&lineView)continue;
        if(s.grandstand&&(cam.hideStand||lineView))continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
@@ -5620,7 +5626,7 @@ const View=(()=>{
        // The depth cut for foreground obstacles would slice the hedge open
        // even when looking down the rail from the track side.
        const inside=s.hedge&&dot(sub(eye,s.hedge),sub(s.pos,s.hedge))<=0;
-       gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||s.winningPost?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
        if(s.count)env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
          crowd[z<136?1:0](s);
@@ -6698,7 +6704,7 @@ const Commentary=((Cup)=>{
  // Speech and the on-screen script use different orthography. Preserve the
  // official spelling on screen and give the local engine only phonetic text.
  const horseReadings=Object.fromEntries(Cup.horses.map(h=>[h.name,h.name]));
- const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル'};
+ const shortNames={'ディープインパクト':'ディープ','キタサンブラック':'キタサン','ダイワスカーレット':'ダイワ','オルフェーヴル':'オルフェ','ハーツクライ':'ハーツ','クロノジェネシス':'クロノ','ジェンティルドンナ':'ジェンティル','リバティアイランド':'リバティ','ブエナビスタ':'ブエナ'};
  const readings={
    'し合って':'しあって','動いて':'うごいて','けん制':'けんせい','決勝線':'けっしょうせん','横並び':'よこならび','横に':'よこに','並び':'ならび','一度目':'いちどめ','通ります':'とおります','間に':'あいだに',
    '間から':'あいだから','追い上げ':'おいあげ','一気に':'いっきに','加速':'かそく','追い詰め':'おいつめ','差し迫':'さしせま',
@@ -7117,16 +7123,22 @@ const Commentary=((Cup)=>{
    const start=cut??at(D-corner+(count===1?70:count<=3?112:177)),lastWord=at(D-29);
    const seen=new Map(),lit=new Set(),bursts=new Set();
    let lastTopic='',quietUntil=0,packCalled=false,celebrated=false;
-   function live(time,text,topic,powers={},rapid=false){
-     const estimate=line=>Math.max(1.55,.111*reading(line).length+.49);
-     const limit=Math.min(lastWord-time+.18,topic==='duel'?1.85:topic==='pair'?2.45:topic==='burst'?2.1:time>r.win-8?1.88:2.42);
-     let speechText=text;
-     if(['dominant','second','move','duel','burst','pair','chase','pass'].includes(topic)){
-       for(const [full,short] of Object.entries(shortNames)){
-         if(estimate(speechText)<=limit)break;
-         speechText=speechText.replace(full,short)
-       }
+   const estimate=line=>Math.max(1.55,.111*reading(line).length+.49);
+   function fitSpeech(text,time,limit){
+     if(time<r.win-8||estimate(text)<=limit)return text;
+     const [leader,,third]=r.sample(time);
+     if(leader.d-third.d>=1.25)return text;
+     let speech=text;
+     for(const [full,short] of Object.entries(shortNames)){
+       if(estimate(speech)<=limit)break;
+       speech=speech.replace(full,short)
      }
+     return speech
+   }
+   function live(time,text,topic,powers={},rapid=false){
+     const limit=Math.min(lastWord-time+.18,topic==='duel'?1.85:topic==='pair'?2.45:topic==='burst'?2.1:time>r.win-8?1.88:2.42);
+     const nameShout=r.entries.some(e=>text===e.h.name+'！');
+     const speechText=nameShout?text:fitSpeech(text,time,limit);
      const duration=rapid?Math.max(1.55,estimate(speechText)/1.18):estimate(speechText);
      if(time+duration>stopAt+.18)return false;
      cue(time,()=>text,duration+.44);
@@ -7324,7 +7336,7 @@ const Commentary=((Cup)=>{
        const text=nm(s)+'！';
        cue(time,()=>text,1.54);
        Object.assign(cues.at(-1),{live:true,rapid:true,heat:1,topic:'sprint',
-         powers:{[s.e.i]:s===a&&a.d-g[1].d>2.4?0:2},speechText:(shortNames[nm(s)]||nm(s))+'！'})
+         powers:{[s.e.i]:s===a&&a.d-g[1].d>2.4?0:2},speechText:fitSpeech(text,time,1.55*1.18)})
      }
    }else if(!late){
      const emphatic=celebrated&&cues.at(-1).text.includes('強さ');
@@ -7332,7 +7344,7 @@ const Commentary=((Cup)=>{
      const nameSecond=front.d-second.d<3&&second.v>=front.v-.1&&lastWord-(seen.get(second.e.i)??-99)>4;
      if(nameSecond){
        cue(lastWord,()=>nm(second)+'！',1.6);
-       Object.assign(cues.at(-1),{rapid:true,speechText:(shortNames[nm(second)]||nm(second))+'！'})
+       Object.assign(cues.at(-1),{rapid:true})
      }else cue(lastWord,(g,a,b)=>a.d-g[2].d<1.225?'3頭並んだ！':a.d-b.d<.61?choice('どっちだ！','並んだ！'):a.d-b.d>4.2?(emphatic?'圧倒的だ！':'強い！'):b.v>a.v+.38&&a.d-b.d<2?'届くか！':b.v>a.v+.18?'粘る！':'押し切るか！',1.6);
      Object.assign(cues.at(-1),{live:true,powers:nameSecond?{[second.e.i]:2}:{},topic:'post'});
    }
@@ -7371,10 +7383,9 @@ const Commentary=((Cup)=>{
      const rivals=g.filter(x=>x!==s&&g[0].d-x.d<7);
      const inside=rivals.some(x=>x.l<s.l-.55),outside=rivals.some(x=>x.l>s.l+.55);
      const direction=inside&&outside?'真ん中':inside?'外':outside?'内':'';
-     const name=winner==='リバティアイランド'?'リバティ':shortNames[winner]||winner;
      const prefix=direction?direction+'、':'';
-     cue(dashEnd,()=>prefix+winner+'ーー！！',3.4);
-     Object.assign(cues.at(-1),{goal:true,shout:true,heat:1,caption:prefix+name+'ーー！！',speechText:prefix+name+'ーー！'})
+     cue(dashEnd,()=>prefix+winner+'！！！',3.4);
+     Object.assign(cues.at(-1),{goal:true,shout:true,heat:1,speechText:prefix+winner+'！'})
    }else cue(r.win+.014,()=>decision.close?
      multi?packCall():film.photo?choice('全く並んでゴールイン！','首の上げ下げ、どっちだ！','内か外か！　際どいゴールイン！'):
      half:
@@ -7584,10 +7595,7 @@ const Commentary=((Cup)=>{
      }else if(/^(踏ん張る|粘る|突き放した)！$/.test(c.text)&&
         (wide||!recentLines.at(-1)?.includes(nm(a)))){
        const line=nm(a)+'、'+c.text;
-       const speech=(shortNames[nm(a)]||nm(a))+'、'+c.text;
-       if(!replaceLine(c,()=>line)&&reading(speech).length<=room(c)){
-         c.text=line;c.speechText=speech
-       }
+       replaceLine(c,()=>line)
      }
      if(c.topic==='drive'&&c.text.includes(nm(a)))c.life=Math.min(c.window+.15,Math.max(c.life,3.2));
      if(c.topic==='post'){
@@ -8516,8 +8524,7 @@ function showPicker(id){
  $('notice').hidden=true;
  list.hidden=false;button.setAttribute('aria-expanded','true');
  const width=list.clientWidth-16,box=button.getBoundingClientRect();
- // The bottom row overlaps its own selector, saving an entire control row.
- list.style.bottom=Math.max(0,innerHeight-box.bottom-7)+'px';
+ list.style.bottom=Math.max(0,innerHeight-box.bottom)+'px';
  list.style.maxHeight=Math.max(100,box.bottom-70)+'px';
  if(horse){
    const entries=race.entries,n=entries.length;
@@ -8534,12 +8541,12 @@ function showPicker(id){
    list.style.setProperty('--columns',columns.length);
    list.style.setProperty('--cell',clamp((.36*innerHeight-44)/rows,24,32)+'px');
    list.style.setProperty('--label',clamp((width/columns.length-10)/13.6,9,13)+'px');
-   list.innerHTML=columns.map(col=>'<div>'+col.map(e=>'<button data-pick="'+e.i+'" aria-pressed="'+(focus===e.i)+'">'+num(e)+silk(e.h)+'<span>'+e.h.name+'</span></button>').join('')+'</div>').join('')+
-     (mountView(mode)?'':'<button data-pick="-1" aria-pressed="'+(focus===-1)+'">先頭を追跡</button>');
-   const anchor=list.getBoundingClientRect();
-   list.style.setProperty('--leader-width',Math.min(box.width,anchor.width-14)+'px');
-   list.style.setProperty('--leader-offset',clamp(box.left-anchor.left-7,0,Math.max(0,anchor.width-box.width-14))+'px');
-   list.style.setProperty('--leader-height',box.height+'px')
+   const leaderColumn=mountView(mode)?-1:Math.max(0,columns.findIndex(col=>col.length<rows));
+   const leader='<button data-pick="-1" aria-pressed="'+(focus===-1)+'"><span>先頭を追跡</span></button>';
+   list.innerHTML=columns.map((col,index)=>{
+     const horses=col.map(e=>'<button data-pick="'+e.i+'" aria-pressed="'+(focus===e.i)+'">'+num(e)+silk(e.h)+'<span>'+e.h.name+'</span></button>').join('');
+     return '<div>'+horses+(index===leaderColumn?leader:'')+'</div>'
+   }).join('')
  }else{
    list.style.right=Math.max(6,innerWidth-box.right)+'px';
    list.style.width='11.55em';
@@ -8734,7 +8741,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:71,course:course().name,replay:replayData(),
+ return {legendCup:72,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
