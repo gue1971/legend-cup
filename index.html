@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="72">
+<html lang="ja" data-version="73">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7484,11 +7484,22 @@ const Commentary=((Cup)=>{
    // an inquiry, a series title or the slow-motion finish.
    if(!champion&&!film.board&&!film.inquiry&&!film.second&&!decision.close){
      const rank=first.corners?.at(-1);
-     const story=rank>=6?'第4コーナーでは'+rank+'番手。そこから一気に差し切りました！':
-       rank===1&&leaders.every(id=>id===first.i)?'後続を振り切って、見事に逃げ切りました！':
-       decision.lengths>=3?'2着におよそ'+Math.round(decision.lengths)+'馬身の差、圧勝です！':
-       hundred[0].e.i!==first.i?'最後の100メートルで差し切りました！':
-       'そのまま押し切りました！';
+     let story;
+     if(rank===r.entries.length){
+       story='最後方から、一気に差し切りました！'
+     }else if(rank>=6&&rank>r.entries.length*2/3){
+       story='後方から、見事に差し切りました！'
+     }else if(rank>=6){
+       story='直線で伸びて、差し切りました！'
+     }else if(rank===1&&leaders.every(id=>id===first.i)){
+       story='後続を振り切って、見事に逃げ切りました！'
+     }else if(decision.lengths>=3){
+       story='2着におよそ'+Math.round(decision.lengths)+'馬身の差、圧勝です！'
+     }else if(hundred[0].e.i!==first.i){
+       story='最後の100メートルで差し切りました！'
+     }else{
+       story='そのまま押し切りました！'
+     }
      const text=tag(first)+'、'+first.h.jockey.name+'騎手。'+story;
      verdict.recap={...phrase(text,.78,6.9),at:r.win+3.65,life:6.9,spotlight:true}
    }
@@ -8741,7 +8752,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:72,course:course().name,replay:replayData(),
+ return {legendCup:73,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
