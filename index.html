@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="77">
+<html lang="ja" data-version="78">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3681,8 +3681,7 @@ const Runners=(()=>{
        [x-length*.58,yTip+.024,z+.03*v,.007,.005],[x-length*1.12,yTip+.017*v,z+.04*v,.001,.001]],tone(col,1.43),4)
    }
  }
- // A covered ear retains the upright profile of the hood. Uncovered
- // ears turn at the base with a small independent flick, keeping their length.
+ // Rest angle before the poll and effort rotate the ear at its base.
  function earAngle(s,t,k,hood){
    if(hood)return .065;
    const flick=.07*sin(1.83*t+s.e.phase*13+k*.96);
@@ -3690,6 +3689,17 @@ const Runners=(()=>{
  }
  function earPin(s,t,k){
    return (.855+.072*sin(3.4*t+s.e.phase*11+k*1.1)+k*.036)*(1-(s.relax||0))
+ }
+ function earPose(s,t,k,covered,m){
+   const id=s.e.h.id,run=s.standing?0:m.run,load=run*(1-(s.relax||0));
+   const pin=load*(.51+.49*m.effort);
+   const sweep=id===1?.68:id===4?.65:id===2?.61:id===5?.57:.59;
+   // The cloth follows the ear, with less flex than an uncovered tip.
+   const angle=earAngle(s,t,k,covered)-pin*(covered?.58:sweep-.16)
+     +load*(.26*(m.tilt-.71)+.033*sin(m.a-.72+k*.38));
+   const length=(id===1?.126:id===4?.13:covered?.137:.134);
+   const spread=(covered?.125:.185)+.099*pin+.038*sin(t*1.81+s.e.phase*13+k);
+   return {angle,length,spread}
  }
  // Seat the tree on the actual dorsal surface. Reuse the barrel rings
  // at either mesh resolution, including the pelvic transform and twist.
@@ -4104,17 +4114,23 @@ const Runners=(()=>{
    const nod=bow*look(6.27,6.78,7.34,8.06);
    const turn=m.gp?.show?m.gp.right-m.gp.left:arm*wing,whip=(m.ikezoe?-1:1)*raise;
    const c=m.victory;
-   const twist=(c?.32*c.shoulderTurn+.124*c.reach+.05*c.pat+c.tilt:0)+.46*turn+.22*open-.054*recoil+.31*kiss+.115*whip-.105*fist
+   // Rotate the rib cage over the pelvis and keep the checking shoulder
+   // below the jaw. A roll about the bent spine alone raises the sleeve.
+   const checking=c?.twist||0;
+   const twist=(c?-.16*c.shoulderTurn+.124*c.reach+.05*c.pat+c.tilt:0)+.46*turn+.22*open-.054*recoil+.31*kiss+.115*whip-.105*fist
      +.112*salute+.07*(patLeft-patRight+arm*(s.neckPat||0));
    const audience=s.e.standSide?appeal:1.01*stands+.235*glance+.87*kiss;
-   const gazeYaw=(c?c.checkYaw*c.glance+.098*c.pat:0)+audience+.12*(patRight+reach-patLeft-arm*(s.neckPat||0))-.085*fist;
-   const gazePitch=(c?.13*c.up-.20*c.pat-.063*c.glance:0)+.004+.055*m.pitch+.075*Math.max(0,lean-.4)+.086*Math.abs(stands)
+   // A distant trailing horse can be almost directly behind. Keep the
+   // lane-dependent direction within the range of the shoulder check.
+   const check=c?Math.sign(c.checkYaw)*(1.97+.32*(Math.abs(c.checkYaw)-1.97))*c.glance:0;
+   const gazeYaw=check+(c?.098*c.pat:0)+audience+.12*(patRight+reach-patLeft-arm*(s.neckPat||0))-.085*fist;
+   const gazePitch=(c?.13*c.up-.20*c.pat-.035*c.glance:0)+.004+.055*m.pitch+.075*Math.max(0,lean-.4)+.086*Math.abs(stands)
      -.073*glance-.125*fist-.505*nod-.29*pat-.078*small-.136*pull+.09*kiss;
-   const roll=(c?.tilt||0)+.092*turn+.062*open+.04*kiss-.045*fist;
+   const roll=(c?.tilt||0)-.128*(c?.shoulderTurn||0)+.092*turn+.062*open+.04*kiss-.045*fist;
    // Two equal back segments through the lumbar joint. A smooth curve
    // through the three anchors carries the jersey up to the collar.
    const bend=.147+.075*rear+.104*bow+.047*pat-.074*Math.abs(turn)-.051*open;
-   const turnBack=s.e.standSide?.1*appeal:.093*turn+.058*open+.074*kiss;
+   const turnBack=.28*(c?.shoulderTurn||0)+(s.e.standSide?.1*appeal:.093*turn+.058*open+.074*kiss);
    const lumbar=add(hip,mul(direction(lean+bend,heading-turnBack),.252*build.back));
    const thorax=direction(lean-bend,heading+turnBack);
    const shoulder=add(lumbar,mul(thorax,.252*build.back));
@@ -4128,13 +4144,15 @@ const Runners=(()=>{
    }
    // The lower neck follows the upper back. The head aims separately,
    // so the chin can tuck without rotating the whole neck into the chest.
-   const base=add(shoulder,mul(normal,.012));
-   const lower=.163+.63*lean+.096*Math.abs(turn)-.12*bow-.095*pat;
-   const upper=.328+.555*lean+.101*Math.abs(turn)-.27*bow-.17*pat;
+   const base=add(shoulder,mul(normal,.012+.032*checking));
+   const lower=.163+.415*checking+.63*lean+.096*Math.abs(turn)-.12*bow-.095*pat;
+   const upper=.328+.53*checking+.555*lean+.101*Math.abs(turn)-.27*bow-.17*pat;
    const lowYaw=.52*heading+.25*gazeYaw,highYaw=.24*heading+.57*gazeYaw;
    const head=skullFrame(gazePitch,gazeYaw,roll);
    const chin=head.point(.064,-(build.chin||.108),0);
    let joint,poll;
+   // Bring the collar above the shoulder line as the rider straightens.
+   base[0]+=.035*checking;
    function extend(lift){
      joint=add(base,mul(direction(lower+lift,lowYaw),.061*build.neck));
      poll=add(joint,mul(direction(upper+lift,highYaw),.054*build.neck))
@@ -4689,10 +4707,10 @@ const Runners=(()=>{
      const weight=Math.max(wing,reach,twist,pat);
      // Keep the bow at the hips, leaving room for the mane on the upstroke.
      const bow=finish.v==='thanks'?.104:.055;
-     normalLean=lerp(normalLean,.39+.27*wing+.13*reach+.23*up-bow*pat+.054*lift+.115*twist+.013*rhythm,weight);
+     normalLean=lerp(normalLean,.39+.27*wing+.13*reach+.23*up-bow*pat+.054*lift+.236*twist+.013*rhythm,weight);
      hip[1]+=.041*wing+.034*up;
      hip[0]+=.012*pat-.035*wing;
-     heading+=.44*finish.shoulderTurn
+     heading+=.407*finish.shoulderTurn
    }
    const appeal=crowdAppeal(m,s,salute);
    if(appeal)heading=lerp(heading,.26*s.e.standSide,Math.abs(appeal));
@@ -5097,7 +5115,7 @@ const Runners=(()=>{
        clearRein(target,k,sections,.045);
        target[2]=lerp(z,target[2],lowHands*ease(.34,.44,target[0]))
      }
-     const wrist=along(sh,target,Math.min(.617*build.arm,Math.hypot(...sub(target,sh))));
+     const wrist=along(sh,target,Math.min((.617-.055*(finish?.twist||0))*build.arm,Math.hypot(...sub(target,sh))));
      // The wrist passes beside the shoulder as the arm goes up. A 2D
      // solution flips at that point. Project a continuous 3D elbow guide.
      const line=sub(wrist,sh),d=Math.hypot(...line),axis=unit(line);
@@ -5170,12 +5188,12 @@ const Runners=(()=>{
  // set the timing reference when the runner passes the winning post.
  const skull=[
    [-.142,.01,-.025,.012],[-.11,.073,-.115,.08],[-.069,.105,-.166,.105],
-   [-.027,.126,-.197,.117],[.014,.142,-.211,.124],[.046,.15,-.215,.129,0],
-   [.083,.155,-.211,.133,1],[.114,.153,-.204,.135,1],[.145,.148,-.187,.13,2],
-   [.177,.139,-.168,.118,2],[.205,.13,-.151,.107,3],[.233,.12,-.131,.1,3],
-   [.271,.11,-.112,.093,4],[.309,.105,-.103,.087,4],[.354,.099,-.097,.081,5],
-   [.392,.095,-.093,.077,6],[.421,.095,-.091,.076,6],[.444,.098,-.085,.077,6],
-   [.465,.103,-.074,.079,6],[.486,.108,-.062,.084,6],[.507,.112,-.054,.09,6],
+   [-.027,.122,-.195,.117],[.014,.133,-.218,.124],[.046,.14,-.228,.129,0],
+   [.083,.144,-.23,.133,1],[.114,.144,-.224,.135,1],[.145,.142,-.21,.132,2],
+   [.177,.14,-.187,.123,2],[.205,.137,-.159,.112,3],[.233,.134,-.137,.104,3],
+   [.271,.13,-.12,.095,4],[.309,.126,-.113,.089,4],[.354,.121,-.103,.083,5],
+   [.392,.117,-.096,.079,6],[.421,.114,-.092,.078,6],[.444,.112,-.086,.078,6],
+   [.465,.111,-.074,.079,6],[.486,.111,-.062,.084,6],[.507,.112,-.054,.09,6],
    [.529,.113,-.051,.096,6,.82],[.552,.11,-.049,.098,6,.46],[.572,.106,-.046,.098],
    [.59,.096,-.041,.092],[.606,.088,-.036,.085],[.62,.078,-.029,.079],
    [.633,.062,-.021,.069],[.642,.047,-.014,.058],[.646,.032,-.005,.044],
@@ -5222,7 +5240,7 @@ const Runners=(()=>{
    // Narrow the lips and let the jaw rise into the bit. Keep the dorsal
    // contact stations used by noseAt intact, even at full extension.
    const taper=u=>(build?build.taper:vodka?.81:deep?1:ship?.76:orfe?.87:daiwa?.78:kita?.68:eq?.89:ct?.85:efforia?.73:chrono?.87:almond?.91:liberty?.80:0)*ease(.31,.575,u);
-   const jawLift=u=>.026*taper(u);
+   const jawLift=u=>.016*taper(u);
    const lipScale=u=>1-.17*taper(u);
    // Extra samples follow the rounded edge of the star without adding
    // sections to the shared nose or changing the timing reference.
@@ -5350,13 +5368,13 @@ const Runners=(()=>{
    function width(u,v,w){
      if(u>.4)return w+(.002+flare*.004)*bell((u-.541)/.055)*bell((v-.054)/.046)
        +.002*bell((u-.585)/.047)*bell((v+.006)/.024);
-     const relief=sculpted?.005*bell((u-.076)/.078)*bell((v+.096)/.065)
+     const relief=sculpted?.009*bell((u-.076)/.078)*bell((v+.096)/.065)
        -.006*bell((u-.211)/.07)*bell((v+.053)/.043)
        +.007*bell((u-.133)/.053)*bell((v-.064)/.044):0;
      return w+relief+.011*bell((u-.056)/.106)*bell((v+.106)/.071)
-       +.009*bell((u-.227)/.098)*bell((v-.015+.36*(u-.23))/.022)
+       +.012*bell((u-.227)/.098)*bell((v-.015+.36*(u-.23))/.028)
        -.005*bell((u-.234)/.086)*bell((v+.026+.38*(u-.23))/.029)
-       +.014*bell((u-.099)/.061)*bell((v-.093)/.027)
+       +.009*bell((u-.112)/.061)*bell((v-.101)/.027)
        -.007*bell((u-.133)/.043)*bell((v-.059)/.026)
        +.006*bell((u-.153)/.064)*bell((v-.028)/.019)
    }
@@ -5407,7 +5425,8 @@ const Runners=(()=>{
            mul(sub(grid[i][j+1],grid[i][j-1]),k);
          const normal=unit(Geo.cross(arc,along));
          const depth=(deep?.14*bell((u-.145)/.066)*bell((j/steps-.31)/.084):0)+(.17*bell((u-.124)/.054)*bell((j/steps-.319)/.13)+.14*bell((u-.208)/.069)*bell((j/steps-.601)/.127));
-         const shade=1-depth-.16*ease(.55,.84,j/steps);
+         const cheek=hood?0:bell((u-.119)/.082)*bell((j/steps-.65)/.17);
+         const shade=1-depth+.115*cheek-.16*ease(.55,.84,j/steps);
          p.normal=normal;p.color=tone(colors[i],shade);
          if(kita&&u>.52){
            const snip=bell((u-.604)/.023)*bell((j/steps)/.054);
@@ -5566,17 +5585,21 @@ const Runners=(()=>{
      const w=ease(.358,.443,u),x=u-hingeX,y=v-hingeY;
      return plane(u+w*((ca-1)*x+sa*y),v+w*((ca-1)*y-sa*x))
    };
-   g.loft(chin.map(([u,v,a,w])=>[...lowerJaw(u,v+jawLift(u)),a*(1-.20*taper(u)),w*lipScale(u)*(1-.12*ease(.395,.56,u)),mix(coat,muzzle,ease(.35,.495,u))]),muzzle,detail?21:9,3);
+   g.loft(chin.map(([u,v,a,w])=>[...lowerJaw(u,v+jawLift(u)),a*(1-.10*taper(u)),w*lipScale(u)*(1-.12*ease(.395,.56,u)),mix(coat,muzzle,ease(.35,.495,u))]),muzzle,detail?21:9,3);
    if(!far){
-     const lip=[[.44,-.069,.06],[.474,-.061,.069],[.511,-.052,.075],[.553,-.047,.08],[.587,-.041,.079],[.611,-.035,.063],[.627,-.023,.048],[.634,-.016,.012]];
+     const lip=[[.44,-.069,.06],[.474,-.061,.069],[.511,-.052,.075],[.553,-.047,.08],[.587,-.041,.079],[.609,-.033,.059],[.622,-.021,.034],[.629,-.009,.008]];
      for(const row of lip){
-       row[1]+=jawLift(row[0]);
+       row[1]+=jawLift(row[0])*(1-ease(.596,.639,row[0]));
        row[2]*=lipScale(row[0])*(1-.13*ease(.395,.56,row[0]))
      }
-     const band=lip.map(([u,v,w])=>[...plane(u,v-drop(u)*.51),.012+drop(u)*.53,w]);
+     // Let the lip crease disappear into the muzzle before the tip.
+     const band=lip.map(([u,v,w])=>{
+       const taper=1-.95*ease(.584,.634,u);
+       return [...plane(u,v-drop(u)*.51),(.009+drop(u)*.51)*taper,w]
+     });
      g.loft(band,'#211417',detail?16:8);
      for(const k of [-1,1]){
-       const rim=lip.map(([u,v,w],i)=>[...plane(u,v+.003,k*w),i===lip.length-1?.001:.005,.005]);
+       const rim=lip.map(([u,v,w],i)=>[...plane(u,v+.003,k*w),i===lip.length-1?.001:.004,.004]);
        g.loft(rim,'#120e10',6);
        if(detail){
          const moist=lip.slice(1,7).map(([u,v,w],i)=>[...plane(u,v-.004-drop(u)*.73,k*(w-.001)),i===0||i===5?.001:.003,.002]);
@@ -5589,16 +5612,21 @@ const Runners=(()=>{
        }
      }
    }
+   // Keep the palpebral axis nearly level through the gallop. The two
+   // ends, hood opening and catchlights use one frame on the facial surface.
+   const eyeU=hood?.143:deep||ct||eq?.158:.153,eyeV=hood?.062:.069;
+   const eyeAxis=hood?.64:.66,ex=cos(eyeAxis),ey=sin(eyeAxis);
+   const orbit=(x,y,k,d)=>at(eyeU+ex*x-ey*y,eyeV+ey*x+ex*y,k,d);
+   const apertureX=ship?.084:almond?.082:daiwa?.081:.067,apertureY=ship?.065:almond?.066:daiwa?.068:.052;
    // Fixed hood aperture follows the skull, independent of blink and viewing distance.
    if(hood)for(const k of [-1,1]){
      const n=detail?28:14;
      for(const radius of [0,.48,.78,.94,1,1.06]){
        for(let j=0;j<=n;j++){
-         const a=TAU*j/n,x=(ship?.084:almond?.082:daiwa?.081:.067)*radius*cos(a),y=(ship?.065:almond?.066:daiwa?.068:.052)*radius*sin(a);
-         const u=.132+.951*x-.309*y,v=.06+.309*x+.951*y;
+         const a=TAU*j/n,x=apertureX*radius*cos(a),y=apertureY*radius*sin(a);
          const edge=radius>=1;
-         const p=at(u,v,k,edge?.005:.0025);
-         g.vertex(p,unit([.29+x*3,.44+y*5,k]),edge?(daiwa?rgb('#369bdc'):tone(hood,1.55)):ship?mix(rgb('#48494c'),rgb('#e3e4e4'),ease(.33,.94,radius)):tone(coat,.68+.28*radius),0,0,0);
+         const p=orbit(x,y,k,edge?.005:.0025);
+         g.vertex(p,unit([.29+x*3,.44+y*5,k]),edge?(daiwa?rgb('#369bdc'):tone(hood,1.55)):ship?mix(rgb('#3f3f42'),rgb('#b6b8bc'),ease(.34,1.07,radius)):tone(coat,.61+.31*radius),0,0,0);
          const r=g.n-1;if(radius&&j)g.face(r-n-2,r-n-1,r,r-1)
        }
      }
@@ -5606,19 +5634,18 @@ const Runners=(()=>{
    function eye(k){
      // Local eyelid axis crosses the bridge obliquely. Both canthi remain
      // anchored to the orbit while the upper lid sweeps over the cornea.
-     const point=(x,y,d)=>ct?at(.143+.838*x-.545*y,.066+.545*x+.838*y,k,d):eq?at(.142+.83*x-.558*y,.064+.558*x+.83*y,k,d):kita?at(.14+.837*x-.547*y,.061+.547*x+.837*y,k,d):orfe?at(.138+.839*x-.544*y,.063+.544*x+.839*y,k,d):ship?at(.132+.83*x-.558*y,.06+.558*x+.83*y,k,d):deep?at(.145+.811*x-.585*y,.068+.585*x+.811*y,k,d):
-       at(.132+.951*x-.309*y,.06+.309*x+.951*y,k,d);
-     const eyeWidth=vodka?.037:efforia?.038:chrono?.037:liberty?.036:almond?.039:ct?.036:eq?.035:deep?.032:ship?.03:daiwa?.036:.034;
+     const point=(x,y,d)=>orbit(x,y,k,d);
+     const eyeWidth=deep||ship?.029:almond||efforia?.032:.031;
      if(!detail){
        g.ball(point(0,0,.006),.031,.018,.013,'#160f11',-.26,9,5);
        g.ball(point(.008,.006,.018),.005,.003,.002,'#d3dfef',-.26,5,4,2);
        return
      }
      const n=macro?26:14,rows=macro?12:7;
-     const base=sculpted?faceCoat(.145):ship?rgb('#7c7c80'):coat;
-     const lid=mix(base,rgb('#211b1c'),.66),brow=mix(base,rgb('#372625'),.23);
-     const arch=x=>Math.pow(Math.max(0,1-x*x),(sculpted||ship)?.57:.688);
-     const margin=(x,up)=>arch(x)*(up?(((sculpted||ship)?.022:.0185)-.003*x)*(1-blink)-.011*blink:(sculpted||ship)?-.017+.006*blink:-.015+.004*blink);
+     const base=hood&&!ship?tone(coat,.76):sculpted?faceCoat(.145):ship?rgb('#7c7c80'):coat;
+     const lid=mix(base,rgb('#211b1c'),.53),brow=mix(base,rgb('#372625'),.16);
+     const arch=x=>Math.pow(Math.max(0,1-x*x),.61);
+     const margin=(x,up)=>arch(x)*(up?lerp(.0235+.001*x,-.010,blink):-.018+.008*blink);
      // Unlit colour bands represent a dark horizontal pupil and a sky
      // reflection. This keeps a single tiny catchlight even on the shaded side.
      for(let i=0;i<=n;i++){
@@ -5627,11 +5654,10 @@ const Runners=(()=>{
          const b=j/rows,y=lerp(lo,hi,b);
          const bulge=.007+.010*arch(q)*sin(PI*b)*(1-blink);
          const p=point(x,y,bulge);
-         const iris=bell((q+.07)/.737)*bell((y+.005)/.011);
-         const pupil=bell((q-.013)/.50)*bell((y-.001)/.0041);
-         const sky=(sculpted||ship)?.49*bell((y-.011+.005*q*q)/.005)*bell((q+.2)/.36):
-           bell((y-.008+.003*q+.004*q*q)/.0029)*bell((q+.18)/.54);
-         const tint=add(mix(mix(rgb('#100d0d'),rgb('#4a2a15'),iris),rgb('#050405'),pupil),tone('#74899a',.8*sky));
+         const iris=bell((q+.02)/.84)*bell((y+.006)/.013);
+         const pupil=bell(q/.63)*bell((y-.001)/.0064);
+         const sky=.49*bell((y-.012+.004*q*q)/.0052)*bell((q+.12)/.52);
+         const tint=add(mix(mix(rgb('#120f0e'),rgb('#58341d'),iris),rgb('#080709'),pupil),tone('#8597ac',sky));
          g.vertex(p,[0,0,k],tint,0,0,2);
          const r=g.n-1;if(i&&j)g.face(r-rows-2,r-rows-1,r,r-1)
        }
@@ -5655,7 +5681,8 @@ const Runners=(()=>{
              const across=sub(point(x,y+.002,0),point(x,y-.002,0));
              const surface=mul(unit(Geo.cross(along,across)),k);
              const f=ease(.002,.017,gap);
-             g.vertex(p,unit(mix(normal,surface,f)),mix(rgb(col),base,f*.87),0,0,ship?0:3)
+             const outer=hood?unit([.29+x*3,.44+y*5,k]):surface;
+             g.vertex(p,unit(mix(normal,outer,f)),mix(rgb(col),base,f*.95),0,0,hood?0:3)
            }else g.vertex(p,normal,rgb(col),0,0,0);
            const r=g.n-1;if(i&&j)g.face(r-n-2,r-n-1,r,r-1)
          }
@@ -5663,19 +5690,19 @@ const Runners=(()=>{
      }
      if(blink<.59){
        const size=1-blink;
-       g.ball(point(.007,.006,.0175),.0041*size,.00265*size,.0018*size,'#fff8df',-.25,7,5,2);
-       g.ball(point(.013,.004,.0175),.0015*size,.0013*size,.001*size,'#bdcde6',0,6,4,2)
+       g.ball(point(.008,.008,.0175),.0047*size,.0035*size,.0018*size,'#fffaec',-.25,7,5,2);
+       g.ball(point(.014,.005,.0175),.0015*size,.0013*size,.001*size,'#bdcde6',0,6,4,2)
      }
      if(hood&&!ship){
        let trim=[];
        for(let i=0;i<=32;i++){
          const a=TAU*i/32;
-         trim.push([...point((daiwa?.081:.067)*cos(a),(daiwa?.068:.052)*sin(a),.005),.003,.003])
+         trim.push([...point(apertureX*cos(a),apertureY*sin(a),.005),.003,.003])
        }
        g.loft(trim,tone(hood,1.6),6)
      }
    }
-   return {eye,skin:(u,q)=>skin(sample(u),q),jaw}
+   return {eye,orbit,eyeAxis,skin:(u,q)=>skin(sample(u),q),jaw}
  }
  // At pack distance a horse's entire face occupies only a few dozen pixels.
  // Cache local space inhalation and exhalation meshes, then blend only their
@@ -5711,9 +5738,8 @@ const Runners=(()=>{
    }
    for(let j=0;j<A.f.length;j+=6)g.face(start+A.f[j],start+A.f[j+1],start+A.f[j+2],start+A.f[j+5]);
    return {jaw,skin:(u,q)=>plane(...A.mask.skin(u,q)),eye:k=>{
-     const deep=gearSet===gear[1];
-     const p=gearSet===gear[3]?plane(.14,.061,k*.13):gearSet===gear[2]?plane(.138,.063,k*.128):deep?plane(.145,.068,k*.119):plane(.132,.06,k*.129);
-     g.ball(p,.03,deep?.021:.017,.012,'#120d0c',deep?-.10:-.26,7,4);
+     const p=plane(...A.mask.orbit(0,0,k,.007));
+     g.ball(p,.029,.018,.012,'#120d0c',A.mask.eyeAxis-m.tilt,7,4);
      if(!far)g.ball(add(p,[.006,.005,k*.011]),.005,.003,.002,'#ccdfef',0,5,3,2)
    }}
  }
@@ -6147,7 +6173,10 @@ const Runners=(()=>{
    back.seat-=.0018*poll.load;
    const carryA=filmRide?.hold||0,driveA=filmRide?.send||0;
    const stretchA=driveA*(e.h.id===7?.76:e.h.id===10||e.h.id===12?1.18:e.h.id===15?.87:1);
-   const tilt=.048*carryA-.034*stretchA+.047*(vodka?.hold||0)-.032*(vodka?.send||0)+poll.flex+.071*tuckF-.038*sendF+.041*carryF+.055*held-.027*advance+.053*gatherOrfe+.021*relaxOrfe+.071*wait-.041*surge+.032*float+folding-.039*urging+.032*settling+.083*collect-.035*lengthen+.019*release+.015*carry-.026*send+.106*tuck-.024*loose-.028*drive+.752+orfe*(.054+.037*carriage)-.056*thrust-.42*extension+ship*(.024*carriage-.044-.051*cos(a+.39))+.045*carriage+.081*nod+.068*cos(a+.16)*run+.101*(1-run)-.064*effort;
+   const flexion=.048*carryA-.034*stretchA+.047*(vodka?.hold||0)-.032*(vodka?.send||0)+poll.flex+.071*tuckF-.038*sendF+.041*carryF+.055*held-.027*advance+.053*gatherOrfe+.021*relaxOrfe+.071*wait-.041*surge+.032*float+folding-.039*urging+.032*settling+.083*collect-.035*lengthen+.019*release+.015*carry-.026*send+.106*tuck-.024*loose-.028*drive+.752+orfe*(.054+.037*carriage)-.056*thrust-.42*extension+ship*(.024*carriage-.044-.051*cos(a+.39))+.045*carriage+.081*nod+.068*cos(a+.16)*run+.101*(1-run)-.064*effort;
+   // Keep a reaching stride, without projecting the nose horizontally
+   // when neck extension and the poll's downward beat coincide.
+   const tilt=flexion+run*(.026+.39*ease(.81,.69,flexion)*(.75-flexion));
    const stretch=style?.compact?effort*(.026+.43*extension):0;
    // Carry high in recovery, reaching forward as the forelegs load.
    const press=ship?(.5-.5*cos(a-.18)):0;
@@ -6320,20 +6349,20 @@ const Runners=(()=>{
    for(let k of [-1,1]){
      const covered=hood&&h.id!==4;
      const ear=h.id===4?rgb('#9c9ea3'):dark;
-     const angle=earAngle(s,t,k,covered)-(h.id===1?.44*run*effort:h.id===4?.28*run*effort:h.id===2?.33*run*effort:h.id===5?.24*run*effort:0),root=plane(-.038,.096,.064*k);
-     const spread=h.id===14?.235:covered?.13:.236+.043*sin(t*1.81+e.phase*13+k);
-     const edge=(h,x=0,w=0)=>{
-       const v=h.id===1?h*.88:h.id===4?h*.92:h;
-       return add(root,[v*sin(angle)+x*cos(angle),v*cos(angle)-x*sin(angle),k*(spread*v+w)])
+     const {angle,length,spread}=earPose(s,t,k,covered,m);
+     const root=plane(-.034,.096,.062*k);
+     const edge=(height,x=0,w=0)=>{
+       const v=height*length,curve=.012*height*height;
+       return add(root,[v*sin(angle)+(x-curve)*cos(angle),v*cos(angle)-(x-curve)*sin(angle),k*(spread*v+w)])
      };
-     const outline=[[0,.024,.024],[.046,.029,.037],[.089,.024,.039],[.13,.016,.026],[.16,.008,.011],[.174,.001,.001]];
+     const outline=[[0,.022,.023],[.25,.024,.032],[.51,.019,.03],[.74,.013,.019],[.91,.006,.008],[1,.001,.001]];
      if(!detailed||covered){
        g.loft(outline.map(([h,r,w])=>[...edge(h),r,w]),covered?(h.id===14?'#167ace':hood):ear,9,3)
      }else{
        // A folded rim around a recessed pinna, narrowing to a swept tip.
        const rim=[[.62,0],[.77,.56],[1,.79],[.66,.98],[.06,1],[-.7,.76],[-1,0],[-.7,-.76],[.06,-1],[.66,-.98],[1,-.79],[.77,-.56]];
        const rings=outline.map(([h,r,w])=>rim.map(([x,z],i)=>
-         edge(h,(i===0?-.22:x)*r-.007*sin(h*19)+z*r*.32,w*z)));
+         edge(h,(i===0?-.22:x)*r+z*r*.24,w*z)));
        const n=rim.length,base=g.n;
        for(let row=0;row<rings.length;row++)for(let j=0;j<n;j++){
          const ring=rings[row],next=(j+1)%n;
@@ -6446,34 +6475,27 @@ const Runners=(()=>{
        braid.push([...add(p,[.011*S,.011*D,.004]),.011*(1-.81*u),.011*(1-.81*u)])
      }
      g.loft(braid,mane,7)
-   }else if(detailed&&h.id===1)for(let j=-6;j<=6;j++){
-     const w=j/6,flick=run*sin(a-.7*w),tip=.123+.028*cos(7*j)-.156*run;
-     g.loft([[...plane(-.077,.075,w*.048),.014,.014],[...plane(-.021,.14,w*.044),.016,.012],
-       [...plane(.015,.171,w*.038),.011,.01],[...plane(.042-.058*run,.179+.006*run,w*.036+.018),.009,.006],
-       [...plane(tip,.152-.016*w*w+run*(.035+.018*flick),.058+w*.04),.001,.001]],tone(mane,1.12+.31*cos(j*5)),5)
-   }else if(detailed&&h.id===2)for(let j=-8;j<=8;j++){
-     const w=j/8,sweep=run*(.139+.034*sin(a+w*2));
-     g.loft([[...plane(-.079,.078,w*.047),.012,.012],[...plane(-.022,.146,w*.054),.016,.011],
-       [...plane(.034-.43*sweep,.168,w*.06),.013,.009],
-       [...plane(.083-sweep,.17-.047*run+.011*sin(9*w),w*.071+.044),.008,.006],
-       [...plane(.147+.035*cos(j*2)-1.91*sweep,.145-.127*run+.022*w,w*.081+.083),.001,.001]],
-       tone(mane,1.22+.23*cos(j*5)),5)
-   }else if(detailed&&h.id===5)for(let j=-6;j<=6;j++){
-     const w=j/6,lift=run*(.127+.018*sin(a+4*w));
-     g.loft([[...plane(-.086,.075,w*.047),.013,.014],[...plane(-.022,.149,w*.055),.016,.013],
-       [...plane(.045-.37*lift,.173+.019*run,w*.056+.015),.012,.01],
-       [...plane(.082-1.04*lift,.167+.025*run*cos(3*w),w*.059+.05),.008,.007],
-       [...plane(.176-2.14*lift+.017*sin(5*j),.13-.079*run+.027*w,w*.062+.072),.001,.001]],
-       tone(mane,1.24+.28*sin(j*5)),5)
-   }else if(detailed&&(h.id===3||h.id===0))for(let j=-5;j<=5;j++){
-     const w=j/5,sweep=run*(.124+.019*sin(a+3*w));
-     g.loft([[...plane(-.081,.067,w*.036),.012,.013],[...plane(-.026,.141,w*.049),.014,.013],
-       [...plane(.037-.49*sweep,.163,w*.054),.011,.01],
-       [...plane(.101-1.56*sweep+.019*cos(j*3),.154-.083*run+.022*w,.066*w+.049),.001,.001]],
-       tone(mane,1.18+.18*cos(j*7)),5)
-   }else if(detailed&&!hood)for(let j=-2;j<=2;j++){
-     g.loft([[...plane(-.071,.078,j*.013),.017,.016],[...plane(-.015,.132,j*.01),.014,.012],
-       [...plane(.044,.156,j*.008),.008,.009],[...plane(.081+.034*cos(j*2),.156,j*.012),.001,.001]],mane,5)
+   }else if(detailed&&!hood){
+     // Anchor the forelock on the poll, then sweep it back between the
+     // ears in world-up coordinates. Hair on the brow shortens in flight.
+     const auburn=h.id===2,tuft=h.id===5||auburn,full=tuft||h.id===1;
+     const strands=auburn?8:full?6:h.id===3||h.id===0?5:2;
+     for(let j=-strands;j<=strands;j++){
+       const w=j/strands,ripple=sin(a-.76*w+j*1.7),part=.29*w;
+       const root=mask.skin(-.016,part),curl=full?.027:.017;
+       const sweep=(tuft?.135:full?.097:.073)+.021*cos(j*4);
+       const lock=[];
+       for(let i=0;i<=5;i++){
+         const v=i/5,arch=sin(PI*v),u=-.016+v*(.143+.028*sin(j*3.1));
+         const rest=add(mask.skin(u,part+.11*v),[.014*arch,.018*arch,0]);
+         const wind=add(root,[-sweep*v*v+.014*arch,
+           curl*arch+v*(.019+.014*ripple)-.005*w*w,
+           v*(.019*w+.012*ripple)]);
+         const radius=(full?.009:.007)*(1-.96*v*v);
+         lock.push([...mix(rest,wind,run),radius,radius*1.17])
+       }
+       g.loft(lock,tone(mane,(auburn?1.20:1.11)+.21*cos(j*5)),5)
+     }
    }
    g.skin=null;if(own)return;
    saddle(g,e,sections,legs);
@@ -6699,7 +6721,7 @@ const Runners=(()=>{
    const {poll,forward,up,side}=skull;
    const collar=kind==='zig'?pattern:shirt;
    const neck=riderSize.collar||1;
-   const rim=mix(joint,poll,.23);
+   const rim=mix(joint,poll,.23-.19*(m.victory?.twist||0));
    g.loft([[...center(.86),.12,.154],[...mix(center(.91),base,.58),.115,.138],
      [...base,.098*neck,.112*neck],[...mix(base,joint,.65),.081*neck,.086*neck],
      [...joint,.078*neck,.078*neck]],collar,detailed?20:8,0,across);
@@ -6796,7 +6818,7 @@ const Runners=(()=>{
    turnHead();
    return rider
  }
- return {riderFits,horse,rearPoint,rearPose,gear,cropPhase,earPin,earAngle,motion,riderPose,crestAt,headLandmarks,noseAt,expression};
+ return {riderFits,horse,rearPoint,rearPose,gear,cropPhase,earPin,earAngle,earPose,motion,riderPose,crestAt,headLandmarks,noseAt,expression};
 })();
 
 const Tokyo=(()=>{
@@ -9108,15 +9130,15 @@ const View=(()=>{
        // Hold a side view through Uchida's bow, then come round for his second fist.
        const follow=e.arima2012?.96-.94*ease(.48,4.7,u)+.84*ease(8.85,10.66,u):
          (open?1.52:.96)-(open?1.18:.6)*ease(open?2.41:.48,open?5.72:3.7,u)+.52*ease(5.4,9,u);
-       const az=live?follow:back?-.69:wings?1.52:pat?.12:shot==='kiss'?.85:1.01;
+       const az=live?follow:back?.143:wings?1.52:pat?.12:shot==='kiss'?.85:1.01;
        const dist=live?9:6.8;
-       const center=live?[.43,1.94,0]:pat?[.69,2.01,0]:back?[.38,2.23,0]:
+       const center=live?[.43,1.94,0]:pat?[.69,2.01,0]:back?[.51,1.99,0]:
          wings?[.42,2.15,0]:[.43,2.27,0];
        // Push in for the expression once the peak gesture has settled.
        const portrait=live&&!e.arima2012&&!open?ease(3.8,5.45,u)*(1-ease(6.15,7.8,u)):0;
        const target=world(mix(center,p.face,live?.06+.74*portrait:pat?.15:back?.49:.31));
        const eye=add(target,[dist*sin(a+side*az)*side,pat?1.12:back?.38:live?.72:.32,dist*cos(a+side*az)*side]);
-       const [width,heightSpan]=live?[3.28,2.45]:back?[1.35,1.01]:wings?[2.18,1.33]:pat?[1.82,1.46]:[2.06,1.55];
+       const [width,heightSpan]=live?[3.28,2.45]:back?[1.35,1.16]:wings?[2.18,1.33]:pat?[1.82,1.46]:[2.06,1.55];
        const span=Math.max(heightSpan,width/aspect)*Math.min(1,aspect*1.09)*(1-.52*portrait);
        return {...look(eye,target,Math.atan(span/(2*dist))*360/PI),telephoto:true,solo:live?undefined:e.i}
      }
@@ -11818,7 +11840,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:77,course:course().name,replay:replayData(),
+ return {legendCup:78,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
