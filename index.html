@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="84">
+<html lang="ja" data-version="85">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1713,9 +1713,55 @@ const Cup = (() => {
     road.rounds.push({seed:race.seed,spec:race.spec,surface:race.surface,order:race.results.map(e=>e.h.id),places:race.results.map(e=>e.place),awards:race.results.map(e=>e.award),fatigue,peaks});
     road.draw=0;return true
   }
+  // Read the recorded lanes, never the finish order. A look leads the
+  // change of course. The rein and shoulder follow the actual crossing.
+  // Sample at fractional ticks so slow motion and reverse seeks agree.
+  function ridingRoom(pack,frames,k,u,c){
+    const past=frames[Math.max(0,k-10)],pastNext=frames[Math.max(0,k-9)];
+    const lane=(i,offset)=>{
+      const j=clamp(k+offset,0,frames.length-2);
+      return frames[j][i][1]*(1-u)+frames[j+1][i][1]*u
+    };
+    const screen=(gap,width)=>gap>1&&gap<6.8&&width<1.13?
+      ease(1,2.76,gap)*(1-ease(3.32,6.8,gap))*(1-ease(.36,1.13,width)):0;
+    for(const s of pack){
+      const {d,l,e}=s,i=e.i,left=c.D-d;
+      const racing=ease(260,360,d)*ease(5,30,left)*(1-(s.brake||0));
+      if(!(racing>0))continue;
+      const stretch=ease(c.home,c.home-78,left);
+      const recent=past[i],next=pastNext[i];
+      let hold=0,behind=0,duel=0,challenge=0;
+      for(const q of pack){
+        if(q===s)continue;
+        const gap=q.d-d,width=Math.abs(q.l-l);
+        if(Math.abs(gap)>13)continue;
+        hold=Math.max(hold,screen(gap,width));
+        const j=q.e.i,a=past[j],b=pastNext[j];
+        behind=Math.max(behind,screen((a[0]-recent[0])*(1-u)+(b[0]-next[0])*u,
+          Math.abs((a[1]-recent[1])*(1-u)+(b[1]-next[1])*u)));
+        // Only horses within sight of each other's shoulders contest
+        // the straight. A runner five lanes away is a separate battle.
+        if(stretch&&width<3.8&&Math.abs(gap)<2.9){
+          const near=ease(.62,1,width)*(1-ease(1.46,3.8,width))*(1-ease(.65,2.9,Math.abs(gap)));
+          duel=Math.max(duel,near);
+          challenge=Math.max(challenge,near*ease(-1.1,.72,gap+.45*(q.v-s.v)))
+        }
+      }
+      const boxed=Math.max(hold,behind*.69);
+      const aim=lane(i,8)-lane(i,-1),cross=lane(i,4)-lane(i,-5);
+      const turn=x=>Math.sign(x)*ease(.09,.67,Math.abs(x))*c.outside;
+      const changing=ease(1000,850,left)*(.26+.74*boxed);
+      const opening=ease(920,720,left)*behind*(1-hold);
+      const clear=stretch*(1-hold);
+      s.traffic={hold:racing*hold,check:racing*hold*(1-behind),
+        look:racing*changing*turn(aim)*(1-.62*ease(.24,.84,Math.abs(lane(i,0)-lane(i,-8)))),
+        guide:racing*changing*turn(cross),opening:racing*opening,
+        duel:racing*clear*duel,challenge:racing*clear*challenge}
+    }
+  }
   // Relaxation is confined to an unchallenged leader. Use a centred velocity
   // sample, so seeking and replaying a finish produce exactly the same pose.
-  function posture(pack,frames,k,c=courses[1],thousand=60,ground=0){
+  function posture(pack,frames,k,c=courses[1],thousand=60,ground=0,u=0){
     const {D,track}=c;
     const leader=pack[0],d=leader.d,i=leader.e.i;
     if(d<228){
@@ -1740,6 +1786,7 @@ const Cup = (() => {
         s.pos=track(s.d,s.l)
       }
     }
+    if(d>260)ridingRoom(pack,frames,k,u,c);
     // Distance to the next horse on either side of a head-to-head finish.
     if(d>D-500)pack.forEach((s,j)=>{
       const close=Math.min(j?pack[j-1].d-s.d:Infinity,pack[j+1]?s.d-pack[j+1].d:Infinity);
@@ -2412,7 +2459,7 @@ const Cup = (() => {
         if(Math.abs(uHit)<.26)l-=e.bump.dir*.137*(1-ease(0,.26,Math.abs(uHit)));
         const rock=uHit>=0&&uHit<.9?e.bump.dir*Math.sin(uHit*9)*(1-uHit/.9)*e.bump.loss*.29:0;
         return {e,d,l,v,after:t-e.finish,brake,...leadPose(e,d),turn:rock+(e.turnShock?.contact?-.085*brake:0)+Math.atan2(later[1]-early[1],Math.max(2,later[0]-early[0])),pos:track(d,l)}
-      }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c,thousand,ground)
+      }).sort((a,b)=>a.d>=D&&b.d>=D?a.e.finish-b.e.finish:b.d-a.d),frames,k,c,thousand,ground,u)
     }
     return {surface,thousand,events,rain,turns:layout.turns,spec,course:c,D,marks,snow,entries,...ruling,ground,weather,pace,seed,sweep,rail,worn,sample,win,end:results.at(-1).finish,splits:marks.map((_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
   }
@@ -2528,7 +2575,7 @@ const Cup = (() => {
         let p=a[e.i],q=b[e.i];
         let d=p[0]+(q[0]-p[0])*u,l=p[1]+(q[1]-p[1])*u,v=p[2]+(q[2]-p[2])*u;
         return {e,d,l,v,turn:Math.atan2(q[1]-p[1],Math.max(.4,q[0]-p[0])),pos:track(d,l)}
-      }).sort((a,b)=>a.d>=2400&&b.d>=2400?a.e.finish-b.e.finish:b.d-a.d),frames,k,courses[1],Math.min(...entries.map(e=>e.splits[4])),ground)
+      }).sort((a,b)=>a.d>=2400&&b.d>=2400?a.e.finish-b.e.finish:b.d-a.d),frames,k,courses[1],Math.min(...entries.map(e=>e.splits[4])),ground,u)
     }
     dress(entries);
     return {entries,results,ground,weather,pace,seed,sample,win,end:results.at(-1).finish,splits:Array.from({length:12},(_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
@@ -4180,7 +4227,7 @@ const Runners=(()=>{
  }
  // All poses are functions of the current stride and race time. Separate
  // gaze and arm envelopes keep a glance steady across successive pumps.
- function upperBody(m,s,hip,lean,heading,rear,raise,small,pull,salute,build,appeal,tuck){
+ function upperBody(m,s,hip,lean,heading,rear,raise,small,pull,salute,build,appeal,tuck,lookAhead){
    const arm=s.standArm||1,wing=s.wing||0,u=s.after??-1;
    const ff=m.efforia,ae=m.almond;
    const open=ff?.salute||0,recoil=ff?.pull||0,bow=ff?.bow||0,fist=ff?.fist||0;
@@ -4203,7 +4250,7 @@ const Runners=(()=>{
    // A distant trailing horse can be almost directly behind. Keep the
    // lane-dependent direction within the range of the shoulder check.
    const check=c?Math.sign(c.checkYaw)*(1.97+.32*(Math.abs(c.checkYaw)-1.97))*c.glance:0;
-   const gazeYaw=check+(c?.098*c.pat:0)+audience+.12*(patRight+reach-patLeft-arm*(s.neckPat||0))-.085*fist;
+   const gazeYaw=lookAhead+check+(c?.098*c.pat:0)+audience+.12*(patRight+reach-patLeft-arm*(s.neckPat||0))-.085*fist;
    const gazePitch=(c?.13*c.up-.20*c.pat-.035*c.glance:0)+.004+.055*m.pitch+.075*Math.max(0,lean-.4)+.086*Math.abs(stands)
      -.073*glance-.125*fist-.505*nod-.29*pat-.078*small-.136*pull+.09*kiss-tuck;
    const roll=(c?.tilt||0)-.128*(c?.shoulderTurn||0)+.092*turn+.062*open+.04*kiss-.045*fist;
@@ -4796,6 +4843,31 @@ const Runners=(()=>{
      hip[0]+=.012*pat-.035*wing;
      heading+=.407*finish.shoulderTurn
    }
+   // The racing line and timing are fixed. Layer the room available
+   // onto each rider's own style, without adding extra crop strokes.
+   const room=s.traffic;
+   let lookAhead=0,guide=0,collect=0,checkRide=0,racePush=0,strokeDrive=0;
+   if(room&&!s.reference&&!s.standing&&!s.riderPortrait&&!m.rear){
+     const free=run*(1-clamp(Math.max(s.relax||0,s.easeOff||0,gather,salute,wing,
+       finish?.free||0,finish?.loose||0,finish?.twist||0)));
+     const cropLoad=ease(0,.112,beat)*(1-ease(.225,.42,beat));
+     const weight=free*(1-.74*cropLoad);
+     const strength=take||lemaire||seat==='福永祐一'?.76:bounce||strong||s.e.uchida?1.12:.94;
+     // Ease the reins back while waiting. Follow a newly open lane
+     // with both hands, then ride the neck extension on each stride.
+     collect=weight*room.hold;
+     checkRide=weight*room.check;
+     guide=weight*room.guide;
+     lookAhead=free*room.look*.39;
+     const contest=.64*room.duel+.36*room.challenge;
+     racePush=weight*strength*Math.max(room.opening,contest);
+     strokeDrive=racePush*(.56+.44*rhythm);
+     heading+=.086*guide;
+     normalLean+=.045*collect+.095*checkRide+.038*Math.abs(guide)-.103*strokeDrive;
+     hip[0]+=.023*strokeDrive-.026*collect;
+     hip[1]+=.012*racePush*follow+.013*collect;
+     hip[2]+=.011*guide
+   }
    const appeal=crowdAppeal(m,s,salute);
    if(appeal)heading=lerp(heading,.26*s.e.standSide,Math.abs(appeal));
    const gate=m.rear;
@@ -4814,8 +4886,9 @@ const Runners=(()=>{
    const seatFloor=y+.489+backLift(m.back,hip[0])+pitch*hip[0];
    const compression=ease(.094,0,hip[1]-seatFloor);
    hip[1]+=run*(.012*compression+.58*Math.max(0,seatFloor-hip[1]));
-   const tuck=raceTuck(m,s,lean,urge,raise);
-   const pose=angle=>upperBody(m,s,hip,angle,heading,rear,raise,small,pull,salute,build,appeal,tuck);
+   const tuck=clamp(raceTuck(m,s,lean,urge,raise)*(1-.085*collect-.24*checkRide-.54*Math.abs(lookAhead))
+     +.051*strokeDrive,0,.49);
+   const pose=angle=>upperBody(m,s,hip,angle,heading,rear,raise,small,pull,salute,build,appeal,tuck,lookAhead);
    let spine=pose(lean);
    // The tips stream back from higher on the neck. Allow for their full
    // height even while folding back into the saddle after a celebration.
@@ -5194,6 +5267,11 @@ const Runners=(()=>{
        const weight=ride*(1-Math.max(small,pump,urge));
        for(let j=0;j<3;j++)target[j]=lerp(target[j],grasp[j],weight)
      }
+     if(guide||collect||racePush){
+       target[0]+=.056*strokeDrive-.044*collect-.034*checkRide-.044*k*guide;
+       target[1]+=.028*collect+.024*checkRide+.018*racePush*follow-.017*strokeDrive+.015*k*guide;
+       target[2]+=.033*guide
+     }
      if(finish)finishHand(finish,target,m,sh,k,follow);
      // When the signalling arm is on the far side, arc the extended
      // fist forward. Exclude low rein hands, lips and neck contact.
@@ -5207,10 +5285,10 @@ const Runners=(()=>{
      if(cropArm&&raise>0)target[1]=Math.min(target[1],sh[1]-.035);
      // Fit the glove to the moving neck before solving the elbow. A low
      // rein hand needs more room at the base of the neck than at the poll.
-     if(sections&&target[0]>.34){
+     if(sections&&target[0]>.14){
        // Allow for the curled fingers below the grip, including riders
        // who ride with low hands only during the cruising phase.
-       const weight=ease(.34,.44,target[0])*ease(.038,.112,k*target[2]);
+       const weight=ease(.14,.245,target[0])*ease(.038,.112,k*target[2]);
        if(weight){
          const edge=neckRadius(add(target,[.012,-.028,0]),k,sections);
          if(edge>0)target[2]+=k*weight*Math.max(0,edge+.048-k*target[2])
@@ -12103,7 +12181,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:84,course:course().name,replay:replayData(),
+ return {legendCup:85,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
