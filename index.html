@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="87">
+<html lang="ja" data-version="88">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1020,6 +1020,8 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 .badge #flag{font:bold .73em/2.5 Arial;letter-spacing:.08em;padding:0 1em;background:#c6263d;color:#fff;border:0;border-radius:0;min-height:0}
 #flag:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 #devMenu{position:absolute;top:max(42px,calc(env(safe-area-inset-top) + 35px));left:max(2.6vw,env(safe-area-inset-left));z-index:14;width:min(310px,90vw);padding:9px;pointer-events:auto;background:#0c222ef5;border:1px solid #c6b27499;border-radius:8px;box-shadow:0 6px 24px #0009}
+#devMenu .devHeading{display:flex;align-items:center;justify-content:space-between;padding:0 3px 7px;letter-spacing:.08em;font-size:11px;font-weight:bold;color:#bfd5dd}
+#buildVersion{font-size:13px;color:#ffe4a1;letter-spacing:.03em}
 #devMenu #markMoment{position:static;inset:auto;transform:none;display:block;width:100%;margin-bottom:7px;border-radius:5px}
 #checkViews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #checkViews button{min-height:34px;padding:3px;font-size:12px;border:1px solid #ffffff43;border-radius:4px;background:#304653;color:#fff}
@@ -1214,6 +1216,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div id="split" hidden></div>
  </div>
  <div id="devMenu" hidden>
+  <div class="devHeading">LEGEND CUP<b id="buildVersion"></b></div>
   <button id="markMoment" title="実況や位置を記録">ここを記録</button>
   <div id="checkViews"></div>
  </div>
@@ -3865,6 +3868,22 @@ const Runners=(()=>{
  for(const [name,[collar,biceps,forearm,waist]] of Object.entries(tailoring))
    Object.assign(riderFits[name],{collar,biceps,forearm,waist});
 
+ // Carry a perpendicular fabric axis through the shortest rotation a -> b.
+ function carrySeam(axis,a,b){
+   const d=1+Geo.dot(a,b);
+   if(d<1e-6)return axis;
+   const f=Geo.dot(axis,b)/d;
+   return [axis[0]-f*(a[0]+b[0]),axis[1]-f*(a[1]+b[1]),axis[2]-f*(a[2]+b[2])]
+ }
+ function sleeveFrame(upper,lower){
+   // Projecting Z onto a sideways sleeve flips the stripes. Start from
+   // a forward/down rein hold and swing to the middle of the elbow bend.
+   const mid=unit(add(upper,lower)),seam=carrySeam(Geo.Z,[.8,-.6,0],mid);
+   // Both halves of the planar bend share this seam. No previous frame
+   // is needed when replay jumps to a different time or level of detail.
+   return (_,t)=>[t,carrySeam(seam,mid,t)]
+ }
+
  // A crease follows the material coordinate rather than world position.
  // Keep the UVs (and therefore the sleeve bands) on the original rings.
  function silkSurface(g,rows,color,n,across,uv,folds,sleeve=false,frameAt=null){
@@ -5227,7 +5246,10 @@ const Runners=(()=>{
          if(ar.fist){
            const high=add(sh,[.035,.352,.473]);
            const chest=add(sh,[.098,-.163,-.094]);
-           const goal=mix(high,chest,ar.inward);
+           // Keep the fist in front of the shoulder while folding the
+           // elbow. Release directly from the chest back to the reins.
+           const fold=ar.fold,goal=mix(high,chest,fold);
+           goal[0]+=.68*fold*(1-fold);
            for(let j=0;j<3;j++)grasp[j]=lerp(grasp[j],goal[j],ar.fist)
          }
        }else if(ar.rightFree){
@@ -6269,7 +6291,7 @@ const Runners=(()=>{
    // outwards, then folds back over the chest before he takes both reins.
    const rightFree=iwata?pulse(.91,1.26,5.38,5.69):0;
    const fist=iwata?pulse(1.29,1.89,4.81,5.36):0;
-   const inward=fist*ease(2.08,2.59,u);
+   const fold=iwata?ease(2.08,2.59,u):0,inward=fist*fold;
    // Soumillon's left hand opens over the neck, comes to his lips,
    // then reaches forward. Track the moving face and crest, not world space.
    const thanks=soumillon?pulse(3.62,4.08,10.12,10.68):0;
@@ -6278,7 +6300,7 @@ const Runners=(()=>{
    const point=kiss*ease(8.04,8.6,u);
    const free=lemaire?pulse(.86,1.12,2.98,3.28):id===10&&e.laneClear?pulse(1.11,1.4,3.89,4.23):
      soumillon?pulse(3.24,3.58,10.71,10.99):0;
-   return {fit,paired,ride,hold,coast,send,salute,pull,pat,lift,free,leftCrop,rightFree,fist,inward,thanks,wave,kiss,point}
+   return {fit,paired,ride,hold,coast,send,salute,pull,pat,lift,free,leftCrop,rightFree,fist,fold,inward,thanks,wave,kiss,point}
  }
  function vodkaTiming(s,run){
    const {e,d}=s,D=e.D||2400,u=s.after??(d-D)/Math.max(s.v,1);
@@ -6945,7 +6967,8 @@ const Runners=(()=>{
        const r=tailored?.053-.004*u+.002*sin(PI*u):lerp(.061,.053,u);
        return [...pos,r,r,null,lerp(.47,.70,u)]
      };
-     const flex=clamp(.54-.52*Geo.dot(unit(sub(el,sh)),forearm));
+     const armAxis=unit(sub(el,sh)),frame=sleeveFrame(armAxis,forearm);
+     const flex=clamp(.54-.52*Geo.dot(armAxis,forearm));
      const rows=tailored?[
        upper(-.205,.009,0),upper(-.173,.04,.017),upper(-.105,.061,.045),
        upper(.015,.068,.079),upper(.134,.069,.14),upper(.25,.066,.205),
@@ -6970,7 +6993,7 @@ const Runners=(()=>{
        // The yellow yoke also covers the small armhole overlap where the
        // sleeve curves into the torso. The solid cap closes the seam.
        if(h.silk===1&&!tailored)g.ball(mix(sh,shoulder,.095),.077,.077,.071,pattern,0,detailed?16:10,8);
-       silkSurface(g,rows,white,detailed?24:12,Geo.Z,uv,creases,true)
+       silkSurface(g,rows,white,detailed?24:12,Geo.Z,uv,creases,true,frame)
      }else{
        // Keep the colour edges sharp even in close-ups. Add two closely
        // spaced cross-sections at each ring edge to the same sleeve mesh.
@@ -6987,7 +7010,7 @@ const Runners=(()=>{
        const edges=rings.flatMap(([a,b])=>[a-.001,a,b-.001,b]);
        if(shoulderSeam)edges.push(shoulderSeam-.001,shoulderSeam);
        const sections=[...new Set([...rows.map(row=>row[6]),...edges])].sort((a,b)=>a-b).map(atV);
-       silkSurface(g,sections,sleeve,detailed?20:12,Geo.Z,null,creases,true)
+       silkSurface(g,sections,sleeve,detailed?20:12,Geo.Z,null,creases,true,frame)
      }
      if(detailed&&tailored){
        const edge=riderSize.forearm;
@@ -11283,6 +11306,8 @@ if(typeof module!=='undefined')module.exports=Review;
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
+const edition=Number(document.documentElement.dataset.version);
+$('buildVersion').textContent='第'+edition+'版';
 const {clamp,ease,clock,horses,makeRace,going}=Cup;
 const pages={title:'home',draw:'lobby',profile:'lobby',race:'live',finish:'finish'};
 const weather=['晴','曇','雨'],fixedModes=['auto','turf','rider','patrol'],baseModes=['chase','box','standard',...fixedModes],checkModes=['aerial','stand','study','face','hind','line'],rates=[.25,.5,1,1.5,2,4];
@@ -12181,7 +12206,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:87,course:course().name,replay:replayData(),
+ return {legendCup:edition,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
