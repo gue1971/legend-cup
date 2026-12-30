@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="86">
+<html lang="ja" data-version="87">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -963,10 +963,6 @@ body[data-screen=race]:not(.writingMoment) :is(#field,#rain,#callSparks,#patrolP
 }
 #levels,#displayOptions{left:auto;right:max(10px,env(safe-area-inset-right),2.6vw);top:calc(max(12px,env(safe-area-inset-top),3.2vh) + 50px);width:min(330px,94vw);padding:9px 15px;font-size:13px;overflow:auto;max-height:70dvh}
 #displayOptions{position:fixed;pointer-events:auto;z-index:12;display:flex;gap:6px;width:min(302px,94vw);padding:8px;border:1px solid #e6cf925e;background:#0b2028f7;border-radius:12px}
-#displayOptions{flex-wrap:wrap}
-#displayOptions label{display:flex;align-items:center;justify-content:space-between;flex-basis:100%;padding-left:8px}
-#frameRate{font-size:12px;color:#9ce9d9;font-variant-numeric:tabular-nums}
-#graphics{width:47%;appearance:auto;background:#16343e;padding:8px;min-height:39px;color:#fff}
 #displayOptions button,#levels #voice{flex:1;padding:8px 3px;min-height:39px;background:#ffffff12;border-radius:6px}
 #levels #voice{width:100%;margin:4px 0}
 #displayOptions button[aria-pressed=true],#levels #voice[aria-pressed=true]{color:#8fedd0;background:#23564d}
@@ -1256,7 +1252,6 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  <div id="cameraList" hidden></div>
  <div id="horseList" hidden></div>
  <div id="displayOptions" hidden>
-  <label for="graphics">描画モード <span id="frameRate"></span><select id="graphics"><option value="auto">自動</option><option value="light">軽量</option><option value="standard">標準</option></select></label>
   <button id="effects" aria-pressed="true">エフェクト</button>
   <button id="hideHud" title="表示の切り替え（H）">映像のみ</button>
  </div>
@@ -3370,7 +3365,7 @@ const Runners=(()=>{
    }
    g.vertex(p,n,color,0,0,3)
  }
- function body(g,m,coat,lowShade,detail,own,id,light=false){
+ function body(g,m,coat,lowShade,detail,own,id){
    const {y,pitch,hx,hy,legs,back}=m;
    const n=detail?48:16,sections=[],start=g.n,rows=own?[]:profile.map(([x,h,l,w])=>[x,y+h+x*pitch,y+l+x*pitch,w]);
    // Keep the saddle and girth stations fixed. Draw the flank up towards
@@ -3512,7 +3507,6 @@ const Runners=(()=>{
      const slim=id===2?-.46*bell((v-.21)/.215)+.28*bell((v-.73)/.24):id===1?bell((v-.64)/.235):id===4?-.56*bell((v-.55)/.29):0;
      rows.push([x,neckLine(m,clamp(v)),lerp(base,throat,blend)+.039*slim-.056*bell((v-.623)/.152),w*(1-.095*slim)])
    }
-   if(light)return lightBody(g,m,coat,rows);
    function ring([x,high,low,width]){
      const row=[],neckMix=ease(.395,.9,x),hipWeight=ease(-.21,-.605,x);
      // Keep both poles of the tiny section under the dock together.
@@ -3649,7 +3643,7 @@ const Runners=(()=>{
  // Crest and tail use thin, tapered locks. The roots follow the croup and the
  // ends lag progressively with length. Use race time for free motion since
  // stride phase wraps once a stride and can coincide across the field.
- function hair(g,m,crest,mane,detail,own,speed,id,t,phase,light=false){
+ function hair(g,m,crest,mane,detail,own,speed,id,t,phase){
    const {y,pitch,a,run}=m;
    const key=2.39996*id,seedAngle=key+TAU*phase;
    const drift=t*(3.87+.72*sin(key))+seedAngle;
@@ -3657,7 +3651,7 @@ const Runners=(()=>{
    const ripple=t*(16.48+2.33*sin(key+.91))+2.64*seedAngle;
    const flutterPhase=key+.65*sin(drift)+.32*cos(gust);
    if(!own){
-     const flaxen=m.style===styles[2],locks=light?4:detail?(flaxen?52:42):10;
+     const flaxen=m.style===styles[2],locks=detail?(flaxen?52:42):10;
      const pelvis=m.legs[0].pelvis;
      // Keep the attachment inside the third full section of the croup,
      // including the shorter Orfevre profile.
@@ -3667,7 +3661,7 @@ const Runners=(()=>{
      // Sample a dense core and a progressively wider fan of finer locks.
      // Share the dock phase at the root. Lag is measured along the hair,
      // so a short lock and a long neighbour sweep together until they part.
-     const steps=light?5:detail?14:7;
+     const steps=detail?14:7;
      // Shorter transit at racing speed gives the tips less time to fall.
      // Smoothly return to hanging hair at walking speed.
      const flow=run*ease(0,15,speed);
@@ -3702,7 +3696,7 @@ const Runners=(()=>{
            +stream*(rise+spread)+(.32+.68*stream)*w*fluff;
          const z=l*(.047+.082*fan)+flow*s*(.064*sin(lag+.9)+.033*sin(a*2-8*s+az)
            +swish*fan+.051*sin(gust-3*s+key));
-         const size=(.043-.03*r)*(1-.974*u**1.61)*(detail?1:light?2.25:1.65);
+         const size=(.043-.03*r)*(1-.974*u**1.61)*(detail?1:1.65);
          const seat=ease(0,.13,u);
          hair.push([x,h-.018*(1-seat),z*(.65+.35*seat),
            size*(.56+.44*seat),size*.79])
@@ -3715,7 +3709,7 @@ const Runners=(()=>{
    if(m.style||id===13||conformation[id]){
      // Clumps split towards the tips. Each successive section trails the
      // stroke of the neck. Keep the roots inside the moving crest.
-     const flaxen=m.style===styles[2],groups=light?5:detail?(flaxen?34:24):10;
+     const flaxen=m.style===styles[2],groups=detail?(flaxen?34:24):10;
      for(let j=0;j<groups;j++){
        const q=(crest.length-1)*j/groups,i=Math.floor(q);
        const [x,h]=mix(crest[i],crest[i+1],q-i);
@@ -6423,9 +6417,9 @@ const Runners=(()=>{
    const gp=style===styles[1]||style===styles[4]?arimaSeat(s,run):null;
    return {run,ph,a,effort,cruise,scale,y,pitch,hx,hy,legs,back,poll,tilt,style,length,gp,filmRide,vodka,daiwa,kita,equinox,contrail,almond,liberty,ikezoe,chrono,efforia,victory:victoryTiming(s)}
  }
- function horse(g,s,t,cam,own=false,light=false){
+ function horse(g,s,t,cam,own=false){
    const m=motion(s,t),start=g.n;
-   const rider=drawHorse(g,s,t,cam,own,m,light&&!own);
+   const rider=drawHorse(g,s,t,cam,own,m);
    if(m.rear)tiltAtGate(g,start,m.rear);
    return rider
  }
@@ -6604,111 +6598,7 @@ const Runners=(()=>{
    }
  }
 
- function titleFlower(g,knot){
-   const center=add(knot,[.019,.006,0]);
-   for(let j=0;j<5;j++){
-     const angle=2*PI*j/5,up=.024*cos(angle);
-     const petal=add(center,[-.38*up,.93*up,.027*sin(angle)]);
-     g.ball(petal,.017,.019,.019,j%2?'#ff91b2':'#ffb6cd',0,9,6)
-   }
-   g.ball(add(center,[.012,.005,0]),.015,.015,.015,'#fff6d6',0,9,6)
- }
- // Distant field on slower devices. Keep the same body stations, joints,
- // head pitch, cloth atlas, rider timing and hoof contacts, with fewer surfaces.
- function lightBody(g,m,coat,rows){
-   const sections=[],crest=[],n=12;
-   for(let i=0;i<rows.length;i++){
-     const [x,hi,lo,w]=rows[i],a=rows[Math.max(i-1,0)],b=rows[Math.min(i+1,rows.length-1)];
-     const dx=b[0]-a[0]||.001,level=m.legs[0].pelvis.level*ease(-.21,-.605,x);
-     const top=hi+level+backLift(m.back,x)+croupLift(x,m.pitch),bottom=lo+level;
-     const ring=[],start=g.n;
-     for(let j=0;j<n;j++){
-       const u=cos(j*TAU/n),v=sin(j*TAU/n);
-       const p=[x,lerp(bottom,top,.5+.5*u),w*v];
-       const slope=((b[u>0?1:2]-a[u>0?1:2])*u*u*Math.sign(u)+(b[3]-a[3])*v*v)/dx;
-       g.vertex(p,[-slope,u,v],coat,0,0,3);
-       ring.push(p);
-       if(i){const k=start+j,l=start+(j+1)%n;g.face(k-n,l-n,l,k)}
-     }
-     sections.push(ring);
-     if(x>.502&&x<m.hx)crest.push(ring[0])
-   }
-   return {sections,crest}
- }
- function lightField(g,m,s,t,coat,dark,mane,gearSet){
-   const {e}=s,{h}=e,{legs,tilt,hx,hy}=m;
-   const {hood,tack,roll,sock}=gearSet;
-   const {sections,crest}=body(g,m,coat,dark,false,false,h.id,true);
-   g.skin.dapple=null;
-   g.skin.limb=true;
-   for(let i=0;i<4;i++){
-     const {socket,root,joint,ankle,foot,rot,front}=legs[i],wrap=front?gearSet.fore:gearSet.hind;
-     const low=wrap?.[0]||(sock[i]>=2?white:dark),end=sock[i]?white:dark;
-     const upper=add(socket,[front?-.082:-.114,.112,0]);
-     g.loft([[...upper,.12,.102],[...mix(upper,root,.38),front?.157:.216,.148],
-       [...root,front?.104:.133,.093],[...mix(root,joint,.45),.083,.068],[...joint,.055,.046,dark],
-       [...mix(joint,ankle,.21),.041,.034,wrap?.[0]||dark],[...mix(joint,ankle,.69),.038,.033,low],
-       [...ankle,.053,.043,low],[...foot,.039,.038,end]],coat,6,3);
-     g.ball(foot,.074,.053,.055,sock[i]?'#aa8b6e':'#292527',rot,6,3,3)
-   }
-   g.skin.limb=false;
-   hair(g,m,crest,mane,false,false,s.v,h.id,t,e.phase||0,true);
-   const D=cos(tilt),S=sin(tilt),plane=(x,y,z=0)=>[hx+D*x+S*y,hy-S*x+D*y,z];
-   const headRows=[],stripe=[];
-   for(const i of [0,2,5,7,10,12,15,18,21,24,27,29,31]){
-     const [x,top,base,w,mark]=skull[i];
-     headRows.push([...plane(x,(top+base)*.5),.5*(top-base),w,i>=21?dark:i>=15?coat:hood||coat]);
-     if(mark!=null&&!hood&&gearSet.face.length){
-       const r=Math.max(.001,(gearSet.face[mark]||0)*.001);
-       stripe.push([...plane(x,top+.003),.008,r])
-     }
-   }
-   g.loft(headRows,coat,8,3);
-   g.skin=null;
-   if(stripe.length)g.loft(stripe,white,4);
-   g.loft([.415,.45].map(x=>[...plane(x,.011),roll?.133:.114,.095]),roll||tack,8);
-   if(h.id===16&&e.titleSecured&&!s.standing)titleFlower(g,plane(.005,.165));
-   const rider=riderPose(m,s,sections),{limbs,hip,center,spine,face,build}=rider;
-   const rear=sections[10][0],front=sections[14][0];
-   g.ball(mix(rear,front,.5),.34,.065,.22,leather,m.pitch,8,4);
-   for(const {sh,elbow,wrist,k,H,knee,ankle,foot} of limbs){
-     const {angle,length,spread}=earPose(s,t,k,!!hood,m);
-     const ear=plane(-.034,.086,.062*k);
-     g.loft([[...ear,.026,.024],[...add(ear,[.052*sin(angle),.052*cos(angle),k*.01]),.023,.03],
-       [...add(ear,[length*sin(angle),length*cos(angle),k*spread*length]),.002,.002]],hood||dark,5);
-     g.ball(plane(.131,.035,.133*k),.029,.019,.012,ink,-tilt,5,3);
-     const bit=plane(.463,-.066,.095*k);
-     g.tube(plane(0,-.012,.132*k),bit,.013,tack,.012,4);
-     g.tube(bit,wrist,.009,tack,.009,4);
-     // Wrap the number cloth over both flanks; keep the atlas readable on both sides.
-     const start=g.n;
-     for(let j=0;j<=4;j++)for(let i=9;i<=13;i++){
-       const p=sections[i][(12+j*k)%12],u=(i-9)*.25;
-       g.vertex([p[0],p[1]+.012,p[2]+k*.026],[0,cos(j*PI/6),k*sin(j*PI/6)],[1,1,1],
-         (112*e.i+3+106*(k===1?u:1-u))/2048,(2+91*j/4)/2048,5);
-       const l=g.n-1;if(l>=start+5&&i>9)g.face(l-6,l-5,l,l-1)
-     }
-     g.loft([[...H,.104,.084],[...mix(H,knee,.52),.093,.071],[...knee,.065,.06],
-       [...mix(knee,ankle,.24),.068,.057],[...mix(knee,ankle,.25),.068,.057,ink],[...ankle,.043,.04,ink]],white,6);
-     g.tube(foot(-.044,-.01),foot(.17,-.024),.044,ink,.031,6);
-     g.loft([[...mix(sh,center(.89),.38),.062,.061,null,0],[...sh,.08,.08,null,.12],
-       [...mix(sh,elbow,.76),.059,.059,null,.42],[...elbow,.056,.056,null,.54],
-       [...mix(elbow,wrist,.42),.053,.053,null,.74],[...wrist,.04,.04,null,1]],white,8,5,Geo.Z,Tokyo.fabric(h.silk,true));
-     g.ball(wrist,.061,.047,.042,ink,0,5,3)
-   }
-   g.ball(hip,.122,.108,.15,white,0,8,4);
-   g.loft([[.14,.106,.13],[.42,.115,.134],[.78,.136,.166],[.95,.11,.16],[1.1,.062,.074]].map(
-     ([u,r,w])=>[...center(u),r,w,null,(1.1-u)/.96]),white,8,5,spine.across,Tokyo.fabric(h.silk));
-   g.tube(spine.base,face,.083,white,.069);
-   const {forward,up}=spine.head,at=(x,y)=>add(face,add(mul(forward,x),mul(up,y)));
-   const pitch=Math.asin(clamp(forward[1],-1,1));
-   g.ball(face,.103,.109,.093,build.skin||'#b88564',pitch,7,4);
-   g.ball(at(.086,.003),.036,.033,.096,'#19232d',pitch,6,3);
-   g.ball(at(-.011,.073),.124,.105,.112,e.cap,pitch,e.splitCap?12:8,4,0,e.splitCap,e.panels);
-   g.ball(at(.103,.041),.052,.012,.093,e.cap,pitch-.18,6,3);
-   return rider
- }
- function drawHorse(g,s,t,cam,own,m,light){
+ function drawHorse(g,s,t,cam,own,m){
    const e=s.e,h=e.h,course=s.pos,angle=course[3]-s.turn;
    const {y,pitch,run,a,effort,scale,hx,hy,legs}=m;
    m.unmask=s.unmask;
@@ -6725,7 +6615,6 @@ const Runners=(()=>{
    const dark=build?rgb(build.points):h.id===17?rgb('#281d1c'):h.id===11?rgb('#222126'):h.id===16?rgb('#201b20'):h.id===8?rgb('#211b1c'):h.id===5?rgb('#1b191d'):h.id===0?rgb('#1d1b20'):h.id===3?rgb('#211c1f'):h.id===1?rgb('#221a19'):h.id===4?rgb('#47464a'):h.coat==='栗毛'?tone(coat,.62):tone(coat,h.coat==='芦毛'?.56:.4);
    g.skin={base:y,grey:h.id===11||h.id===4};
    if(h.id===4||h.id===11)g.skin.dapple=m;
-   if(light)return lightField(g,m,s,t,coat,dark,mane,gearSet);
    if(!own)legs.forEach((b,k)=>leg(g,b,dark,gearSet.sock[k],detailed,s.standing?null:b.front?gearSet.fore:gearSet.hind));
    const {crest,sections}=body(g,m,coat,dark,cam<13,own,h.id);
    g.skin.dapple=null;
@@ -6915,7 +6804,15 @@ const Runners=(()=>{
          [...add(knot,[-.046,.033,z*.54]),.011,.009],
          [...add(knot,[-.083+.009*sin(7*j),.069+.017*cos(4*j+a),z]),.001,.001]],mane,6)
      }
-     if(e.titleSecured)titleFlower(g,knot);
+     if(e.titleSecured){
+       const center=add(knot,[.019,.006,0]);
+       for(let j=0;j<5;j++){
+         const angle=2*PI*j/5,up=.024*cos(angle);
+         const petal=add(center,[-.38*up,.93*up,.027*sin(angle)]);
+         g.ball(petal,.017,.019,.019,j%2?'#ff91b2':'#ffb6cd',0,9,6)
+       }
+       g.ball(add(center,[.012,.005,0]),.015,.015,.015,'#fff6d6',0,9,6)
+     }
      const braid=[];
      for(let j=0;j<=12;j++){
        const u=j/12,p=mask.skin(.01+.121*u,.17+.30*u+.018*sin(j*2));
@@ -8841,13 +8738,13 @@ const View=(()=>{
      if(cam.shot==='box'&&(cam.gateClose||cam.fov<8))return Math.min(8,Math.hypot(...sub(cam.target,cam.eye))*.024);
      return cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8)
    }
-   function develop(cam,light){
+   function develop(cam){
      if(!rt)return;
      const u=lens.u,[dist,strength]=optics(cam);
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(lens.p);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depth);gl.uniform1i(u.sceneZ,1);
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,picture);gl.uniform1i(u.sceneRGB,0);
-     gl.uniform1f(u.nearClip,nearClip(cam));gl.uniform1f(u.focal,dist);gl.uniform1f(u.aperture,light?0:strength);
+     gl.uniform1f(u.nearClip,nearClip(cam));gl.uniform1f(u.focal,dist);gl.uniform1f(u.aperture,strength);
      gl.uniform2f(u.pixel,1/targetW,1/targetH);
      gl.drawArrays(gl.TRIANGLES,0,3);
      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
@@ -8879,10 +8776,10 @@ const View=(()=>{
      for(const k of [4,5]){
        gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)
      }
-     return (section,stride)=>{
+     return section=>{
        person.bind();gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
-       for(const k of [4,5])gl.vertexAttribPointer(k,4,gl.FLOAT,false,32*stride,section.seatStart*32+(k-4)*16);
-       gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,Math.ceil(section.seatCount/stride))
+       for(const k of [4,5])gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,section.seatStart*32+(k-4)*16);
+       gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,section.seatCount)
      }
    });
    let env=batch(g,true),moving=new Mesh(70000),runners=batch(moving),props=new Mesh(6500),details=batch(props);
@@ -8955,15 +8852,14 @@ const View=(()=>{
      gl.activeTexture(gl.TEXTURE2);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
      gl.viewport(0,0,canvas.width,canvas.height)
    }
-   function render(group,t,cam,weather,scale=1,worn=false,ground=0,hideOrder=false,focus=-1,signal=0,surface=null,pulse=null,light=false){
+   function render(group,t,cam,weather,scale=1,worn=false,ground=0,hideOrder=false,focus=-1,signal=0,surface=null,pulse=null){
      if(sceneCourse!==Cup.course){
        sceneCourse=Cup.course;({g,sections,seats}=Tokyo.stadium());env.replace(g);uploadSeats()
      }
      paint(group,ground);
      const w=innerWidth,h=innerHeight;
      const trackDetail=['rider','standard','follow','side','chase','dash'].includes(cam.shot);
-     // Only the 3D buffer changes. Keep overlays and tap targets in CSS pixels.
-     const pixelRatio=light?Math.min(devicePixelRatio,1.22,1120/Math.max(w,h)):Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*Math.max(scale,trackDetail?.90:.78);
+     const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*Math.max(scale,trackDetail?.90:.78);
      if(canvas.width!==Math.round(w*pixelRatio)||canvas.height!==Math.round(h*pixelRatio)){
        canvas.width=Math.round(w*pixelRatio);canvas.height=Math.round(h*pixelRatio)
      }
@@ -9001,23 +8897,13 @@ const View=(()=>{
      let partial=0;
      const visibleHorses=new Set();
      const ordered=own==null?group:[...group].sort((a,b)=>(b.e.i===own)-(a.e.i===own));
-     // The same distance can be a portrait with a telephoto lens or a
-     // speck in the grandstand view. Use projected height to choose detail.
-     const precise=['line','photo','goalSlow'].includes(cam.shot);
-     const celebration=['victory','winner','shipWin'].includes(cam.shot);
      for(let s of ordered){
        if(cam.solo!=null&&s.e.i!==cam.solo)continue;
        let d=sub(s.pos,eye),z=dot(d,forward),x=dot(d,rightV);
-       if(z<(light&&own!=null?-.9:-3.7)||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
+       if(z<-3.7||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
        if(s.e.i!==own)visibleHorses.add(s);
        const start=moving.n;
-       const dist=Math.hypot(...d)*(cam.telephoto?Math.min(1,3/sy):1);
-       const size=1.2*sy/Math.max(.1,z);
-       const reduce=light&&!precise&&cam.solo==null&&s.e.i!==own&&!(celebration&&s.e.place===1);
-       const subject=s===(selected||group[0])&&own==null;
-       const small=reduce&&size<(subject?.25:.52);
-       const medium=reduce&&!small&&(!subject||size<.55);
-       Runners.horse(moving,s,t,medium?Math.max(15,dist):dist,s.e.i===own,small);
+       Runners.horse(moving,s,t,Math.hypot(...d)*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
        if(s.e.i===own)partial=moving.count;
        tagHorse(s,start);
        if(s.v>6&&Math.hypot(...d)<36){
@@ -9040,12 +8926,12 @@ const View=(()=>{
        left||=u>-z;rightEdge||=u<z;top||=v<z;bottom||=v>-z
      }
      const visible=left&&rightEdge&&top&&bottom;
-     const refresh=feedReady&&visible&&(t<lastVideo||t-lastVideo>=(light?1/6:1/12));
+     const refresh=feedReady&&visible&&(t<lastVideo||t-lastVideo>=1/12);
      if(refresh){
        // Append missing runners only for the board. Never change the primary camera's draw range.
        for(const s of group)if(!visibleHorses.has(s)){
          const start=moving.n;
-         Runners.horse(moving,s,t,66,false,light);
+         Runners.horse(moving,s,t,66,false);
          tagHorse(s,start)
        }
        // These particles belong only to the video texture. The main pass
@@ -9096,14 +8982,14 @@ const View=(()=>{
        gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
        if(s.count)env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
-         crowd[!light&&z<136?1:0](s,light?(z<136?2:3):1);
+         crowd[z<136?1:0](s);
          env.bind()
        }
      }
      gl.uniform2f(scene.u.clearView,0,0);
      if(props.count){if(refresh&&gateCount)details.bind();else details.upload();details.draw()}
      drawField(cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0],0,mainCount);
-     develop(cam,light);
+     develop(cam);
      const project=p=>{
        let d=sub(p,eye),z=dot(d,forward);
        return z<.1?null:[w*(.5+.5*sx*dot(d,rightV)/z),h*(.5-.5*sy*dot(d,upV)/z)]
@@ -11441,30 +11327,6 @@ try{
   if(localStorage.getItem(key+'volume')!==null)volume=clamp(Number(localStorage.getItem(key+'volume')),0,2)
 }catch{}
 const save=(k,v)=>{try{localStorage.setItem(key+k,JSON.stringify(v))}catch{}};
-// Switch once per session under sustained load, never because of a
-// single course upload, a pause, or time spent in a background tab.
-const graphics=$('graphics');
-graphics.value=/Android/i.test(window.navigator?.userAgent||'')?'auto':'standard';
-try{
- const setting=JSON.parse(localStorage.getItem(key+'graphics'));
- if(['auto','standard','light'].includes(setting))graphics.value=setting
-}catch{}
-let light=graphics.value==='light',sampleFrames=0,slowFrames=0;
-function monitorDrawing(dt){
- if(light||graphics.value!=='auto'||document.hidden||onBoard()||frames<5)return;
- if(dt>.037)slowFrames++;
- if(++sampleFrames<18)return;
- if(slowFrames>=12){
-   light=true;
-   graphics.options[0].textContent='自動（軽量）'
- }
- sampleFrames=slowFrames=0
-}
-graphics.onchange=()=>{
- light=graphics.value==='light';sampleFrames=slowFrames=0;
- graphics.options[0].textContent='自動';
- save('graphics',graphics.value);renderNeeded=true;controls()
-};
 $('defaultCam').onchange=()=>save('camera',$('defaultCam').value);
 const glyphs={
   loud:'<path d="M4 9h4l5-5v16l-5-5H4zM16 9q3 3 0 6M19 5q6 7 0 14"/>',
@@ -11507,25 +11369,9 @@ function adjustLevels(){
 adjustLevels();
 for(const id of ['fxLevel','speechLevel'])$(id).oninput=()=>{adjustLevels();save(id,Number($(id).value));controls()};
 $('musicLevel').oninput=()=>{$('bed').value=$('musicLevel').value;$('bed').oninput();controls()};
-let fpsStart=null,fpsCount=0;
-function updateRate(now,playing){
- if($('displayOptions').hidden)return;
- if(!playing||fpsStart===null){
-   fpsStart=playing?now:null;fpsCount=0;
-   $('frameRate').textContent=playing?'計測中':'停止中';
-   return
- }
- // Count actual draw callbacks, independent of replay speed and the capped simulation delta.
- fpsCount++;
- if(now-fpsStart>=1000){
-   $('frameRate').textContent=Math.round(1000*fpsCount/(now-fpsStart))+' fps';
-   fpsStart=now;fpsCount=0
- }
-}
 function displayPanel(show){
- fpsStart=null;
  $('displayOptions').hidden=!show;$('highlight').setAttribute('aria-expanded',String(show));
- if(show){$('frameRate').textContent='';closeCameras();closeList();mixPanel(false);$('notice').hidden=true;controls()}
+ if(show){closeCameras();closeList();mixPanel(false);$('notice').hidden=true;controls()}
 }
 function mixPanel(show){
  $('levels').hidden=!show;$('sound').setAttribute('aria-expanded',String(show));
@@ -12335,7 +12181,7 @@ function raceReport(){
  };
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
- return {legendCup:86,course:course().name,replay:replayData(),
+ return {legendCup:87,course:course().name,replay:replayData(),
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -12386,7 +12232,7 @@ function startRace(again,photo=false,from=null){
    $(id).style.left=(100*time/(race.end+.6))+'%';$(id).onclick=()=>moveTo(time)
  }
  setCamera(photo?'line':from!==null?'standard':$('defaultCam').value,false);setSpeed(photo?.25:1);pause(false);
- frames=0;sampleFrames=slowFrames=0;avg=.016;prev=performance.now();
+ frames=0;avg=.016;prev=performance.now();
  revealControls();
  // Allow the first painted race frame to settle even on slower phones.
  pickReady=touchUI&&!again?Infinity:0;
@@ -12553,15 +12399,14 @@ function initWeather(){
 }
 function drawWeather(){
  if(!drops.length)return;
- const ratio=Math.min(light?1:1.5,window.devicePixelRatio||1,1920/innerWidth);
+ const ratio=Math.min(1.5,window.devicePixelRatio||1,1920/innerWidth);
  const w=Math.floor(innerWidth*ratio),h=Math.floor(innerHeight*ratio);
  if(precipitation.width!==w||precipitation.height!==h){precipitation.width=w;precipitation.height=h}
  const ctx=wetPen,level=race.rain||2,snow=race.snow;
  ctx.clearRect(0,0,w,h);ctx.fillStyle='#e4f1ff';ctx.strokeStyle='#e1eefb';
  if(!snow&&level===3){ctx.globalAlpha=.084;ctx.fillRect(0,0,w,h)}
  const breeze=Math.sin(.81*t)+.44*Math.sin(1.54*t+.8),wrap=x=>x-Math.floor(x);
- for(let i=0;i<drops.length;i+=light?2:1){
-   const p=drops[i];
+ for(const p of drops){
    const {depth,f,phase,speed}=p;
    const wave=Math.sin(t*f+phase);
    const x=wrap(p.x+depth*((snow?.018:-.19)*t+.048*breeze+(snow?.031*wave:0)))*(w+50)-25;
@@ -12958,7 +12803,7 @@ function render(now,delta){
  }
  cam.anchor=Cup.track(group[0].d,0);oldCamera=cam;lastShot=cam.shot;
  const pulse=callLight(group);
- let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse,light);
+ let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
  drawWeather();hud(group,pick,project,now,cam.hiddenRunners?.has(pulse?.id)?null:pulse);
  hitTargets=[];
  if(tapView(shot)&&!inquiry&&!stage){
@@ -12989,14 +12834,13 @@ function frame(now){
        }
      }
      if(advanceShow(dt)){finish();requestAnimationFrame(frame);return}
-     avg=.95*avg+.05*dt;frames++;monitorDrawing(dt);
-     if(!light&&frames%105===0){
+     avg=.95*avg+.05*dt;frames++;
+     if(frames%105===0){
        if(avg>.037&&resolution>.69)resolution=Math.max(.68,resolution-.14);
        else if(avg<.02&&resolution<1)resolution=Math.min(1,resolution+.08)
      }
    }
    if(!onBoard()&&(!paused||renderNeeded||focusPan))render(now,dt);
-   updateRate(now,!paused&&!onBoard()&&!document.hidden);
    if(!paused && !pressing&&$('horseList').hidden&&$('cameraList').hidden&&$('levels').hidden&&now-idleSince>(touchUI?7800:4800)&&!$('bottom').contains(document.activeElement))$('bottom').classList.add('dormant')
  }else if(page==='draw'||page==='profile')AudioTrack.update();
  requestAnimationFrame(frame)
