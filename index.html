@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="88">
+<html lang="ja" data-version="89">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1021,6 +1021,7 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 #flag:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 #devMenu{position:absolute;top:max(42px,calc(env(safe-area-inset-top) + 35px));left:max(2.6vw,env(safe-area-inset-left));z-index:14;width:min(310px,90vw);padding:9px;pointer-events:auto;background:#0c222ef5;border:1px solid #c6b27499;border-radius:8px;box-shadow:0 6px 24px #0009}
 #devMenu .devHeading{display:flex;align-items:center;justify-content:space-between;padding:0 3px 7px;letter-spacing:.08em;font-size:11px;font-weight:bold;color:#bfd5dd}
+#frameStats{font-size:12px;color:#8ae5ef;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap}
 #buildVersion{font-size:13px;color:#ffe4a1;letter-spacing:.03em}
 #devMenu #markMoment{position:static;inset:auto;transform:none;display:block;width:100%;margin-bottom:7px;border-radius:5px}
 #checkViews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -1216,7 +1217,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div id="split" hidden></div>
  </div>
  <div id="devMenu" hidden>
-  <div class="devHeading">LEGEND CUP<b id="buildVersion"></b></div>
+  <div class="devHeading">LEGEND CUP<span id="frameStats" title="直近の描画速度と解像度の比率">計測中</span><b id="buildVersion"></b></div>
   <button id="markMoment" title="実況や位置を記録">ここを記録</button>
   <div id="checkViews"></div>
  </div>
@@ -2592,12 +2593,17 @@ if(typeof module!=='undefined')module.exports=Cup;
 const Geo=(()=>{
  const {sin,cos,hypot,PI}=Math,TAU=PI*2;
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
- const mul=(a,n)=>[a[0]*n,a[1]*n,a[2]*n],unit=a=>mul(a,1/(hypot(...a)||1)),mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
+ const mul=(a,n)=>[a[0]*n,a[1]*n,a[2]*n],unit=a=>mul(a,1/(hypot(...a)||1)),mix=(a,b,t)=>[a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t];
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  const cache={},rgb=c=>typeof c==='string'?(cache[c]??(cache[c]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255))):c;
  const tone=(c,x)=>mul(rgb(c),x);
  const Y=[0,1,0],Z=[0,0,1],X=[1,0,0],zero=[0,0,0],ivory=[1,1,1];
- const circles={};
+ const circles={},latitudes=[];
+ function latitude(bands){
+   return latitudes[bands]??(latitudes[bands]=Array.from({length:bands+1},(_,k)=>{
+     const a=PI*(k/bands-.5);return [sin(a),cos(a)]
+   }))
+ }
  function circle(n){return circles[n]??(circles[n]=Array.from({length:n+1},(_,j)=>[cos(j*TAU/n),sin(j*TAU/n)]))}
  class Mesh{
    constructor(max=64000){
@@ -2662,13 +2668,13 @@ const Geo=(()=>{
      this.quad(A,E,H,D,col);this.quad(F,B,C,G,col)
    }
    ball(p,rx,ry,rz,col,rot=0,n=9,bands=6,mode=0,second=null,panels=4){
-     const co=rgb(col),C=cos(rot),S=sin(rot),r=circle(n);let i=this.n;
+     const co=rgb(col),C=cos(rot),S=sin(rot),r=circle(n),levels=latitude(bands);let i=this.n;
      if(second){
        // Each quadrant has its own seam vertices, preventing interpolation across colours.
        for(let j=0;j<n;j++){
          const cloth=(Math.floor(j*panels/n+.5)&1)?rgb(second):co;
          for(let k=0;k<=bands;k++){
-           const lat=PI*(k/bands-.5),h=sin(lat),w=cos(lat);
+           const h=levels[k][0],w=levels[k][1];
            for(let l=j;l<=j+1;l++){
              let a=r[l][0]*w,b=r[l][1]*w;
              this.vertex([p[0]+a*rx*C-h*ry*S,p[1]+a*rx*S+h*ry*C,p[2]+b*rz],
@@ -2680,7 +2686,7 @@ const Geo=(()=>{
        return
      }
      for(let k=0;k<=bands;k++){
-       const lat=PI*(k/bands-.5),h=sin(lat),w=cos(lat);
+       const h=levels[k][0],w=levels[k][1];
        for(let j=0;j<n;j++){
          let a=r[j][0]*w,b=r[j][1]*w;
          this.vertex([p[0]+a*rx*C-h*ry*S,p[1]+a*rx*S+h*ry*C,p[2]+b*rz],
@@ -2701,7 +2707,7 @@ const Geo=(()=>{
        if(dot(up,up)<.5){up=X;side=Y}
        let slope=(c[3]-a[3])/dist,slopeZ=(c[4]-a[4])/dist,co=rgb(b[5]||col);
        for(let j=0;j<count;j++){
-         let [u,v]=r[uv?(j+3*n/4)%n:j],f=u*b[3],g=v*b[4],q=-u*u*slope-v*v*slopeZ;
+         const pair=r[uv?(j+3*n/4)%n:j],u=pair[0],v=pair[1],f=u*b[3],g=v*b[4],q=-u*u*slope-v*v*slopeZ;
          this.vertex([b[0]+up[0]*f+side[0]*g,b[1]+up[1]*f+side[1]*g,b[2]+up[2]*f+side[2]*g],
            [up[0]*u+side[0]*v+t[0]*q,up[1]*u+side[1]*v+t[1]*q,up[2]*u+side[2]*v+t[2]*q],co,
              uv?(uv[0]+j/n*uv[2])/2048:0,uv?(uv[1]+uv[3]*(b[6]??k/(rows.length-1)))/2048:0,mode);
@@ -3057,6 +3063,14 @@ const Runners=(()=>{
  }
  // Map a rectangular opening on either flank onto rings around the limb.
  // Both sides reuse the positions, colours and normals of the trunk rim.
+ // Direct differences avoid six temporary vectors per body vertex.
+ function ringNormal(a,b,c,d,side=1){
+   const x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];
+   const u=c[0]-d[0],v=c[1]-d[1],w=c[2]-d[2];
+   const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+   const f=side/(Math.hypot(nx,ny,nz)||1);
+   return [nx*f,ny*f,nz*f]
+ }
  function limbRim(rows,first,last,edge,side){
    const count=rows[0].length,[top,bottom]=edge,join=[],angles=[];
    function border(i,j){
@@ -3148,17 +3162,18 @@ const Runners=(()=>{
        mix(p,next[j],.5),mix(prev[j],last[j],.5),-.125))})
    });
    rowsOut.forEach(({row,i},index)=>{
+     const prev=rowsOut[Math.max(0,index-1)].row,next=rowsOut[Math.min(rowsOut.length-1,index+1)].row;
+     const f=ease(0,4,i),colour=mix(coat,low,ease(6,9,i));
+     const bulge=bell((i-1.94)/1.32);
      for(let j=0;j<n;j++){
        const p=row[j],v=(j+1)%n;
-       const along=sub(rowsOut[Math.min(rowsOut.length-1,index+1)].row[j],rowsOut[Math.max(0,index-1)].row[j]);
-       const normal=mul(unit(Geo.cross(sub(row[v],row[(j+n-1)%n]),along)),side);
+       const normal=ringNormal(row[v],row[(j+n-1)%n],next[j],prev[j],side);
        // Inner folds face the other leg, even when adjacent rings
        // approach tangency as the shoulder passes the sternum.
        const inner=sweep*ease(-.16,-.77,angles[j][1])*ease(5,2,i);
-       const f=ease(0,4,i),shading=unit(mix(join[j].normal,inner?mix(normal,medial,inner):normal,f));
-       const colour=mix(coat,low,ease(6,9,i));
+       const shading=unit(mix(join[j].normal,inner?mix(normal,medial,inner):normal,f));
        const [c,lateral]=angles[j];
-       const cap=bell((i-1.94)/1.32)*Math.max(0,lateral);
+       const cap=bulge*Math.max(0,lateral);
        const shade=1+.078*shading[1]-.15*ease(.103,.022,Math.abs(p[2]))
          +cap*(.12*bell((c-.43)/.43)-.10*bell((c+.12)/.24));
        g.vertex(p,shading,mix(join[j].color,tone(colour,shade),f),0,0,3);
@@ -3170,10 +3185,12 @@ const Runners=(()=>{
    const n=grid[0].length;
    for(let pass=0;pass<(detail?3:1);pass++){
      for(let i=1;i<=limit;i++){
-       grid[i]=grid[i].map((p,j)=>{
-         const q=mix(grid[i][(j+1)%n],grid[i][(j+n-1)%n],.5);
-         const v=mix(grid[i-1][j],grid[i+1][j],.5);
-         return mix(mix(p,q,.39),v,i<=2?.42:.22)
+       const row=grid[i],weight=i<=2?.42:.22;
+       grid[i]=row.map((p,j)=>{
+         const a=row[(j+1)%n],b=row[(j+n-1)%n],c=grid[i-1][j],d=grid[i+1][j];
+         const q=[0,0,0];
+         for(let k=0;k<3;k++)q[k]=(p[k]*.61+(a[k]+b[k])*.195)*(1-weight)+(c[k]+d[k])*.5*weight;
+         return q
        })
      }
    }
@@ -3282,16 +3299,15 @@ const Runners=(()=>{
      })
    }
    grid.forEach((row,i)=>{
+     const above=grid[Math.max(0,i-1)],below=grid[Math.min(grid.length-1,i+1)];
+     const tint=mix(coat,low,ease(shank-1,grid.length-1,i)),blend=ease(0,3,i);
      for(let j=0;j<n;j++){
-       let p=row[j],v=(j+1)%n,prev=(j+n-1)%n;
-       const along=sub(grid[Math.min(grid.length-1,i+1)][j],grid[Math.max(0,i-1)][j]);
-       const arc=sub(row[v],row[prev]);
-       let normal=mul(unit(Geo.cross(arc,along)),side);
+       const p=row[j],v=(j+1)%n,prev=(j+n-1)%n;
+       let normal=ringNormal(row[v],row[prev],below[j],above[j],side);
        if(i<4)normal=unit(mix(join[j].normal,normal,ease(0,4,i)));
        const shade=1+(i<shank?relief[i*n+j]:0)-.16*bell((p[0]+.26)/.29)*bell((p[1]-y-.096)/.176)
          -.27*ease(.133,.01,Math.abs(p[2]))+.088*normal[1];
-       const tint=mix(coat,low,ease(shank-1,grid.length-1,i));
-       g.vertex(p,normal,mix(join[j].color,tone(tint,shade),ease(0,3,i)),0,0,3);
+       g.vertex(p,normal,blend===1?tone(tint,shade):mix(join[j].color,tone(tint,shade),blend),0,0,3);
        if(i){
          const a=start+i*n+j,c=start+i*n+v;
          g.face(a-n,c-n,c,a)
@@ -3368,9 +3384,23 @@ const Runners=(()=>{
    }
    g.vertex(p,n,color,0,0,3)
  }
+ // Angular weights depend only on the existing ring resolution. All
+ // stride, breathing, muscle and individual conformation inputs stay live.
+ function ringWeights(n){
+   return Array.from({length:n},(_,j)=>{
+     const t=TAU*j/n,u=cos(t),v=sin(t),outer=v*v;
+     return {u,v,outer,follow:.25+.75*ease(-.85,.95,u),
+       crest:.01*bell((u+.136)/.19)-.012*bell((u+.346)/.154)-.043*u,
+       sternum:ease(-.3,-.95,u)*(.021+.012*bell((Math.abs(v)-.33)/.24)),
+       lift:ease(.12,.95,u)*(.022*bell((outer-.20)/.235)-.014*bell(v/.19)),
+       width:ease(.05,.84,u),dock:ease(.06,.92,u)}
+   })
+ }
+ const closeWeights=ringWeights(48),packWeights=ringWeights(16);
  function body(g,m,coat,lowShade,detail,own,id){
    const {y,pitch,hx,hy,legs,back}=m;
-   const n=detail?48:16,sections=[],start=g.n,rows=own?[]:profile.map(([x,h,l,w])=>[x,y+h+x*pitch,y+l+x*pitch,w]);
+   const weights=detail?closeWeights:packWeights;
+   const n=weights.length,sections=[],start=g.n,rows=own?[]:profile.map(([x,h,l,w])=>[x,y+h+x*pitch,y+l+x*pitch,w]);
    // Keep the saddle and girth stations fixed. Draw the flank up towards
    // the stifle, soften the croup, and preserve depth at the shoulder.
    for(const row of rows){
@@ -3521,9 +3551,12 @@ const Runners=(()=>{
      const level=hipWeight*(pelvis.level+.010*pelvis.drive*ease(-.68,-.997,rearX));
      const arcY=croupLift(rearX,pitch),roundDock=.017*ease(-.95,-1.12,rearX)*taper;
      const archY=backLift(back,x)+.017*bell((x-.35)/.145),archX=backShift(back,x);
+     const bladeFade=ease(.12,.29,x),trap=.042*bell((x-.404)/.267);
+     const rib=.017*bell((x+.014)/.207),flank=.024*bell((x+.31)/.093),hip=.014*bell((x+.479)/.071);
+     const chestWidth=bell((x-.47)/.22),groin=bell((x+.43)/.169);
      if(x>.502&&x<hx)crest.push([x+archX,high+archY,0]);
      for(let j=0;j<n;j++){
-       const t=TAU*j/n,u=cos(t),v=sin(t),ym=(high+low+(high-low)*u)*.5,h=ym-y-x*pitch;
+       const {u,v,outer,follow}=weights[j],ym=(high+low+(high-low)*u)*.5,h=ym-y-x*pitch;
        const r=v<0?0:1,reach=legs[r+2].root[0]-.44,kick=legs[r].root[0]+.426;
        const {tip,dx,dy,load,sweep}=legs[r+2].blade;
        // Resolve the two planes beside the scapular spine in the blade's
@@ -3531,39 +3564,37 @@ const Runners=(()=>{
        const bx=x-tip[0],by=ym-tip[1],across=bx*dy+by*dx;
        const along=bx*dx-by*dy;
        const blade=across+.027;
-       const envelope=bell((along-.24)/.218)*ease(.12,.29,x);
+       const envelope=bell((along-.24)/.218)*bladeFade;
        const relief=envelope*((.043+.012*load)*bell(blade/.115)
          -.014*bell((blade-.134)/.061)+.011*bell((blade+.162)/.099));
        const thigh=x+.603+.36*h-.064*kick;
        const top=bell((h-.054)/.218),bottom=bell((h+.16)/.145);
        const muscle=relief+top*(.034*bell((thigh+.113)/.121)-.009*bell((thigh+.015)/.08))
          +bottom*(.046*bell((thigh-.108)/.112)+.036*bell((blade-.023)/.115))
-         +.017*bell((x+.014)/.207)*bell((h+.118)/.112)
-         -.024*bell((x+.31)/.093)*bell((h+.058)/.125)
-         +.014*bell((x+.479)/.071)*bell((h-.152)/.063)
+         +rib*bell((h+.118)/.112)
+         -flank*bell((h+.058)/.125)
+         +hip*bell((h-.152)/.063)
          +.008*bell((x-.292+h*.4)/.045)*bell((h-.135)/.106);
-       const crestEdge=neckMix*(.01*bell((u+.136)/.19)-.012*bell((u+.346)/.154)-.043*u);
-       const trapezius=.042*bell((x-.404)/.267)*Math.max(0,u);
+       const crestEdge=neckMix*weights[j].crest;
+       const trapezius=trap*Math.max(0,u);
        // The breast extends down between the upper arms. The shoulder
        // sweeps forward as each foreleg reaches, independently on either side.
        const breast=bell((x-.487-.16*reach-.034*sweep)/.149)*bell((h+.205)/.155);
-       const chest=bell((x-.47)/.22)*bell((h+.19)/.22);
+       const chest=chestWidth*bell((h+.19)/.22);
        const a=width+muscle*(1-neckMix)+crestEdge-trapezius+.021*breast+.014*load*chest;
-       const sternum=breast*ease(-.3,-.95,u)*(.021+.012*bell((Math.abs(v)-.33)/.24));
+       const sternum=breast*weights[j].sternum;
        // Folding stifle draws the underside of the flank towards the groin.
-       const tuck=bell((x+.43)/.169)*ease(.061,-.239,h)*ease(-.29,.44,kick);
+       const tuck=groin*ease(.061,-.239,h)*ease(-.29,.44,kick);
        // A continuous topline from the loin to the tail. Let the
        // paired gluteals change relief laterally, never move the midline
        // with whichever hindleg happens to lie on that side of the mesh.
-       const outer=v*v;
-       const lift=arch*ease(.12,.95,u)*(.022*bell((outer-.20)/.235)-.014*bell(v/.19));
-       const widthGain=arch*.020*ease(.05,.84,u);
+       const lift=arch*weights[j].lift;
+       const widthGain=arch*.020*weights[j].width;
        // Sweep each point of shoulder with its own socket, fading to zero
        // at the sternum, withers and girth so the trunk stays centred.
        const slide=.19*ease(.55,.84,legs[r+2].socket[0])*ease(.28,.83,x)
          *(1-ease(.82,1.13,x))*bell((h+.052)/.205)*outer;
-       const follow=.25+.75*ease(-.85,.95,u);
-       const px=x+roundDock*ease(.06,.92,u)+.022*tuck+.72*slide+archX*follow;
+       const px=x+roundDock*weights[j].dock+.022*tuck+.72*slide+archX*follow;
        const py=ym-.012*load*chest*outer+.008*sweep*envelope*outer+arcY*lerp(1,follow,taper)+archY*follow+.024*tuck+lift-sternum+level*(.62+.38*u*taper);
        const pz=v*(a+widthGain);
        row.push(hipWeight?pelvicPoint(legs[0].pelvis,px,py,pz,hipWeight):[px,py,pz])
@@ -3577,9 +3608,8 @@ const Runners=(()=>{
      ring(r.map((v,k)=>(9*(v+b[k])-a[k]-c[k])/16))
    });
    sections.forEach((row,i)=>row.forEach((p,j)=>{
-     const along=sub(sections[Math.min(i+1,sections.length-1)][j],sections[Math.max(0,i-1)][j]);
-     const arc=sub(row[(j+1)%n],row[(j+n-1)%n]);
-     const normal=unit(Geo.cross(arc,along));
+     const normal=ringNormal(row[(j+1)%n],row[(j+n-1)%n],
+       sections[Math.min(i+1,sections.length-1)][j],sections[Math.max(0,i-1)][j]);
      const h=p[1]-y,x=p[0];
      p.normal=normal;
      const ao=1+.127*bell((x+.789)/.14)*bell((h-.168)/.122)-.19*bell((x+.18)/.34)*bell((h-.11)/.22)-.072*bell((x+.31)/.12)*bell(h/.16);
@@ -8471,6 +8501,16 @@ const View=(()=>{
  out float distanceV,accent;
  void main(){
    vec3 p=pos;
+   // The stencil pass only needs positions; skip material and lighting.
+   if(shadow){
+     float h=dot(vec4(p,1.0),plane);
+     p+=vec3(-.57,-1.0,.38)*h;
+     p.y+=.034;
+     vec3 d=p-eye;
+     float z=dot(d,forward);
+     gl_Position=vec4(dot(d,rightV)*lens.x,dot(d,upV)*lens.y,z+2.*nearClip*(z/1900.-1.),z);
+     return;
+   }
    accent=step(12.,uvMat.z);
    C=color;N=normal;
    if(uvMat.z==8.){
@@ -8492,11 +8532,6 @@ const View=(()=>{
        C=cap>.87?jacket.rgb:cap>.74?vec3(.42,.4,.38):C*(.48+.78*cap);
      }else C*=mix(vec3(.84+.15*cos(seat.w)),jacket.rgb,uvMat.x);
      p+=seat.xyz;
-   }
-   if(shadow){
-     float h=dot(vec4(p,1.0),plane);
-     p+=vec3(-.57,-1.0,.38)*h;
-     p.y+=.034;
    }
    vec3 d=p-eye;
    float z=dot(d,forward);
@@ -8530,10 +8565,10 @@ const View=(()=>{
      mix(coatSample(cell+vec2(0,1)),coatSample(cell+vec2(1,1)),f.x),f.y);
  }
  void main(){
+   if(shadow){outCol=vec4(.05,.09,.12,.46-cloud*.21);return;}
    // On an orbit remove complete foreground props, including sign bases.
    // Track sections (turf, dirt and all running rails) always pass with zero cutoff.
    if(distanceV<clearView.x && (clearView.y<0.?tex.z!=4.:posW.y>clearView.y))discard;
-   if(shadow){outCol=vec4(.05,.09,.12,.46-cloud*.21);return;}
    vec3 norm=normalize(N),dir=normalize(eye-posW);
    vec3 light=normalize(vec3(.57,1.0,-.38));
    vec3 col=C;
@@ -8715,6 +8750,47 @@ const View=(()=>{
    sky+=vec3(1.,.82,.55)*(.48*pow(sun,10.)+pow(sun,180.)*.85)*(1.-cloud);
    outCol=vec4(sky,1.);
  }`;
+ // Inward-facing planes, including camera roll and the mirrored course.
+ function frustum(eye,forward,right,up,sx,sy){
+   const planes=[forward,add(forward,mul(right,sx)),sub(forward,mul(right,sx)),
+     add(forward,mul(up,sy)),sub(forward,mul(up,sy))];
+   return planes.map(n=>[...n,dot(n,eye)])
+ }
+ function inFrame(planes,box){
+   for(const [a,b,c,d] of planes){
+     if(a*box[a<0?0:3]+b*box[b<0?1:4]+c*box[c<0?2:5]<d-.01)return false
+   }
+   return true
+ }
+ // Derive bounds from actual static vertices once per course. Seat groups
+ // include the full reach of a cheering spectator, even at the back row.
+ function bounds(data,stride,start,count,indices){
+   const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+   for(let i=start;i<start+count;i++){
+     const j=(indices?indices[i]:i)*stride;
+     for(let k=0;k<3;k++){
+       box[k]=Math.min(box[k],data[j+k]);box[k+3]=Math.max(box[k+3],data[j+k])
+     }
+   }
+   return box
+ }
+ function runnerVisible(planes,s,ground){
+   // s.pos is the nose at the timing line. Bound the tail, rider, crop
+   // and wings in horse coordinates, then project the same box for shadows.
+   const p=s.pos,angle=p[3]-s.turn,x=cos(angle),z=-sin(angle);
+   const cx=p[0]-2*x,cy=p[1]+1.95,cz=p[2]-2*z;
+   const [gx,gy,gz,offset]=ground,h=gx*cx+gy*cy+gz*cz+offset;
+   const span=(a,b,c)=>2.7*Math.abs(a*x+c*z)+2.35*Math.abs(b)+1.35*Math.abs(c*x-a*z);
+   let body=true,shade=true;
+   for(const [a,b,c,d] of planes){
+     const dist=a*cx+b*cy+c*cz-d;
+     if(dist+span(a,b,c)<0)body=false;
+     const light=-.57*a-b+.38*c;
+     if(dist+light*h+.034*b+span(a+light*gx,b+light*gy,c+light*gz)<0)shade=false;
+     if(!body&&!shade)return false
+   }
+   return true
+ }
  function init(canvas){
    const gl=canvas.getContext('webgl2',{alpha:false,stencil:true,antialias:true,powerPreference:'high-performance'});
    if(!gl)throw Error('WebGL 2 が使えません。MacのSafariかChromeで開いてください。');
@@ -8791,7 +8867,17 @@ const View=(()=>{
    const seatBuffer=gl.createBuffer();
    function uploadSeats(){
      gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
-     gl.bufferData(gl.ARRAY_BUFFER,seats,gl.STATIC_DRAW)
+     gl.bufferData(gl.ARRAY_BUFFER,seats,gl.STATIC_DRAW);
+     for(const s of sections){
+       if(s.count&&s.radius<100&&!s.winningPost)s.box=bounds(g.v,12,s.first,s.count,g.f);
+       if(!s.seatCount)continue;
+       s.blocks=[];
+       for(let i=0;i<s.seatCount;i+=96){
+         const start=s.seatStart+i,count=Math.min(96,s.seatCount-i),box=bounds(seats,8,start,count);
+         box[0]-=1;box[2]-=1;box[3]+=1;box[4]+=3;box[5]+=1;
+         s.blocks.push({start,count,box})
+       }
+     }
    }
    uploadSeats();
    const crowd=[false,true].map(near=>{
@@ -8799,13 +8885,37 @@ const View=(()=>{
      for(const k of [4,5]){
        gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)
      }
-     return section=>{
+     return (section,planes)=>{
+       // Merge consecutive visible blocks to keep draw calls bounded.
+       let start=0,count=0;
        person.bind();gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
-       for(const k of [4,5])gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,section.seatStart*32+(k-4)*16);
-       gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,section.seatCount)
+       function flush(){
+         if(!count)return;
+         for(const k of [4,5])gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,start*32+(k-4)*16);
+         gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,count);
+         count=0
+       }
+       for(const block of section.blocks){
+         if(!inFrame(planes,block.box)){flush();continue}
+         if(!count)start=block.start;
+         count+=block.count
+       }
+       flush()
      }
    });
    let env=batch(g,true),moving=new Mesh(70000),runners=batch(moving),props=new Mesh(6500),details=batch(props);
+   // After the doors open, stalls and staff no longer change. Keep their
+   // buffers independent of turf particles and of the board camera.
+   const stalls=new Mesh(1000),gateBatch=batch(stalls);
+   let gateState,gateCourse,gateSize,gateBox;
+   function gates(t,count){
+     const state=clamp(t,0,.22);
+     if(state===gateState&&gateCourse===Cup.course&&gateSize===count)return;
+     stalls.clear();Tokyo.gates(stalls,t,count);
+     gateState=state;gateCourse=Cup.course;gateSize=count;
+     gateBox=bounds(stalls.v,12,0,stalls.n);
+     gateBatch.upload()
+   }
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
    // The infield camera shares the live runner buffers. Its render target
    // contains track geometry, runners and starting stalls, never the board itself.
@@ -8835,12 +8945,15 @@ const View=(()=>{
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-   function drawField(s,first,count){
-     if(!count)return;
-     runners.bind();
+   function shadowPlane(s){
      const p=s.pos,dy=(height(s.d)-height(s.d-12))/12;
      const ax=-cos(p[3])*dy,az=sin(p[3])*dy;
-     gl.uniform4f(scene.u.plane,ax,1,az,-p[1]-p[0]*ax-p[2]*az);
+     return [ax,1,az,-p[1]-p[0]*ax-p[2]*az]
+   }
+   function drawField(plane,first,count){
+     if(!count)return;
+     runners.bind();
+     gl.uniform4f(scene.u.plane,...plane);
      gl.uniform1i(scene.u.shadow,1);gl.enable(gl.STENCIL_TEST);gl.enable(gl.BLEND);
      gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
      runners.draw(first,count);gl.depthMask(true);gl.disable(gl.STENCIL_TEST);gl.disable(gl.BLEND);
@@ -8853,7 +8966,7 @@ const View=(()=>{
        gl.uniform4f(scene.u.beacon,x-offset*cos(angle),z+offset*sin(angle),cos(angle),-sin(angle))
      }else gl.uniform4f(scene.u.beacon,0,0,0,0);
    }
-   function film(group,skip,t,gateStart,gateCount,pulse,selected){
+   function film(group,skip,t,hasGate,pulse,selected){
      const first=group[0],cam=camera(group,t,'vision',-1,0,1,vw/vh);
      const {eye,target}=cam,forward=unit(sub(target,eye)),across=unit(cross(forward,Y)),up=cross(across,forward);
      const sx=vh/vw/tan(cam.fov*PI/360),u=scene.u;
@@ -8869,8 +8982,8 @@ const View=(()=>{
      env.bind();
      for(const s of sections)if(s.winningPost||s.trackBed&&(s.radius>100||Math.hypot(...sub(s.pos,target))<78))
        env.draw(s.first,s.count);
-     if(gateCount){details.bind();details.draw(gateStart,gateCount)}
-     drawField(first,skip,moving.count-skip);
+     if(hasGate){gateBatch.bind();gateBatch.draw()}
+     drawField(shadowPlane(first),skip,moving.count-skip);
      gl.bindFramebuffer(gl.FRAMEBUFFER,rt);
      gl.activeTexture(gl.TEXTURE2);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
      gl.viewport(0,0,canvas.width,canvas.height)
@@ -8882,7 +8995,7 @@ const View=(()=>{
      paint(group,ground);
      const w=innerWidth,h=innerHeight;
      const trackDetail=['rider','standard','follow','side','chase','dash'].includes(cam.shot);
-     const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*Math.max(scale,trackDetail?.90:.78);
+     const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*scale;
      if(canvas.width!==Math.round(w*pixelRatio)||canvas.height!==Math.round(h*pixelRatio)){
        canvas.width=Math.round(w*pixelRatio);canvas.height=Math.round(h*pixelRatio)
      }
@@ -8911,9 +9024,10 @@ const View=(()=>{
      const pace=group[0].d;
      props.clear();
      if(!hideOrder)Tokyo.vision(props,group,t);
-     const gateStart=props.count;
-     if(pace<170)Tokyo.gates(props,t,group.length);
-     const gateCount=props.count-gateStart;
+     const planes=frustum(eye,forward,rightV,upV,sx,sy);
+     const groundPlane=shadowPlane(cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0]);
+     const hasGate=pace<170;
+     if(hasGate)gates(t,group.length);
      moving.clear();
      // A rider's first-person mesh omits the rider and legs. Put this
      // partial mesh first so the board can skip it and use the whole horse.
@@ -8924,12 +9038,16 @@ const View=(()=>{
        if(cam.solo!=null&&s.e.i!==cam.solo)continue;
        let d=sub(s.pos,eye),z=dot(d,forward),x=dot(d,rightV);
        if(z<-3.7||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
-       if(s.e.i!==own)visibleHorses.add(s);
-       const start=moving.n;
-       Runners.horse(moving,s,t,Math.hypot(...d)*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
-       if(s.e.i===own)partial=moving.count;
-       tagHorse(s,start);
-       if(s.v>6&&Math.hypot(...d)<36){
+       const distance=Math.hypot(...d);
+       if(runnerVisible(planes,s,groundPlane)){
+         if(s.e.i!==own)visibleHorses.add(s);
+         const start=moving.n;
+         Runners.horse(moving,s,t,distance*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
+         if(s.e.i===own)partial=moving.count;
+         tagHorse(s,start)
+       }
+       // Turf can still trail into view after the horse leaves it.
+       if(s.v>6&&distance<36){
          props.pose(track(s.d-2.24,s.l),s.pos[3]);
          for(let j=0;j<8;j++){
            let k=j*71+s.e.i*49,age=(k*.456+t*3)%1,dz=.51*age*sin(k*19),a=3*age*(1-age)*(.26+.23*sin(k)),x=-age*3.16;
@@ -8978,8 +9096,7 @@ const View=(()=>{
      gl.uniform1f(scene.u.stripWidth,surface?.width||4.7);
      gl.uniform1f(scene.u.wear,surface?(worn?.18-.62*surface.inside:0):wear);
      if(refresh){
-       if(gateCount)details.upload();
-       film(group,partial,t,gateStart,gateCount,pulse,selected);lastVideo=t;
+       film(group,partial,t,hasGate,pulse,selected);lastVideo=t;
        bind(scene);gl.uniform3fv(scene.u.eye,eye)
      }
      gl.uniform1f(scene.u.nearClip,nearClip(cam));
@@ -9003,15 +9120,16 @@ const View=(()=>{
        // even when looking down the rail from the track side.
        const inside=s.hedge&&dot(sub(eye,s.hedge),sub(s.pos,s.hedge))<=0;
        gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
-       if(s.count)env.draw(s.first,s.count);
+       if(s.count&&(!s.box||inFrame(planes,s.box)))env.draw(s.first,s.count);
        if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
-         crowd[z<136?1:0](s);
+         crowd[z<136?1:0](s,planes);
          env.bind()
        }
      }
      gl.uniform2f(scene.u.clearView,0,0);
-     if(props.count){if(refresh&&gateCount)details.bind();else details.upload();details.draw()}
-     drawField(cam.solo!=null?group.find(q=>q.e.i===cam.solo):group[0],0,mainCount);
+     if(hasGate&&inFrame(planes,gateBox)){gateBatch.bind();gateBatch.draw()}
+     if(props.count){details.upload();details.draw()}
+     drawField(groundPlane,0,mainCount);
      develop(cam);
      const project=p=>{
        let d=sub(p,eye),z=dot(d,forward);
@@ -11312,7 +11430,7 @@ const {clamp,ease,clock,horses,makeRace,going}=Cup;
 const pages={title:'home',draw:'lobby',profile:'lobby',race:'live',finish:'finish'};
 const weather=['晴','曇','雨'],fixedModes=['auto','turf','rider','patrol'],baseModes=['chase','box','standard',...fixedModes],checkModes=['aerial','stand','study','face','hind','line'],rates=[.25,.5,1,1.5,2,4];
 let page='title',race,renderer,focus=-1,selected=-1,t=0,speed=1,paused=false,mode='auto',replay=false,slow=false;
-let turn=0,tilt=0,zoom=1,drag=null,idleSince=0,noticeTimer,renderNeeded=true,resolution=1,prev=0,lastUI=-1,avg=.016,frames=0,finishedHorn=false;
+let turn=0,tilt=0,zoom=1,drag=null,idleSince=0,noticeTimer,renderNeeded=true,prev=0,lastUI=-1,finishedHorn=false;
 let hitTargets=[],manualFocus=false;
 let lastShot='',oldCamera=null,focusPan=null;
 let saved=[],volume=2,voiceOn=false,readerName='',stage='',calls=null,lastCue=null;
@@ -11823,8 +11941,40 @@ $('history').onclick=()=>{
    const x=saved[i];archive=true;archivedModel=x.model||1;roadReplay=false;race=Cup.recorded(x);focus=Number.isInteger(x.focus)?clamp(x.focus,-1,race.entries.length-1):-1;startRace(true)
  })
 };
+// Count rendered race frames using wall time, independent of replay speed.
+// Ignore pauses, tab switches and photo freezes when adjusting the scale.
+function frameMeter(){
+ let start=null,last=null,count=0,slow=0,fast=0,level=0,fps=null;
+ const scales=[1,.9,.8,.72];
+ function gap(){
+   start=last=null;count=slow=fast=0
+ }
+ function sample(now,locked){
+   if(last===null||now<=last||now-last>1000){gap();start=last=now;return}
+   last=now;count++;
+   if(now-start<750)return;
+   fps=count*1000/(now-start);
+   start=now;count=0;
+   slow=!locked&&fps<27?slow+1:0;
+   fast=!locked&&fps>42?fast+1:0;
+   // Require sustained load. Recover more slowly to avoid reallocating
+   // the colour and depth textures back and forth after a camera cut.
+   if(slow>=2){level=Math.min(scales.length-1,level+1);slow=0}
+   if(fast>=4){level=Math.max(0,level-1);fast=0}
+ }
+ return {gap,sample,get fps(){return fps},get scale(){return scales[level]}}
+}
+let meter=frameMeter(),drawScale=1;
+function showFrameStats(){
+ const label=(paused?'停止中':meter.fps===null?'計測中':Math.round(meter.fps)+' FPS')+' · '+Math.round(drawScale*100)+'%';
+ if($('frameStats').textContent!==label)$('frameStats').textContent=label
+}
+document.addEventListener('visibilitychange',()=>meter.gap());
 function pause(value=!paused){
- paused=value;renderNeeded=true;lastUI=-1;$('pause').innerHTML=icon(paused?'play':'pause');$('pause').setAttribute('aria-label',paused?'再生':'一時停止');
+ meter.gap();
+ paused=value;
+ if(!$('devMenu').hidden)showFrameStats();
+ renderNeeded=true;lastUI=-1;$('pause').innerHTML=icon(paused?'play':'pause');$('pause').setAttribute('aria-label',paused?'再生':'一時停止');
  if(paused){narrator.stop();AudioTrack.update(t,0,0,false,true)}else wake();
  controls()
 }
@@ -11914,7 +12064,7 @@ $('flag').onclick=()=>{
  closeCameras();closeList();displayPanel(false);mixPanel(false);
  const options=[...$('viewSelect').options];
  $('checkViews').innerHTML=checkModes.map(m=>'<button data-shot="'+m+'">'+options.find(o=>o.value===m).textContent+'</button>').join('');
- $('devMenu').hidden=false;$('flag').setAttribute('aria-expanded','true');controls()
+ showFrameStats();$('devMenu').hidden=false;$('flag').setAttribute('aria-expanded','true');controls()
 };
 $('checkViews').onclick=e=>{
  const button=e.target.closest('[data-shot]');
@@ -12257,7 +12407,7 @@ function startRace(again,photo=false,from=null){
    $(id).style.left=(100*time/(race.end+.6))+'%';$(id).onclick=()=>moveTo(time)
  }
  setCamera(photo?'line':from!==null?'standard':$('defaultCam').value,false);setSpeed(photo?.25:1);pause(false);
- frames=0;avg=.016;prev=performance.now();
+ meter=frameMeter();drawScale=1;prev=performance.now();
  revealControls();
  // Allow the first painted race frame to settle even on slower phones.
  pickReady=touchUI&&!again?Infinity:0;
@@ -12487,7 +12637,7 @@ function captureFinish(){
  // Leave room for the goal arch when the wide display crops the vertical edges.
  cam.fov*=1.32;
  cam.target[1]+=.62;
- renderer.render(group,race.win,cam,race.weather,resolution,race.worn,race.ground,true,-1,railSignal,race.surface);
+ renderer.render(group,race.win,cam,race.weather,1,race.worn,race.ground,true,-1,railSignal,race.surface);
  photo.width=field.width;photo.height=field.height;
  photo.getContext('2d').drawImage(field,0,0)
 }
@@ -12828,7 +12978,13 @@ function render(now,delta){
  }
  cam.anchor=Cup.track(group[0].d,0);oldCamera=cam;lastShot=cam.shot;
  const pulse=callLight(group);
- let project=renderer.render(group,t,cam,race.weather,resolution,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
+ const locked=encore||followWinner||aligned||slow||!!stage||!!inquiry||cam.solo!=null||cam.shot==='line';
+ if(!paused&&!document.hidden&&freeze<=0&&hold<=0)meter.sample(now,locked);
+ else meter.gap();
+ const close=['rider','standard','follow','side','chase','dash'].includes(cam.shot);
+ drawScale=locked||paused?1:Math.max(meter.scale,close?.9:.72);
+ if(!$('devMenu').hidden)showFrameStats();
+ let project=renderer.render(group,t,cam,race.weather,drawScale,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
  drawWeather();hud(group,pick,project,now,cam.hiddenRunners?.has(pulse?.id)?null:pulse);
  hitTargets=[];
  if(tapView(shot)&&!inquiry&&!stage){
@@ -12859,13 +13015,9 @@ function frame(now){
        }
      }
      if(advanceShow(dt)){finish();requestAnimationFrame(frame);return}
-     avg=.95*avg+.05*dt;frames++;
-     if(frames%105===0){
-       if(avg>.037&&resolution>.69)resolution=Math.max(.68,resolution-.14);
-       else if(avg<.02&&resolution<1)resolution=Math.min(1,resolution+.08)
-     }
    }
-   if(!onBoard()&&(!paused||renderNeeded||focusPan))render(now,dt);
+   if(onBoard())meter.gap();
+   else if(!paused||renderNeeded||focusPan)render(now,dt);
    if(!paused && !pressing&&$('horseList').hidden&&$('cameraList').hidden&&$('levels').hidden&&now-idleSince>(touchUI?7800:4800)&&!$('bottom').contains(document.activeElement))$('bottom').classList.add('dormant')
  }else if(page==='draw'||page==='profile')AudioTrack.update();
  requestAnimationFrame(frame)
