@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="89">
+<html lang="ja" data-version="90">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -884,10 +884,11 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
  #infield .visionWall .scoreFrame{font-size:min(2.05vw,4.1vh);box-shadow:none;flex:none}
  .visionWall .scoreFrame:has(.boardRow:nth-child(6)){font-size:min(1.9vw,3.7vh)!important}
 }
-#markMoment,#copyRace{font-size:13px;font-weight:700;background:#0b2229db;color:#ffe4a1;border:1px solid #e4c27e99;border-radius:20px;min-height:36px;padding:0 12px;white-space:nowrap}
+#markMoment,#copyRace,#frameResult{font-size:13px;font-weight:700;background:#0b2229db;color:#ffe4a1;border:1px solid #e4c27e99;border-radius:20px;min-height:36px;padding:0 12px;white-space:nowrap}
 .clean #markMoment{display:none}
 #live:has(:is(#horseList,#cameraList,#levels):not([hidden])){z-index:11}
 #finish header{gap:8px;flex-wrap:wrap;height:auto}
+#frameResult{font-variant-numeric:tabular-nums;color:#8ae5ef;border-color:#8ae5ef70}
 #copyRace{margin-right:auto}
 @media(max-width:500px){#copyRace{font-size:12px;padding-inline:8px}#finish header{padding-right:0;margin-top:42px}}
 #left[data-finish=near]{color:#ffdf83}
@@ -1019,9 +1020,15 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 /* Development menu */
 .badge #flag{font:bold .73em/2.5 Arial;letter-spacing:.08em;padding:0 1em;background:#c6263d;color:#fff;border:0;border-radius:0;min-height:0}
 #flag:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-#devMenu{position:absolute;top:max(42px,calc(env(safe-area-inset-top) + 35px));left:max(2.6vw,env(safe-area-inset-left));z-index:14;width:min(310px,90vw);padding:9px;pointer-events:auto;background:#0c222ef5;border:1px solid #c6b27499;border-radius:8px;box-shadow:0 6px 24px #0009}
+#devMenu{max-height:calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;position:absolute;top:max(42px,calc(env(safe-area-inset-top) + 35px));left:max(2.6vw,env(safe-area-inset-left));z-index:14;width:min(310px,90vw);padding:9px;pointer-events:auto;background:#0c222ef5;border:1px solid #c6b27499;border-radius:8px;box-shadow:0 6px 24px #0009}
 #devMenu .devHeading{display:flex;align-items:center;justify-content:space-between;padding:0 3px 7px;letter-spacing:.08em;font-size:11px;font-weight:bold;color:#bfd5dd}
 #frameStats{font-size:12px;color:#8ae5ef;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap}
+.frameSections{margin-top:9px;padding:7px 3px 0;border-top:1px solid #ffffff26;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px;gap:5px 16px;color:#d3e4eb;font-variant-numeric:tabular-nums}
+.frameSections span{display:flex;justify-content:space-between;gap:4px}
+.frameSections b{color:#8ae5ef}
+.frameSections strong{grid-column:1/-1;color:#ffe4a1;font-size:11px;letter-spacing:.05em}
+#detail .frameSections{font-size:14px;gap:10px 20px;padding:14px 0}
+#detail .frameSections strong{font-size:13px}
 #buildVersion{font-size:13px;color:#ffe4a1;letter-spacing:.03em}
 #devMenu #markMoment{position:static;inset:auto;transform:none;display:block;width:100%;margin-bottom:7px;border-radius:5px}
 #checkViews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -1220,6 +1227,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div class="devHeading">LEGEND CUP<span id="frameStats" title="直近の描画速度と解像度の比率">計測中</span><b id="buildVersion"></b></div>
   <button id="markMoment" title="実況や位置を記録">ここを記録</button>
   <div id="checkViews"></div>
+  <div id="frameSections" class="frameSections" aria-label="場面別の平均FPS"></div>
  </div>
  <div id="minimap"><canvas id="map" width="520" height="194"></canvas></div>
 
@@ -1290,7 +1298,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 </section>
 <section id="finish" class="screen panel" hidden>
  <div class="container" id="finishBody">
-   <header><button class="back" data-home>‹　タイトル</button><button id="copyRace">レースをコピー</button></header>
+   <header><button class="back" data-home>‹　タイトル</button><button id="copyRace">レースをコピー</button><button id="frameResult" aria-label="場面別の平均FPS">FPS</button></header>
    <div class="boardtitle" id="winner"></div>
    <button id="totals" hidden></button><div id="laps"></div><div id="incidents" hidden></div><div id="rows" class="table"></div>
  </div>
@@ -2698,18 +2706,25 @@ const Geo=(()=>{
    // Elliptical cross-sections. A fixed lateral axis keeps the knees and bridle from twisting.
    loft(rows,col,n=10,mode=0,across=Z,uv=null,frameAt=null){
      let r=circle(n),start=this.n,count=n+(uv?1:0);
+     // vertex() writes directly into the interleaved buffer. Reuse the
+     // scratch pair for all sections of one strand, sleeve or strap.
+     const pos=[0,0,0],normal=[0,0,0];
      for(let k=0;k<rows.length;k++){
        const a=rows[Math.max(k-1,0)],b=rows[k],c=rows[Math.min(k+1,rows.length-1)];
        const dist=hypot(c[0]-a[0],c[1]-a[1],c[2]-a[2])||.001;
-       let t=mul(sub(c,a),1/dist),lateral=across;
+       const inv=1/dist;
+       let t=[(c[0]-a[0])*inv,(c[1]-a[1])*inv,(c[2]-a[2])*inv],lateral=across;
        if(frameAt)[t,lateral]=frameAt(k,t,across);
        let up=unit(cross(lateral,t)),side=cross(t,up);
        if(dot(up,up)<.5){up=X;side=Y}
        let slope=(c[3]-a[3])/dist,slopeZ=(c[4]-a[4])/dist,co=rgb(b[5]||col);
        for(let j=0;j<count;j++){
          const pair=r[uv?(j+3*n/4)%n:j],u=pair[0],v=pair[1],f=u*b[3],g=v*b[4],q=-u*u*slope-v*v*slopeZ;
-         this.vertex([b[0]+up[0]*f+side[0]*g,b[1]+up[1]*f+side[1]*g,b[2]+up[2]*f+side[2]*g],
-           [up[0]*u+side[0]*v+t[0]*q,up[1]*u+side[1]*v+t[1]*q,up[2]*u+side[2]*v+t[2]*q],co,
+         for(let axis=0;axis<3;axis++){
+           pos[axis]=b[axis]+up[axis]*f+side[axis]*g;
+           normal[axis]=up[axis]*u+side[axis]*v+t[axis]*q
+         }
+         this.vertex(pos,normal,co,
              uv?(uv[0]+j/n*uv[2])/2048:0,uv?(uv[1]+uv[3]*(b[6]??k/(rows.length-1)))/2048:0,mode);
          if(k&&j<n){let x=start+k*count+j,y=start+k*count+(j+1)%count;this.face(x-count,y-count,y,x)}
        }
@@ -5478,6 +5493,9 @@ const Runners=(()=>{
    const blink=ease(.06,.105,cycle)*(1-ease(.108,.197,cycle));
    return {flare,jaw,blink}
  }
+ // Cache only local coordinates and coat colours. The mesh, neck blend,
+ // lighting, breathing and eyelids still follow the current frame.
+ const faceTemplates=new Map();
  function head(g,plane,coat,gearSet,m,s,t,detail,far,macro,pose=expression(s,t,m)){
    const {hood,face:mark}=gearSet,deep=gearSet===gear[1],ship=gearSet===gear[4],orfe=gearSet===gear[2],daiwa=gearSet===gear[14],kita=gearSet===gear[3],eq=gearSet===gear[0];
    const id=s.e.h.id,build=conformation[id];
@@ -5493,7 +5511,10 @@ const Runners=(()=>{
    // sections to the shared nose or changing the timing reference.
    const forehead=build&&!hood||chrono||liberty||almond&&!hood||ct||eq||kita||daiwa&&!hood;
    const profile=forehead?fineBrow:skull;
-   const stations=profile.map(([u,h,l,w,index,factor=1])=>{
+   const key=id*2+Number(!!hood);
+   let template=macro?faceTemplates.get(key):null;
+   if(template&&template.coat.some((value,i)=>value!==coat[i]))template=null;
+   const stations=template?.stations||profile.map(([u,h,l,w,index,factor=1])=>{
      if(build){
        const cheek=bell((u-.084)/.108),bridge=bell((u-.30)/.125);
        l+=jawLift(u)*(1-ease(.602,.645,u))+.013*bridge-.15*build.cheek*cheek;
@@ -5599,7 +5620,7 @@ const Runners=(()=>{
    // Two adjacent sections give fabric and hair independent colours at the
    // hem. The narrow strip between them is covered by the raised piping.
    const hem=daiwa&&hood?stations.findIndex(row=>row[0]===.309):-1;
-   if(hem>=0){
+   if(hem>=0&&!template){
      const edge=stations[hem].slice();
      edge[0]+=.001;
      stations.splice(hem+1,0,edge)
@@ -5631,9 +5652,9 @@ const Runners=(()=>{
      const groove=.0033*bell(z/.009)*ease(.588,.644,u);
      return plane(u-groove,v,z)
    }
-   function at(u,v,k,relief=0){
+   function surfaceDepth(u,v,relief){
      const [,hi,lo,w]=sample(u),q=clamp(2*(v-lo)/(hi-lo)-1,-1,1);
-     return plane(u,v,k*(width(u,v,w)*Math.sqrt(1-q*q)+relief))
+     return width(u,v,w)*Math.sqrt(1-q*q)+relief
    }
    const steps=macro?24:detail?15:far?4:7;
    const end=Math.round(steps*.685),from=17+stations.length-skull.length,to=from+10;
@@ -5654,15 +5675,56 @@ const Runners=(()=>{
      const dark=mix(coat,rgb('#311f1c'),.66-.44*ease(.10,.43,u));
      return mix(dark,rgb('#ac6032'),.48*bell((u-.452)/.087))
    }
-   const colors=stations.map(([u])=>hood&&u<=.309?rgb(hood):
+   const colors=template?.colors||stations.map(([u])=>hood&&u<=.309?rgb(hood):
      ship?mix(rgb('#c9cdd0'),rgb('#5a5456'),ease(.407,.603,u)):mix(sculpted?faceCoat(u):coat,muzzle,sculpted?ease(.437,.571,u):ease(.391,.541,u)));
    const asymmetry=(row,k)=>row[4]*(chrono?1+k*(.19*sin(37*row[0])+.091*cos(141*row[0])):eq?1+k*(.092*sin(32*row[0])+.039*cos(117*row[0])):kita?1+k*(.14*sin(34*row[0])+.047*cos(96*row[0])):daiwa?1+k*.076*sin(54*row[0]):orfe?1+k*(.12*sin(45*row[0])+.07*cos(86*row[0])):1);
-   function side(i,j,k){
-     const row=stations[i];
-     return skin(row,k*lerp(asymmetry(row,k),PI,j/steps))
+   function faceRow(row,i,k){
+     const [u,hi,lo,w]=row;
+     const points=[];
+     for(let j=0;j<=steps;j++){
+       const theta=k*lerp(asymmetry(row,k),PI,j/steps);
+       const v=lerp(lo,hi,(1+cos(theta))*.5);
+       const lateral=sin(theta);
+       const depth=(deep?.14*bell((u-.145)/.066)*bell((j/steps-.31)/.084):0)+(.17*bell((u-.124)/.054)*bell((j/steps-.319)/.13)+.14*bell((u-.208)/.069)*bell((j/steps-.601)/.127));
+       const cheek=hood?0:bell((u-.119)/.082)*bell((j/steps-.65)/.17);
+       const shade=1-depth+.115*cheek-.16*ease(.55,.84,j/steps);
+       let color=tone(colors[i],shade);
+       if(kita&&u>.52){
+         const snip=bell((u-.604)/.023)*bell((j/steps)/.054);
+         color=mix(tone(color,.80),rgb('#bca49b'),.72*snip)
+       }
+       if(chrono){
+         // The face greys first. Fix the fleck pattern to skull coordinates.
+         const f=j/steps;
+         color=tone(color,1+(.105*sin(185*u+52*f)+.062*cos(98*u-85*f))*bell((u-.24)/.21)-.31*ease(.33,.73,f))
+       }
+       if(ship&&u>.315){
+         const width=.175+.055*ease(.42,.56,u);
+         const nose=mix(rgb('#efece7'),rgb('#d8a39f'),ease(.4,.557,u));
+         color=mix(color,nose,(1-ease(width-.09,width+.038,j/steps))*(1-ease(.561,.626,u)))
+       }
+       // Preserve the original order of operations for the moving muzzle.
+       if(u>.4)points.push({v,lateral,color,lip:bell((u-.541)/.055),rim:bell((v-.054)/.046),
+         tip:.002*bell((u-.585)/.047)*bell((v+.006)/.024)});
+       else points.push({v,z:width(u,v,w)*lateral,color})
+     }
+     return points
+   }
+   if(!template){
+     const sides=[-1,1].map(k=>stations.map((row,i)=>faceRow(row,i,k)));
+     template={stations,colors,sides,coat:coat.slice()};
+     if(macro)faceTemplates.set(key,template)
    }
    for(let k of [-1,1]){
-     let grid=stations.map((r,i)=>Array.from({length:steps+1},(_,j)=>side(i,j,k)));
+     const rows=template.sides[k<0?0:1];
+     const grid=rows.map((row,i)=>{
+       const [u,,,w]=stations[i];
+       return row.map(point=>{
+         const z=u>.4?(w+(.002+flare*.004)*point.lip*point.rim+point.tip)*point.lateral:point.z;
+         const groove=u>.588?.0033*bell(z/.009)*ease(.588,.644,u):0;
+         return plane(u-groove,point.v,z)
+       })
+     });
      for(let i=0;i<grid.length;i++){
        for(let j=0;j<=steps;j++){
          const p=grid[i][j],u=stations[i][0];
@@ -5671,24 +5733,7 @@ const Runners=(()=>{
          const arc=j===0||j===steps?sub(skin(stations[i],rim+.008),skin(stations[i],rim-.008)):
            mul(sub(grid[i][j+1],grid[i][j-1]),k);
          const normal=unit(Geo.cross(arc,along));
-         const depth=(deep?.14*bell((u-.145)/.066)*bell((j/steps-.31)/.084):0)+(.17*bell((u-.124)/.054)*bell((j/steps-.319)/.13)+.14*bell((u-.208)/.069)*bell((j/steps-.601)/.127));
-         const cheek=hood?0:bell((u-.119)/.082)*bell((j/steps-.65)/.17);
-         const shade=1-depth+.115*cheek-.16*ease(.55,.84,j/steps);
-         p.normal=normal;p.color=tone(colors[i],shade);
-         if(kita&&u>.52){
-           const snip=bell((u-.604)/.023)*bell((j/steps)/.054);
-           p.color=mix(tone(p.color,.80),rgb('#bca49b'),.72*snip)
-         }
-         if(chrono){
-           // The face greys first. Fix the fleck pattern to skull coordinates.
-           const f=j/steps;
-           p.color=tone(p.color,1+(.105*sin(185*u+52*f)+.062*cos(98*u-85*f))*bell((u-.24)/.21)-.31*ease(.33,.73,f))
-         }
-         if(ship&&u>.315){
-           const width=.175+.055*ease(.42,.56,u);
-           const nose=mix(rgb('#efece7'),rgb('#d8a39f'),ease(.4,.557,u));
-           p.color=mix(p.color,nose,(1-ease(width-.09,width+.038,j/steps))*(1-ease(.561,.626,u)))
-         }
+         p.normal=normal;p.color=rows[i][j].color;
          if(!hood&&detail&&u<.27)pollVertex(g,m,p,normal,p.color,coat);
          else g.vertex(p,normal,p.color,0,0,ship||hood&&i<14?0:3);
          const r=g.n-1;
@@ -5854,7 +5899,7 @@ const Runners=(()=>{
        }
        if(macro)for(let j=0;j<11;j++){
          const u=.534+.083*(j/10),v=jawLift(u)-.004+.011*sin(j*12.05);
-         const start=at(u,v,k,-.002);
+         const start=plane(u,v,k*surfaceDepth(u,v,-.002));
          g.tube(start,add(start,[.006+.006*cos(j*3),-.012-.008*sin(j*7),k*(.014+.009*cos(j*21))]),.00068,'#5a4640',.00013,3)
        }
      }
@@ -5863,7 +5908,14 @@ const Runners=(()=>{
    // ends, hood opening and catchlights use one frame on the facial surface.
    const eyeU=hood?.143:deep||ct||eq?.158:.153,eyeV=hood?.062:.069;
    const eyeAxis=hood?.64:.66,ex=cos(eyeAxis),ey=sin(eyeAxis);
-   const orbit=(x,y,k,d)=>at(eyeU+ex*x-ey*y,eyeV+ey*x+ex*y,k,d);
+   const localEye=(x,y,d)=>{
+     const u=eyeU+ex*x-ey*y,v=eyeV+ey*x+ex*y;
+     return [u,v,surfaceDepth(u,v,d)]
+   };
+   const orbit=(x,y,k,d)=>{
+     const p=localEye(x,y,d);
+     return plane(p[0],p[1],k*p[2])
+   };
    const apertureX=ship?.084:almond?.082:daiwa?.081:.067,apertureY=ship?.065:almond?.066:daiwa?.068:.052;
    // Fixed hood aperture follows the skull, independent of blink and viewing distance.
    if(hood)for(const k of [-1,1]){
@@ -5895,20 +5947,40 @@ const Runners=(()=>{
      const margin=(x,up)=>arch(x)*(up?lerp(.0235+.001*x,-.010,blink):-.018+.008*blink);
      // Unlit colour bands represent a dark horizontal pupil and a sky
      // reflection. This keeps a single tiny catchlight even on the shaded side.
-     for(let i=0;i<=n;i++){
-       const q=i*2/n-1,x=q*eyeWidth,lo=margin(q,false),hi=margin(q,true);
-       for(let j=0;j<=rows;j++){
-         const b=j/rows,y=lerp(lo,hi,b);
-         const bulge=.007+.010*arch(q)*sin(PI*b)*(1-blink);
-         const p=point(x,y,bulge);
-         const iris=bell((q+.02)/.84)*bell((y+.006)/.013);
-         const pupil=bell(q/.63)*bell((y-.001)/.0064);
-         const sky=.49*bell((y-.012+.004*q*q)/.0052)*bell((q+.12)/.52);
-         const tint=add(mix(mix(rgb('#120f0e'),rgb('#58341d'),iris),rgb('#080709'),pupil),tone('#8597ac',sky));
-         g.vertex(p,[0,0,k],tint,0,0,2);
-         const r=g.n-1;if(i&&j)g.face(r-rows-2,r-rows-1,r,r-1)
+     function makeIris(){
+       const irisPoints=[];
+       for(let i=0;i<=n;i++){
+         const q=i*2/n-1,x=q*eyeWidth,lo=margin(q,false),hi=margin(q,true);
+         for(let j=0;j<=rows;j++){
+           const b=j/rows,y=lerp(lo,hi,b);
+           const bulge=.007+.010*arch(q)*sin(PI*b)*(1-blink);
+           const p=localEye(x,y,bulge);
+           const iris=bell((q+.02)/.84)*bell((y+.006)/.013);
+           const pupil=bell(q/.63)*bell((y-.001)/.0064);
+           const sky=.49*bell((y-.012+.004*q*q)/.0052)*bell((q+.12)/.52);
+           const tint=add(mix(mix(rgb('#120f0e'),rgb('#58341d'),iris),rgb('#080709'),pupil),tone('#8597ac',sky));
+           irisPoints.push({p,tint})
+         }
        }
+       return irisPoints
      }
+     const fixed=macro&&blink===0;
+     const iris=fixed?(template.iris??=makeIris()):makeIris();
+     const axis=[0,0,k];
+     for(let j=0;j<iris.length;j++){
+       const {p,tint}=iris[j];
+       g.vertex(plane(p[0],p[1],k*p[2]),axis,tint,0,0,2);
+       const r=g.n-1;if(j>rows&&j%(rows+1))g.face(r-rows-2,r-rows-1,r,r-1)
+     }
+     function lidPoint(x,y,z){
+       const p=localEye(x,y,z);
+       if(hood||!sculpted&&!ship)return {p};
+       return {p,right:localEye(x+.002,y,0),left:localEye(x-.002,y,0),
+         top:localEye(x,y+.002,0),bottom:localEye(x,y-.002,0)}
+     }
+     const project=q=>plane(q[0],q[1],k*q[2]);
+     const lids=fixed?(template.lids??=[]):null;
+     let index=0;
      for(const up of [false,true]){
        let sign=up?1:-1;
        const profiles=up?[[0,.007,'#110d0c'],[.003,.011,'#211b1c'],[.006,.01,lid],
@@ -5920,15 +5992,15 @@ const Runners=(()=>{
          for(let i=0;i<=n;i++){
            const q=i*2/n-1;
            const x=q*(eyeWidth+gap*(deep?.81:1.21)),y=margin(q,up)+sign*gap*arch(q);
-           const p=point(x,y,z*(.24+.76*arch(q))+.001*sign*arch(q)-ease(.5,1,Math.abs(q))*.004*ease(0,.01,gap));
+           const sample=lids?.[index]||lidPoint(x,y,z*(.24+.76*arch(q))+.001*sign*arch(q)-ease(.5,1,Math.abs(q))*.004*ease(0,.01,gap));
+           if(lids)lids[index++]=sample;
+           const p=project(sample.p);
            const normal=unit([.36+.14*q,.1+sign*(j===2?.19:-.13),k]);
            if(sculpted||ship){
              // Match the outer eyelids to the lit surface of the orbit.
-             const along=sub(point(x+.002,y,0),point(x-.002,y,0));
-             const across=sub(point(x,y+.002,0),point(x,y-.002,0));
-             const surface=mul(unit(Geo.cross(along,across)),k);
              const f=ease(.002,.017,gap);
-             const outer=hood?unit([.29+x*3,.44+y*5,k]):surface;
+             const outer=hood?unit([.29+x*3,.44+y*5,k]):mul(unit(Geo.cross(
+               sub(project(sample.right),project(sample.left)),sub(project(sample.top),project(sample.bottom)))),k);
              g.vertex(p,unit(mix(normal,outer,f)),mix(rgb(col),base,f*.95),0,0,hood?0:3)
            }else g.vertex(p,normal,rgb(col),0,0,0);
            const r=g.n-1;if(i&&j)g.face(r-n-2,r-n-1,r,r-1)
@@ -5949,6 +6021,8 @@ const Runners=(()=>{
        g.loft(trim,tone(hood,1.6),6)
      }
    }
+   // Pack heads retain only the sampled surface for tack and eye placement.
+   if(!macro)template=null;
    return {eye,orbit,eyeAxis,skin:(u,q)=>skin(sample(u),q),jaw}
  }
  // At pack distance a horse's entire face occupies only a few dozen pixels.
@@ -8774,13 +8848,22 @@ const View=(()=>{
    }
    return box
  }
- function runnerVisible(planes,s,ground){
+ function runnerVisible(planes,s,ground,chasing=false){
+   // During the winner tracking shot the other riders are still seated.
+   // Split their bounds at the withers and dock so an empty corner above
+   // the tail (or its projected shadow) does not trigger a full close-up.
+   if(chasing)return runnerBox(planes,s,ground,1.86,1.44,1.65,1.73,.99)||
+     runnerBox(planes,s,ground,.33,1.19,1.03,1.59,.42)||
+     runnerBox(planes,s,ground,3.48,1.11,1.22,1.39,.49);
+   return runnerBox(planes,s,ground,2,1.95,2.7,2.35,1.35)
+ }
+ function runnerBox(planes,s,ground,back,height,dx,dy,dz){
    // s.pos is the nose at the timing line. Bound the tail, rider, crop
    // and wings in horse coordinates, then project the same box for shadows.
    const p=s.pos,angle=p[3]-s.turn,x=cos(angle),z=-sin(angle);
-   const cx=p[0]-2*x,cy=p[1]+1.95,cz=p[2]-2*z;
+   const cx=p[0]-back*x,cy=p[1]+height,cz=p[2]-back*z;
    const [gx,gy,gz,offset]=ground,h=gx*cx+gy*cy+gz*cz+offset;
-   const span=(a,b,c)=>2.7*Math.abs(a*x+c*z)+2.35*Math.abs(b)+1.35*Math.abs(c*x-a*z);
+   const span=(a,b,c)=>dx*Math.abs(a*x+c*z)+dy*Math.abs(b)+dz*Math.abs(c*x-a*z);
    let body=true,shade=true;
    for(const [a,b,c,d] of planes){
      const dist=a*cx+b*cy+c*cz-d;
@@ -9039,7 +9122,8 @@ const View=(()=>{
        let d=sub(s.pos,eye),z=dot(d,forward),x=dot(d,rightV);
        if(z<-3.7||Math.abs(x)>Math.max(z,0)/sx+4.8)continue;
        const distance=Math.hypot(...d);
-       if(runnerVisible(planes,s,groundPlane)){
+       const chasing=cam.shot==='victory'&&s.e.place>1&&!s.e.victory&&!s.e.standSide;
+       if(runnerVisible(planes,s,groundPlane,chasing)){
          if(s.e.i!==own)visibleHorses.add(s);
          const start=moving.n;
          Runners.horse(moving,s,t,distance*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
@@ -11943,15 +12027,41 @@ $('history').onclick=()=>{
 };
 // Count rendered race frames using wall time, independent of replay speed.
 // Ignore pauses, tab switches and photo freezes when adjusting the scale.
+function frameSection(course,d,t,stage,follow,slow,inquiry){
+ if(inquiry)return '審議映像';
+ if(stage==='salute')return '勝利スロー';
+ if(stage||slow)return '判定映像';
+ if(follow)return '勝利演出';
+ if(t<0)return '発走前';
+ if(d<200)return 'スタート';
+ const zone=course.zone(d);
+ if(zone==='ゴール')return 'ゴール後';
+ if(zone==='最後の直線')return '最後の直線';
+ return zone==='4コーナー'?'最終コーナー':'道中'
+}
 function frameMeter(){
+ let previous=null;
+ const sections=new Map();
+ // Attribute each interval to the image that occupied it. Use elapsed
+ // wall time across all visits, including partial windows at a cut.
+ function report(){
+   return Array.from(sections,([scene,{frames,ms}])=>({
+     scene,frames,ms:Math.round(ms),fps:Math.round(frames*10000/ms)/10
+   }))
+ }
  let start=null,last=null,count=0,slow=0,fast=0,level=0,fps=null;
  const scales=[1,.9,.8,.72];
  function gap(){
-   start=last=null;count=slow=fast=0
+   start=last=previous=null;count=slow=fast=0
  }
- function sample(now,locked){
-   if(last===null||now<=last||now-last>1000){gap();start=last=now;return}
-   last=now;count++;
+ function sample(now,locked,section){
+   if(last===null||now<=last||now-last>1000){gap();start=last=now;previous=section;return}
+   if(previous){
+     if(!sections.has(previous))sections.set(previous,{frames:0,ms:0});
+     const item=sections.get(previous);
+     item.frames++;item.ms+=now-last
+   }
+   previous=section;last=now;count++;
    if(now-start<750)return;
    fps=count*1000/(now-start);
    start=now;count=0;
@@ -11962,10 +12072,21 @@ function frameMeter(){
    if(slow>=2){level=Math.min(scales.length-1,level+1);slow=0}
    if(fast>=4){level=Math.max(0,level-1);fast=0}
  }
- return {gap,sample,get fps(){return fps},get scale(){return scales[level]}}
+ return {gap,sample,report,get fps(){return fps},get scale(){return scales[level]}}
 }
 let meter=frameMeter(),drawScale=1;
-function showFrameStats(){
+let lastStatsUpdate=-Infinity;
+function sectionRows(){
+ const data=meter.report();
+ const title='<strong>場面別の平均 FPS</strong>';
+ return title+(data.length?data.map(({scene,fps})=>'<span>'+scene+'<b>'+Math.round(fps)+'</b></span>').join(''):'<span>'+(page==='finish'?'計測データなし':'計測中')+'</span>')
+}
+$('frameResult').onclick=()=>showDialog('<div class="kicker">LEGEND CUP　／　第'+edition+'版</div><h2>'+course().name+'</h2>'+
+ '<div class="frameSections">'+sectionRows()+'</div><p class="note">今回の'+(replay?'リプレイ':'観戦')+'で描画したフレーム数を実時間で割った値です。停止中と掲示板の表示中は除きます。レースをコピーすると計測結果も含まれます。</p>');
+function showFrameStats(now){
+ if(now===undefined||now-lastStatsUpdate>=500){
+   $('frameSections').innerHTML=sectionRows();lastStatsUpdate=now??performance.now()
+ }
  const label=(paused?'停止中':meter.fps===null?'計測中':Math.round(meter.fps)+' FPS')+' · '+Math.round(drawScale*100)+'%';
  if($('frameStats').textContent!==label)$('frameStats').textContent=label
 }
@@ -12006,6 +12127,7 @@ function exitSequence(){
  setSpeed(1);
 }
 function moveTo(time){
+ meter.gap();
  exitSequence();if(['PHOTO','GOAL'].includes($('flag').textContent)){$('flag').textContent='LIVE';$('flag').style.background='#c6263d'}freeze=0;frozen=time>=race.win;narrator.stop();lastCue=null;
  t=clamp(time,0,race.end+.75);oldCamera=null;renderNeeded=true;lastUI=-1;finishedHorn=t>=race.win;controls()
 }
@@ -12357,6 +12479,7 @@ function raceReport(){
  const board=race.arrival.filter(e=>e.arrived<=5).map(e=>race.blanks.has(e.i)?null:e.num);
  const lines=[calls.preStart,...calls.cues].filter(Boolean).map(c=>[rounded(c.at),c.caption||c.text]);
  return {legendCup:edition,course:course().name,replay:replayData(),
+   rendering:{replay,sections:meter.report()},
    marks:marks().map(m=>({...m,field:frame(m.time)})),
    fieldColumns:['馬番','先頭差m','内からm','秒速m'],
    calls:lines,judging:board,verdict:Object.fromEntries(Object.entries(calls.verdict).map(([k,v])=>[k,v.text])),
@@ -12979,11 +13102,11 @@ function render(now,delta){
  cam.anchor=Cup.track(group[0].d,0);oldCamera=cam;lastShot=cam.shot;
  const pulse=callLight(group);
  const locked=encore||followWinner||aligned||slow||!!stage||!!inquiry||cam.solo!=null||cam.shot==='line';
- if(!paused&&!document.hidden&&freeze<=0&&hold<=0)meter.sample(now,locked);
+ if(!paused&&!document.hidden&&freeze<=0&&hold<=0)meter.sample(now,locked,frameSection(course(),group[0].d,t,stage,followWinner,slow,inquiry));
  else meter.gap();
  const close=['rider','standard','follow','side','chase','dash'].includes(cam.shot);
  drawScale=locked||paused?1:Math.max(meter.scale,close?.9:.72);
- if(!$('devMenu').hidden)showFrameStats();
+ if(!$('devMenu').hidden)showFrameStats(now);
  let project=renderer.render(group,t,cam,race.weather,drawScale,race.worn,race.ground,pending()||!!inquiry,stage||inquiry||pending()||mode==='rider'?-1:focus,railSignal,race.surface,pulse);
  drawWeather();hud(group,pick,project,now,cam.hiddenRunners?.has(pulse?.id)?null:pulse);
  hitTargets=[];
