@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="92">
+<html lang="ja" data-version="93">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1155,6 +1155,69 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 }
 
 #live.winningShot :is(#split,#trackState){display:none!important}
+
+/* Victory viewer. Give the camera the area between controls, even in portrait. */
+body[data-screen=performances] :is(#tools,#art,#shade){display:none}
+#performances{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#0a2026;font-size:clamp(13px,1.1vw,18px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#pcView{position:relative;min-height:0;overflow:hidden;touch-action:none;cursor:grab}
+#pcView:active{cursor:grabbing}
+#performances #pcView #field{position:absolute;inset:0;display:block;width:100%;height:100%;transform:none}
+.pcHead,.pcControls,.pcControls>div{display:flex;align-items:center;justify-content:center;gap:.5em}
+.pcHead{border-bottom:1px solid #ffe7af57;padding:.75em 2vw}
+#performances :is(select,button){font-weight:600;font-size:inherit;background:#ffffff0e;border:1px solid #ffffff38;border-radius:7px;min-height:2.65em;padding:.4em .9em;white-space:nowrap}
+#performances select{width:auto;appearance:auto;color-scheme:dark}
+#performances option{color:#102026;background:white}
+#performances button:hover{background:#ffffff1c}
+#pcCount{margin-left:auto;color:#ebd7a5;font:600 1em Georgia,serif;letter-spacing:.08em;min-width:6em;text-align:right}
+#performances #pcBack{margin-right:auto;color:#f0dfb2;background:none;border:none;padding-left:0}
+#performances #pcList{width:38em;max-width:54vw;min-width:0;text-overflow:ellipsis;background:#16383e;color:#fff6de}
+#performances :is(#pcPrev,#pcNext){font:1.65em/1 Georgia;padding:0 .55em;min-height:1.62em}
+#pcStamp,.pcInfo{position:absolute;top:1em;z-index:1;padding:.55em .85em;background:#081d26e6;border-radius:5px;pointer-events:none}
+#pcStamp{right:1.3em;min-width:6em;text-align:center;font-variant-numeric:tabular-nums}
+.pcInfo{left:1.3em;border-left:3px solid #e6c684;line-height:1.5}
+.pcInfo b{color:#ffdf96;display:block}.pcInfo span{font-size:.87em}
+.pcPanel{padding:0 3vw 1em;background:linear-gradient(#102d33,#091e25)}
+#pcTrack{height:2.8em;position:relative;display:flex;align-items:center;margin:0 auto;max-width:1100px}
+#performances #pcSeek{appearance:none;width:100%;height:100%;margin:0;background:transparent;cursor:pointer;touch-action:none}
+#pcSeek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#f3d499 var(--progress),#ffffff42 var(--progress))}
+#pcSeek::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:white;box-shadow:0 1px 5px #0007}
+#pcTrack i{pointer-events:none;position:absolute;height:13px;width:3px;border-radius:2px;top:calc(50% - 6px);background:#7bdfdb}
+#pcTrack #pcPeak{background:#ffd073}
+.pcControls{gap:2vw;flex-wrap:wrap}
+#performances #pcPlay{background:#efd190;color:#10262c;border-color:transparent;width:7em}
+#performances #pcFinish{color:#91efea}#performances #pcHighlight{color:#ffe1a1}
+#pcCopy{min-width:8.4em}
+.pcHelp{font-size:.8em;color:#b6caca;text-align:center;margin-top:.8em}
+@media(max-width:1050px),(max-height:550px){
+ #performances{font-size:12px}
+ #performances :is(select,button){padding:.4em .55em}
+ .pcHead{padding:.4em 1.5vw}.pcPanel{padding:0 1.4vw .5em}
+ .pcControls,.pcControls>div{gap:.35em}
+ .pcHelp{display:none}#pcTrack{height:2.3em}
+ #pcStamp,.pcInfo{top:.5em;font-size:11px;padding:.36em .63em}
+ .pcInfo{left:.5em}#pcStamp{right:.5em}
+}
+@media(max-width:760px){
+ #pcCount{display:none}#performances #pcList{flex:1;max-width:none}
+ #performances #pcPlay{width:6em}
+ #performances :is(button,select){padding-inline:.4em}
+ .pcControls{row-gap:.5em}
+}
+@media(max-width:540px){
+ #home .links{gap:2vw}
+ #home .links button{font-size:clamp(11px,3.3vw,14px);gap:.32em}
+ .pcHead{gap:4px}#performances #pcList{font-size:11px}
+ #performances :is(select,button){min-height:36px}
+ #performances :is(#pcPrev,#pcNext){min-height:36px}
+ .pcControls>div{flex:1 1 100%}
+ .pcHelp{display:block;margin:.7em 0}
+ #pcTrack{height:3em;margin:0 .5em}
+}
+@media(max-width:365px){
+ #home .links button svg{display:none}
+ #performances :is(select,button){padding:.38em .36em}
+ #performances #pcPlay{width:5em}
+}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/x-icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -1188,9 +1251,47 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <button id="continueRoad" hidden></button><div class="links">
    <button id="roster"><svg viewBox="0 0 24 24"><path d="M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3zM12 6v15"/></svg>出走馬紹介</button>
    <button id="history"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 6v5h5M12 8v5l3 2"/></svg>観戦記録</button>
+   <button id="perform"><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v6m-5 1h10"/></svg>勝利演出</button>
   </div>
  </div>
 </main>
+<section id="performances" hidden aria-label="勝利演出">
+ <div class="pcHead">
+  <button id="pcBack">‹ タイトル</button>
+  <button id="pcPrev" aria-label="前の演出">‹</button>
+  <select id="pcList" aria-label="勝利演出を選択"></select>
+  <button id="pcNext" aria-label="次の演出">›</button>
+  <span id="pcCount"></span>
+ </div>
+ <div id="pcView">
+  <div class="pcInfo"><b id="pcPair"></b><span id="pcTitle"></span></div>
+  <span id="pcStamp"></span>
+
+ </div>
+ <div class="pcPanel">
+  <div id="pcTrack">
+   <input id="pcSeek" type="range" step=".001" aria-label="入線からの秒数">
+   <i id="pcZero"></i><i id="pcPeak"></i>
+  </div>
+  <div class="pcControls">
+   <div>
+    <button id="pcPlay">▶ 再生</button>
+    <button id="pcStart" title="最初から再生" aria-label="最初から再生">│◀◀</button>
+    <button id="pcMinus" aria-label="1コマ戻る" title="1/30秒 戻る">◀︎</button>
+    <button id="pcPlus" aria-label="1コマ進む" title="1/30秒 進む">▶︎</button>
+    <select id="pcRate" aria-label="再生速度"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select>
+    <button id="pcFinish">入線</button>
+    <button id="pcHighlight">見せ場</button>
+   </div>
+   <div>
+    <select id="pcAngle" aria-label="見る方向"><option value="best">おすすめ</option><option value="90">正面</option><option value="0">右側</option><option value="180">左側</option><option value="-90">後方</option><option value="free" disabled>自由</option></select>
+    <select id="pcZoom" aria-label="表示範囲"><option value="rider">騎手</option><option value="full">全身</option><option value="face">顔</option><option value="right">右手</option><option value="left">左手</option></select>
+    <button id="pcCopy">場面をコピー</button>
+   </div>
+  </div>
+  <div class="pcHelp">映像をドラッグして回転　／　再生中は同じ演出を繰り返します</div>
+ </div>
+</section>
 <section id="lobby" class="screen panel" hidden>
  <div class="container" id="lobbyBody">
   <header><button class="back" data-home>‹　タイトル</button><em>LEGEND CUP</em></header>
@@ -9114,7 +9215,7 @@ const View=(()=>{
        sceneCourse=Cup.course;({g,sections,seats}=Tokyo.stadium());env.replace(g);uploadSeats()
      }
      paint(group,ground);
-     const w=innerWidth,h=innerHeight;
+     const w=cam.viewport?.width||innerWidth,h=cam.viewport?.height||innerHeight;
      const trackDetail=['rider','standard','follow','side','chase','dash'].includes(cam.shot);
      const pixelRatio=Math.min(devicePixelRatio,1.75,trackDetail?2304/w:1920/w)*scale;
      if(canvas.width!==Math.round(w*pixelRatio)||canvas.height!==Math.round(h*pixelRatio)){
@@ -11543,13 +11644,195 @@ const Review=(()=>{
 })();
 if(typeof module!=='undefined')module.exports=Review;
 
+// Real series draws, not overrides. Keep these on simulation v19 so the
+// winner, margin, jockey changes and gesture rolls survive later tuning.
+const Performances=(()=>{
+ // horse, series, round, title, start, highlight, end, default bearing, replacement jockey
+ const clips=[
+  [13,310087,1,'右腕を横へ伸ばす',-.6,1.45,3.85,64],
+  [12,310005,2,'右拳を胸元へ引き込む',-.5,2.8,5.85,48],
+  [4,310013,0,'左拳から首をたたき、右拳へ',-.65,1.25,11.6,60],
+  [17,310021,2,'右拳を三度引いて左拳へ',-.55,2.89,8.45,48],
+  [14,310009,0,'入線前の短いガッツポーズ',-1.45,-.6,.95,63],
+  [1,310025,1,'低い位置で二度引く',-.75,1.61,3.6,30],
+  [3,310097,2,'乗り替わりで二度引く',-.75,1.61,3.6,30,'武豊'],
+  [3,310191,0,'入線後のガッツポーズ',-.65,.73,3,60],
+  [3,310301,0,'拳を上げて首をたたく',-.65,1.82,3.55,32],
+  [5,310066,2,'入線後のガッツポーズ',-.65,.8,3,55],
+  [5,310219,0,'拳を上げて首をたたく',-.65,1.84,3.55,30],
+  [7,567767,2,'入線前のヒコーキ',-1.45,-.04,4.9,86],
+  [7,521788,2,'入線後のヒコーキ',-.65,1.28,5.9,80],
+  [7,310137,1,'右拳を高く突き上げる',-1.4,.94,3.8,52],
+  [7,310217,0,'三連続の突き上げ',-1,1.22,5.2,40],
+  [7,310121,1,'首をたたいて伏せる',-.7,2.87,5.95,12],
+  [15,310080,2,'乗り替わりで右拳を上げる',-1.4,1,4,40,'M.デムーロ'],
+  [0,310045,2,'後続を振り返って流す',-3.18,-1.84,6.9,15],
+  [0,310158,1,'流してから首をたたく',-3.18,4.26,6.9,18],
+  [0,310338,0,'右拳を二度引く',-1,.96,4.7,48],
+  [0,310062,0,'斜め前から胸元へ',-1,1.68,5.62,59],
+  [8,310159,2,'投げキスから首をなでる',-.55,1.25,3.85,60,'C.ルメール'],
+  [15,310013,1,'口元から前へ手を伸ばす',-.5,8.68,11.1,138],
+  [10,310009,1,'耳の後ろをねぎらう',-.55,2.81,4.55,166],
+  [11,310049,2,'左手で二度ねぎらう',-.65,3.91,5.45,158],
+  [16,310057,1,'伏せて首をなでる',-.65,2.25,5.7,165],
+  [2,310145,0,'入線前に二度たたく',-5.1,-2.94,.6,20],
+  [2,310217,1,'独走中に四度たたく',-10.4,-6.9,.6,22],
+  [6,310001,0,'ムチを下げて入線',-1.65,.05,2,32],
+  [9,310053,1,'静かに入線',-1.65,.05,2,32],
+  [13,371,2,'武豊に乗り替わり、二度引く',-.75,1.61,3.6,30,'武豊'],
+  [5,1280,0,'入線前から拳を上げる',-1.55,-.18,2.8,52]
+ ];
+ function rider(i){return clips[i][8]||Cup.horses[clips[i][0]].jockey.name}
+ function load(index){
+   const [id,seed,round]=clips[index],road=Cup.series(seed);
+   let r;
+   for(let j=0;j<=round;j++){
+     r=Cup.heat(road,false,19);
+     if(j<round)Cup.credit(road,r)
+   }
+   if(r.results[0].h.id!==id||r.results[0].h.jockey.name!==rider(index)||r.results[0].tied)throw Error('勝ち馬が記録と一致しません');
+   return r
+ }
+ const rig=new Geo.Mesh(1);
+ function camera(s,t,angle,tilt,mode,viewport){
+   const m=Runners.motion(s,t),pose=Runners.riderPose(m,s),a=s.pos[3]-s.turn;
+   const side=Cup.course.outside;
+   rig.pose(s.pos,a,(Cup.height(s.d+1)-Cup.height(s.d-1))*.5,m.scale,side);
+   const world=([x,y,z])=>rig.world(x-1.71,y,z);
+   let center=[.38,1.92+.38*(pose.face[1]-1.93),0],w=2.10,h=1.78;
+   // Leave room above the fist even at the top of a standing salute.
+   const high=Math.max(...pose.limbs.map(l=>l.wrist[1]));
+   center[1]=Math.max(center[1],high-.55);
+   if(mode==='full'){center=[-.28,1.42,0];w=4.85;h=3.21}
+   if(mode==='face'){center=pose.face;w=.77;h=.73}
+   if(mode==='left'||mode==='right'){
+     const arm=pose.limbs[mode==='left'?0:1];
+     center=arm.wrist;w=.81;h=.72
+   }
+   const target=world(center),az=angle*Math.PI/180,dist=7.2;
+   const eye=Geo.add(target,[dist*Math.sin(a+side*az)*side,tilt,dist*Math.cos(a+side*az)*side]);
+   const aspect=viewport.width/viewport.height;
+   const span=Math.max(h,w/aspect)*Math.min(1,aspect*1.09);
+   return {eye,target,solo:s.e.i,shot:'follow',viewport,fov:Math.atan(span/(2*dist))*360/Math.PI}
+ }
+ function viewer($,engine,leave){
+   const view=$('pcView'),seek=$('pcSeek'),list=$('pcList'),angle=$('pcAngle'),zoom=$('pcZoom');
+   const number=i=>String(i+1).padStart(2,'0');
+   clips.forEach(([id,,,title],i)=>{
+     const option=document.createElement('option');
+     option.value=i;option.textContent=number(i)+'　'+Cup.horses[id].name+'　'+rider(i)+'　／　'+title;
+     list.append(option)
+   });
+   let index,clip,race,winner,pos,az,tilt,playing,dirty,drag,prior,timer;
+   function play(on){
+     playing=on;$('pcPlay').textContent=on?'Ⅱ 停止':'▶ 再生';
+     if(on&&pos>=clip[6])pos=clip[4]
+   }
+   function seekTo(t){
+     play(false);pos=Cup.clamp(t,clip[4],clip[6]);dirty=true
+   }
+   function select(i,params=[]){
+     index=(i+clips.length)%clips.length;clip=clips[index];list.value=index;
+     race=load(index);winner=race.results[0];Cup.useCourse(race.course);
+     const [,,,title,start,peak,end,bearing]=clip;
+     $('pcCount').textContent=number(index)+' / '+clips.length;
+     $('pcPair').textContent=winner.h.name+'　'+winner.h.jockey.name;
+     $('pcTitle').textContent=title;
+     seek.min=start;seek.max=end;
+     for(const [key,u] of [['pcZero',0],['pcPeak',peak]]){
+       const frac=(u-start)/(end-start);
+       $(key).style.left='calc('+frac*100+'% + '+(6.5-16*frac)+'px)'
+     }
+     const [time,rotation,elevation,size]=params;
+     az=Number.isFinite(+rotation)?+rotation%360:bearing;
+     tilt=Number.isFinite(+elevation)?Cup.clamp(+elevation,-1.8,5):.51;
+     angle.value=az===bearing&&tilt===.51?'best':'free';
+     zoom.value=['rider','face','left','right','full'].includes(size)?size:'rider';
+     seekTo(Number.isFinite(+time)?+time:peak)
+   }
+   function frame(dt,force){
+     if(!race)return;
+     if(playing){
+       pos+=dt*Number($('pcRate').value);
+       if(pos>clip[6])pos=clip[4];
+     }else if(!dirty&&!force)return;
+     const time=winner.finish+pos,group=race.sample(time),s=group.find(q=>q.e===winner);
+     const viewport={width:view.clientWidth,height:view.clientHeight};
+     if(!viewport.width||!viewport.height)return;
+     const cam=camera(s,time,az,tilt,zoom.value,viewport);
+     engine().render(group,time,cam,race.weather,1,race.worn,race.ground,true,-1,0,race.surface);
+     seek.value=pos;
+     seek.style.setProperty('--progress',100*(pos-clip[4])/(clip[6]-clip[4])+'%');
+     $('pcStamp').textContent=Math.abs(pos)<.005?'入線':(pos<0?'−':'+')+Math.abs(pos).toFixed(2)+' 秒';
+     dirty=false
+   }
+   function close(){
+     play(false);drag=null;race=winner=null;Cup.useCourse(prior);
+     $('tools').before($('field'));leave();
+     if(location.hash.startsWith('#performance'))history.replaceState(null,'',location.pathname+location.search);
+     $('perform').focus()
+   }
+   $('pcBack').onclick=close;
+   $('pcPrev').onclick=()=>select(index-1);
+   $('pcNext').onclick=()=>select(index+1);
+   list.onchange=()=>select(+list.value);
+   $('pcPlay').onclick=()=>play(!playing);
+   $('pcStart').onclick=()=>{seekTo(clip[4]);play(true)};
+   $('pcMinus').onclick=()=>seekTo(pos-1/30);
+   $('pcPlus').onclick=()=>seekTo(pos+1/30);
+   $('pcHighlight').onclick=()=>seekTo(clip[5]);
+   $('pcFinish').onclick=()=>seekTo(0);
+   seek.oninput=()=>seekTo(+seek.value);
+   zoom.onchange=()=>{dirty=true};
+   angle.onchange=()=>{az=angle.value==='best'?clip[7]:Number(angle.value);tilt=.51;dirty=true};
+   view.onpointerdown=e=>{
+     if(e.button!==0||drag)return;
+     drag={id:e.pointerId,x:e.clientX,y:e.clientY,az,tilt};
+     view.setPointerCapture(e.pointerId)
+   };
+   view.onpointermove=e=>{
+     if(e.pointerId!==drag?.id)return;
+     az=(drag.az+(e.clientX-drag.x)*.43)%360;tilt=Cup.clamp(drag.tilt+(e.clientY-drag.y)*.022,-1.8,5);
+     angle.value='free';dirty=true
+   };
+   view.onlostpointercapture=()=>drag=null;
+   $('pcCopy').onclick=async()=>{
+     play(false);
+     const link=location.href.split('#')[0]+'#performance/'+[index+1,pos.toFixed(4),az.toFixed(2),tilt.toFixed(2),zoom.value].join('/');
+     const text=$('pcPair').textContent+'　'+clip[3]+'　'+$('pcStamp').textContent+'\n'+link;
+     try{
+       await navigator.clipboard.writeText(text);
+       $('pcCopy').textContent='コピー済み';clearTimeout(timer);
+       timer=setTimeout(()=>$('pcCopy').textContent='場面をコピー',1700)
+     }catch{window.prompt('場面のリンクをコピー',link)}
+   };
+   function key(e){
+     if(e.key==='Escape')return close();
+     if(e.target.tagName==='SELECT')return;
+     if(e.key===' ')play(!playing);
+     else if(e.key==='ArrowLeft'||e.key==='ArrowRight')seekTo(pos+(e.key==='ArrowLeft'?-1:1)/30);
+     else return;
+     e.preventDefault()
+   }
+   function open(hash){
+     if(!race)prior=Cup.course;
+     view.prepend($('field'));
+     const [,n,...params]=hash.split('/');
+     select(Number.isInteger(+n)&&+n>0&&+n<=clips.length?+n-1:0,params);
+     $('pcPlay').focus({preventScroll:true})
+   }
+   return {frame,open,key,close}
+ }
+ return {clips,load,camera,viewer}
+})();
+
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const edition=Number(document.documentElement.dataset.version);
 $('buildVersion').textContent='第'+edition+'版';
 const {clamp,ease,clock,horses,makeRace,going}=Cup;
-const pages={title:'home',draw:'lobby',profile:'lobby',race:'live',finish:'finish'};
+const pages={title:'home',draw:'lobby',profile:'lobby',race:'live',finish:'finish',performances:'performances'};
 const weather=['晴','曇','雨'],fixedModes=['auto','turf','rider','patrol'],baseModes=['chase','box','standard',...fixedModes],checkModes=['aerial','stand','study','face','hind','line'],rates=[.25,.5,1,1.5,2,4];
 let page='title',race,renderer,focus=-1,selected=-1,t=0,speed=1,paused=false,mode='auto',replay=false,slow=false;
 let turn=0,tilt=0,zoom=1,drag=null,idleSince=0,noticeTimer,renderNeeded=true,prev=0,lastUI=-1,finishedHorn=false;
@@ -13180,6 +13463,8 @@ function frame(now){
    if(onBoard())meter.gap();
    else if(!paused||renderNeeded||focusPan)render(now,dt);
    if(!paused && !pressing&&$('horseList').hidden&&$('cameraList').hidden&&$('levels').hidden&&now-idleSince>(touchUI?7800:4800)&&!$('bottom').contains(document.activeElement))$('bottom').classList.add('dormant')
+ }else if(page==='performances'){
+   viewer.frame(dt,renderNeeded);renderNeeded=false
  }else if(page==='draw'||page==='profile')AudioTrack.update();
  requestAnimationFrame(frame)
 }
@@ -13365,6 +13650,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('keydown',e=>{
  if($('momentEditor').open||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||$('overlay').open||$('analysis').open)return;
+ if(page==='performances')return viewer.key(e);
  if(e.target.tagName==='INPUT'&&e.key!=='Escape'||e.target.tagName==='BUTTON'&&e.key==='Enter')return;
  if(e.target.tagName==='SELECT'&&['ArrowUp','ArrowDown',' ','Enter'].includes(e.key))return;
  let key=e.key.toLowerCase();
@@ -13412,6 +13698,27 @@ window.addEventListener('keydown',e=>{
    default:if(/^[0-9]$/.test(key))setCamera(['hind','auto','standard','chase','rider','aerial','line','stand','study','face'][Number(key)])
  }
 });
+let viewer;
+function showPerformances(){
+ if(page!=='title'&&page!=='performances')return;
+ try{
+   if(!renderer)renderer=View.init(field);
+   if(!viewer)viewer=Performances.viewer($,()=>renderer,home);
+   navigate('performances');
+   viewer.open(window.location.hash)
+ }catch(error){
+   if(page==='performances')viewer.close();
+   showDialog('<h2>勝利演出を開始できません</h2><p id="pcFailure"></p>');
+   $('pcFailure').textContent=error.message
+ }
+}
+$('perform').onclick=showPerformances;
+function checkPerformanceLink(){
+ if(/^#performance(?:\/|$)/.test(window.location?.hash))showPerformances();
+ else if(page==='performances')viewer.close()
+}
+window.addEventListener('hashchange',checkPerformanceLink);
+checkPerformanceLink();
 requestAnimationFrame(frame);
 })();
 </script>
