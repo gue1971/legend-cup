@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="90">
+<html lang="ja" data-version="91">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3720,6 +3720,10 @@ const Runners=(()=>{
      const drop=.231+.11*(1-flow)+.046*cos(key+.6);
      const sweep=.033*cos(pelvis.phase-.78)+.049*sin(drift)+.021*sin(gust);
      const swish=.109*sin(drift*.61+key)+.045*cos(gust-.76);
+     // At racing speed the skirt opens behind the dock. Leave a dense
+     // core in the slipstream, with the underside trailing the top layer.
+     const air=m.standing?0:run*ease(4,17,speed);
+     const volume=air*(1+.08*cos(key)+.067*sin(drift-.6));
      for(let k=0;k<locks;k++){
        const r=Math.sqrt((k+.5)/locks),az=k*2.39996;
        const w=r*cos(az),l=r*sin(az),seed=sin(k*13.71+.31);
@@ -3729,22 +3733,26 @@ const Runners=(()=>{
          const u=i/steps,s=length*u,fan=ease(0,.85,s);
          // The root streams down off the croup. The free end straightens
          // in the wake, following the rise and fall of the dock with a lag.
-         const lag=pelvis.phase-s*(travel+.48*seed+.29*l);
+         const lag=pelvis.phase-s*(travel+.48*seed+.29*l-.44*air*w);
          const wave=ease(0,.68,s);
          const tip=ease(.62,1.14,s);
          const rise=(.045*wave+.019*tip)*sin(lag-2.58)+.015*s*sin(2*lag+k*.31)
            +sweep*fan+.057*s*sin(gust-3.6*s)+.023*tip*sin(ripple-6*s+az);
-         const fall=drop*(1-Math.exp(-3.04*s))+.068*s-.022*tip;
-         const fluff=.041+.077*fan+.049*s;
+         const decay=Math.exp(-3.04*s);
+         const fall=drop*(1-decay)+.068*s-.022*tip;
+         const open=volume*(1-decay*decay);
+         const fluff=.041+.077*fan+.049*s+open*(.081-.013*fan+.014*sin(lag-.85));
          const spread=.029*fan*sin(lag+az)+.022*s*sin(9*s+k-a);
          const x=dock[0]-.139*(1-Math.exp(-u*8))-s*(.134*hang+.954*stream)
            +.024*s*flow*sin(lag+az)
            +(m.standing?(.073*fan+w*(.032+.055*fan)+.017*fan*sin(6*s+az)):0);
          const h=dock[1]-(.88*s*hang+fall*flow)-.046*(1-Math.exp(-u*6))
-           +stream*(rise+spread)+(.32+.68*stream)*w*fluff;
-         const z=l*(.047+.082*fan)+flow*s*(.064*sin(lag+.9)+.033*sin(a*2-8*s+az)
+           +stream*(rise+spread)+(.32+.68*stream)*w*fluff
+           +open*(.039+.014*seed-.043*Math.max(0,-w)*(1-fan));
+         const z=l*(.047+.082*fan+open*(.06+.004*fan))+flow*s*(.064*sin(lag+.9)+.033*sin(a*2-8*s+az)
            +swish*fan+.051*sin(gust-3*s+key));
-         const size=(.043-.03*r)*(1-.974*u**1.61)*(detail?1:1.65);
+         const size=(.043-.03*r)*(1-.974*u**1.61)*(detail?1:1.65)
+           *(1+open*(detail?.23:.44)*(1-.7*tip));
          const seat=ease(0,.13,u);
          hair.push([x,h-.018*(1-seat),z*(.65+.35*seat),
            size*(.56+.44*seat),size*.79])
