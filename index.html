@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="91">
+<html lang="ja" data-version="92">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2703,6 +2703,24 @@ const Geo=(()=>{
        }
      }
    }
+   // Two crossed hair cards. The tangent is shared by both faces so the
+   // lighting follows the fibre, even when a card turns edge-on.
+   tailLock(rows,col,seed,detail){
+     const p=[0,0,0],co=rgb(col),ca=cos(seed*2.4),sa=sin(seed*2.4);
+     for(let k=0;k<rows.length;k++){
+       const b=rows[k],t=unit(sub(rows[Math.min(k+1,rows.length-1)],rows[Math.max(0,k-1)]));
+       const up=unit(cross(Z,t)),side=cross(t,up),v=k/(rows.length-1);
+       const radius=(b[3]+b[4])*(detail?.76-.42*v*v:.84-.34*v*v);
+       for(let j=0;j<2;j++){
+         const c=j?-sa:ca,s=j?ca:sa,idx=this.n;
+         for(let sign=-1;sign<=1;sign+=2){
+           for(let d=0;d<3;d++)p[d]=b[d]+sign*radius*(c*up[d]+s*side[d]);
+           this.vertex(p,t,co,seed*4+j*2+sign*.5,v,detail?-1:-2)
+         }
+         if(k)this.face(idx-4,idx-3,idx+1,idx)
+       }
+     }
+   }
    // Elliptical cross-sections. A fixed lateral axis keeps the knees and bridle from twisting.
    loft(rows,col,n=10,mode=0,across=Z,uv=null,frameAt=null){
      let r=circle(n),start=this.n,count=n+(uv?1:0);
@@ -3709,7 +3727,7 @@ const Runners=(()=>{
      // Sample a dense core and a progressively wider fan of finer locks.
      // Share the dock phase at the root. Lag is measured along the hair,
      // so a short lock and a long neighbour sweep together until they part.
-     const steps=detail?14:7;
+     const steps=detail?17:7;
      // Shorter transit at racing speed gives the tips less time to fall.
      // Smoothly return to hanging hair at walking speed.
      const flow=run*ease(0,15,speed);
@@ -3730,26 +3748,26 @@ const Runners=(()=>{
        const length=(flaxen?1.154:1.103)+.132*seed-.208*r*r+.056*sin(k*3.44+key);
        const hair=[];
        for(let i=0;i<=steps;i++){
-         const u=i/steps,s=length*u,fan=ease(0,.85,s);
+         const f=i/steps,u=detail?f+.18*f*(1-f):f,s=length*u,fan=ease(0,.85,s);
          // The root streams down off the croup. The free end straightens
          // in the wake, following the rise and fall of the dock with a lag.
-         const lag=pelvis.phase-s*(travel+.48*seed+.29*l-.44*air*w);
+         const lag=pelvis.phase-s*(travel+.32*seed+.2*l-.36*air*w);
          const wave=ease(0,.68,s);
          const tip=ease(.62,1.14,s);
-         const rise=(.045*wave+.019*tip)*sin(lag-2.58)+.015*s*sin(2*lag+k*.31)
-           +sweep*fan+.057*s*sin(gust-3.6*s)+.023*tip*sin(ripple-6*s+az);
+         const rise=(.045*wave+.019*tip)*sin(lag-2.58)+.006*s*sin(2*lag+k*.31)
+           +sweep*fan+.057*s*sin(gust-3.6*s)+.009*tip*sin(ripple-5*s+az);
          const decay=Math.exp(-3.04*s);
          const fall=drop*(1-decay)+.068*s-.022*tip;
          const open=volume*(1-decay*decay);
          const fluff=.041+.077*fan+.049*s+open*(.081-.013*fan+.014*sin(lag-.85));
-         const spread=.029*fan*sin(lag+az)+.022*s*sin(9*s+k-a);
+         const spread=.024*fan*sin(lag+az)+.009*s*sin(7*s+k-a);
          const x=dock[0]-.139*(1-Math.exp(-u*8))-s*(.134*hang+.954*stream)
-           +.024*s*flow*sin(lag+az)
+           +.016*s*flow*sin(lag+az)
            +(m.standing?(.073*fan+w*(.032+.055*fan)+.017*fan*sin(6*s+az)):0);
          const h=dock[1]-(.88*s*hang+fall*flow)-.046*(1-Math.exp(-u*6))
            +stream*(rise+spread)+(.32+.68*stream)*w*fluff
            +open*(.039+.014*seed-.043*Math.max(0,-w)*(1-fan));
-         const z=l*(.047+.082*fan+open*(.06+.004*fan))+flow*s*(.064*sin(lag+.9)+.033*sin(a*2-8*s+az)
+         const z=l*(.047+.082*fan+open*(.06+.004*fan))+flow*s*(.064*sin(lag+.9)+.013*sin(a*2-7*s+az)
            +swish*fan+.051*sin(gust-3*s+key));
          const size=(.043-.03*r)*(1-.974*u**1.61)*(detail?1:1.65)
            *(1+open*(detail?.23:.44)*(1-.7*tip));
@@ -3759,7 +3777,7 @@ const Runners=(()=>{
        }
        const tint=m.style?.tail?tone(m.style.tail,.976+.077*l+.079*seed+(flaxen?.21*w:0)):
          tone(mane,.89+.23*l+.23*seed+.21*w);
-       g.loft(hair,tint,detail?5:4)
+       g.tailLock(hair,tint,k,detail)
      }
    }
    if(m.style||id===13||conformation[id]){
@@ -7339,13 +7357,13 @@ const Tokyo=(()=>{
        c.beginPath();c.ellipse(x+hedge()*17-8,340+v,1.4+hedge()*2.3,1.3,hedge()*PI,0,TAU);c.fill()
      }
    }
-   // Dedicated starting gantry lettering. The two green spans have separate plates.
+   // Centre each title independently of where the unequal stall banks join.
    if(cse.round===1){
-     label(0,500,1620,70,'#504a44','#fffaf0','LEGEND  CUP    (GⅠ)     2,400 m    TURF',39);
+     label(0,500,1620,70,'#504a44','#fffaf0',cse.en+'    (GⅠ)     '+cse.D.toLocaleString('en-US')+' m    TURF',39);
      for(const x of [0,1290])label(x,500,330,70,'#504a44','#f3deb0','◆   TOKYO   ◆',39,'Georgia,serif')
    }else{
-     label(0,500,1160,70,'#305e4b','#fffff6',place+'   RACECOURSE',58);
-     label(1164,500,460,70,'#e7ede7','#30634e','◆  LEGEND  CUP  ◆',40,'Georgia,serif');
+     for(const x of [0,1100])label(x,500,520,70,'#305e4b','#fffff6',place+'  RACECOURSE',41);
+     label(520,500,580,70,'#e7ede7','#30634e',cse.en,46);
    }
    rect(1628,500,416,70,'#163f36');
    rect(1634,503,404,64,'#26594c');
@@ -8433,14 +8451,7 @@ const Tokyo=(()=>{
        bar([.12,4.31,z],[-.94,3.47,z],.035)
      }
    }
-   if(Cup.course.round===1)sign(inner,outer,0,1620);
-   else{
-     for(const [lo,hi] of [[inner,split],[split,outer]]){
-       const seam=lo+(hi-lo)*.267;
-       sign(lo,seam,1164,460);
-       sign(seam,hi,0,1160)
-     }
-   }
+   sign(inner,outer,0,1620);
    for(const z of [inner,outer]){
      const side=z===inner?-1:1,face=z+.067*side;
      g.box(-1.34,3.93,z,3.1,.91,.13,green);
@@ -8658,7 +8669,26 @@ const View=(()=>{
    float diffuse=max(dot(norm,light),0.);
    vec3 lit=vec3(.88,.932,1.)*amb+vec3(.54,.462,.371)*diffuse*(1.-cloud*.52);
    col*=lit;
-   if(tex.z>10.5){
+   if(tex.z< -1.5&&tex.z> -2.5){
+     col=C*(.89+.09*tex.y-.12*abs(dot(norm,light)));
+   }else if(tex.z< -.5&&tex.z> -1.5){
+     // Comb fine gaps along the lock, fading them out below pixel size.
+     // UVs travel with the hair, including the finer, separated tips.
+     float seed=floor(tex.x*.5+.5);
+     float u=tex.x-2.*seed,v=tex.y;
+     float edge=abs(u)*2.;
+     float fibre=u*(3.2+1.05*sin(seed*1.8))+.13*sin(4.*v+seed)+seed;
+     float width=fwidth(fibre);
+     float fine=1.-smoothstep(.15,.46,width);
+     float split=smoothstep(.21,.88,v);
+     float line=sin(fibre*6.283);
+     float grain=sin(fibre*16.7+.7*sin(v*6.+seed));
+     float notch=(.56-.44*line)*(1.-smoothstep(.5,1.25,width));
+     if(edge>.85+.11*sin(5.*v+seed)-.23*split+.04*grain*fine ||
+        notch*(split+.37*edge)>.76)discard;
+     float sheen=1.-abs(dot(norm,light));
+     col=C*(.62+.15*sheen+.16*smoothstep(.06,.52,v)+.06*v-.08*edge+.076*grain*fine+.032*line*(1.-smoothstep(.2,.68,width)));
+   }else if(tex.z>10.5){
      float horizon=smoothstep(.28,.75,tex.y+.065*sin(posW.x*.035));
      float glint=pow(1.-abs(dot(norm,dir)),3.);
      col=mix(C*1.19,C*.62,horizon)+vec3(.12,.17,.19)*glint;
