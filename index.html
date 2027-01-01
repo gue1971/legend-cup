@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="96">
+<html lang="ja" data-version="97">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -4439,8 +4439,9 @@ const Runners=(()=>{
    // below the jaw. A roll about the bent spine alone raises the sleeve.
    const checking=c?.twist||0;
    const sweepBack=m.vodka?.salute||0;
+   const chest=m.vodka?.chest||0,blade=m.vodka?.blade||0;
    const twist=(c?-.16*c.shoulderTurn+.124*c.reach+.05*c.pat+c.tilt:0)+.46*turn+.22*open-.054*recoil+.31*kiss+.115*whip-.105*fist
-     +.112*salute+.07*(patLeft-patRight+arm*(s.neckPat||0))+.48*sweepBack;
+     +.112*salute+.07*(patLeft-patRight+arm*(s.neckPat||0))+.54*chest;
    const audience=s.e.standSide?appeal:1.01*stands+.235*glance+.87*kiss;
    // A distant trailing horse can be almost directly behind. Keep the
    // lane-dependent direction within the range of the shoulder check.
@@ -4452,8 +4453,10 @@ const Runners=(()=>{
    const roll=(c?.tilt||0)-.128*(c?.shoulderTurn||0)+.092*turn+.062*open+.04*kiss-.045*fist+.125*sweepBack;
    // Two equal back segments through the lumbar joint. A smooth curve
    // through the three anchors carries the jersey up to the collar.
-   const bend=.147+.075*rear+.104*bow+.047*pat-.074*Math.abs(turn)-.051*open;
-   const turnBack=.33*(c?.shoulderTurn||0)+(s.e.standSide?.1*appeal:.093*turn+.058*open+.074*kiss);
+   // Unround the upper back and turn over the planted rein arm first.
+   // Counterturn below the ribs keeps the pelvis centred over the irons.
+   const bend=.147+.075*rear+.104*bow+.047*pat-.074*Math.abs(turn)-.051*open-.106*chest;
+   const turnBack=.33*(c?.shoulderTurn||0)+(s.e.standSide?.1*appeal:.093*turn+.058*open+.074*kiss)+.196*chest;
    const lumbar=add(hip,mul(direction(lean+bend,heading-turnBack),.252*build.back));
    const thorax=direction(lean-bend,heading+turnBack);
    const shoulder=add(lumbar,mul(thorax,.252*build.back));
@@ -4465,10 +4468,20 @@ const Runners=(()=>{
      const lift=k>0?Math.max(0,turn,open-.26*recoil,kiss,salute,whip):Math.max(0,-turn,fist,-whip);
      const wing=c?.wing||0,push=k>0&&c?c.lead:0;
      const reach=k>0&&c?c.pat*(1-c.lift):0;
-     const slide=.011-.019*lift-.017*wing+.022*reach-(.013+.035*Math.max(0,-appeal))*push
-       -(k>0?.062:.021)*sweepBack;
+     const slide=.011-.019*lift-.017*wing+.022*reach-(.013+.035*Math.max(0,-appeal))*push;
      const shrug=.023*lift+.015*wing+.025*push-.012*reach;
-     return add(add(shoulder,mul(across,.143*k*build.width)),[slide,-.008+shrug,k*(.008*wing+.036*push)])
+     const joint=add(add(shoulder,mul(across,.143*k*build.width)),[slide,-.008+shrug,k*(.008*wing+.036*push)]);
+     if(!blade)return joint;
+     // Use the rotating rib cage as the reference for the shoulder blade.
+     // The right shoulder draws towards the spine as the left reaches.
+     const dorsal=Geo.cross(across,thorax);
+     // Split centre travel and opposing motion. Shorten the lateral
+     // projection by the same amount needed to keep joint spacing fixed.
+     const back=.0275*blade,up=.0175*blade;
+     const shift=add(mul(thorax,-.0455*blade-k*back),mul(dorsal,.0055*blade+k*up));
+     const span=.143*build.width;
+     const inset=span-Math.sqrt(span*span-back*back-up*up);
+     return add(joint,sub(shift,mul(across,k*inset)))
    }
    // The lower neck follows the upper back. The head aims separately,
    // so the chin can tuck without rotating the whole neck into the chest.
@@ -5026,8 +5039,7 @@ const Runners=(()=>{
      hip[1]=lerp(hip[1],y+.561+.021*hold+.016*rhythm+.31*backLift(m.back,-.08)
        +send*(take?.014+.008*follow:-.024+.031*follow)+.042*coast,weight);
      normalLean=lerp(normalLean,.292+.097*hold-.022*rhythm-send*(take?.19+.017*rhythm:.135+.117*rhythm)
-       +.067*cue+.056*coast-.178*salute+.047*vk.recoil,weight);
-     heading-=.105*salute
+       +.067*cue+.056*coast-.103*salute+.047*vk.recoil,weight)
    }
    const finish=m.victory;
    if(finish){
@@ -5067,6 +5079,7 @@ const Runners=(()=>{
    }
    const appeal=crowdAppeal(m,s,salute);
    if(appeal)heading=lerp(heading,.26*s.e.standSide,Math.abs(appeal));
+   if(vk?.chest)heading=lerp(heading,.107,vk.chest);
    const gate=m.rear;
    const lean=gate?normalLean-.305*gate.lift-.16*gate.land-.06*gate.load:normalLean;
    if(gate){
@@ -5470,7 +5483,8 @@ const Runners=(()=>{
            const folded=[-.064,.292,.268];
            const offset=mix(extended,folded,vk.recoil);
            for(let j=0;j<3;j++)grasp[j]=lerp(grasp[j],sh[j]+offset[j],salute);
-           grasp[2]+=.18*arc;
+           grasp[0]-=.104*arc;
+           grasp[2]+=.115*arc;
            grasp[1]-=.086*arc
          }
        }else{
@@ -5555,10 +5569,10 @@ const Runners=(()=>{
        pole[0]-=.31*up;pole[1]+=.79*up;
        pole[2]+=k*(gp.ride*(gp.deep?.174:.321)+.73*up)
      }
-     if(right&&vk?.salute){
-       pole[0]-=.42*vk.salute;
+     if(right&&vk?.blade){
+       pole[0]-=.8*vk.blade;
        pole[1]+=.61*vk.salute;
-       pole[2]+=.36*vk.salute
+       pole[2]+=.53*vk.blade
      }
      if(!right&&vk?.salute)pole[2]-=.72*vk.salute;
      if(eq?.ride)pole[2]+=k*eq.ride*(.23+.09*eq.drive)*(1-clamp(cue));
@@ -6570,12 +6584,15 @@ const Runners=(()=>{
    const send=active*ease(D-485,D-224,d)*(1-coast)*(1-ease(D,D+12,d));
    const win=shii&&e.derbyClear&&e.place===1&&!e.tied&&d>=D;
    const pulse=(a,b,c,f)=>win?ease(a,b,u)*(1-ease(c,f,u)):0;
-   // The left hand takes the reins before the right arm moves outwards.
-   const free=pulse(.06,.36,2.88,3.29),salute=pulse(.31,.91,2.43,2.95);
+   // Transfer the reins, open the chest, retract the shoulder, then
+   // extend the arm. Undo those movements in reverse order.
+   const free=pulse(.06,.36,2.88,3.29);
+   const chest=pulse(.15,.68,2.54,3.12),blade=pulse(.23,.72,2.5,3.04);
+   const salute=pulse(.4,.99,2.43,2.95);
    const ride=(shii||take)?active*(1-ease(3.6,4.65,u)):0;
    const settle=salute?ease(1.03,1.92,u):0;
    const recoil=pulse(1.89,2.16,2.19,2.54);
-   return {shii,take,hold,send,coast,free,salute,ride,recoil,settle}
+   return {shii,take,hold,send,coast,free,chest,blade,salute,ride,recoil,settle}
  }
  function motion(s,t){
    const {e}=s,run=ease(.25,9.6,s.v);
@@ -7171,7 +7188,7 @@ const Runners=(()=>{
    const nWaist=detailed?32:16;
    const axis=unit([torso[0][0]-hip[0],torso[0][1]-hip[1]+.035,0]);
    const shirtFrame=(i,t,across)=>{
-     const f=ease(0,.34,1-torso[i][6]);
+     const f=ease(0,.34+.39*(m.vodka?.chest||0),1-torso[i][6]);
      return [unit(mix(axis,t,f)),mix(Geo.Z,across,f)]
    };
    silkSurface(g,torso,white,nWaist,rider.spine.across,Tokyo.fabric(h.silk),folds,false,shirtFrame);
@@ -7221,8 +7238,10 @@ const Runners=(()=>{
      const forearm=unit(sub(wrist,el)),cuff=add(wrist,mul(forearm,-.069));
      // A raised sleeve runs into the armhole below the shoulder. Its
      // rounded end would otherwise show as a separate ball in front.
-     const raised=k>0?Math.max(shoulderRise[1],m.vodka?.salute||0):shoulderRise[0];
-     const root=raised&&add(center(.834),mul(rider.spine.across,.101*k*riderSize.width));
+     const drawBack=k>0?m.vodka?.blade||0:0;
+     const raised=k>0?Math.max(shoulderRise[1],drawBack):shoulderRise[0];
+     let root=raised&&add(center(.834),mul(rider.spine.across,.101*k*riderSize.width));
+     if(drawBack)root=mix(root,sub(sh,mul(rider.spine.across,.056)),drawBack);
 
      const shift=raised&&sub(root,mix(sh,el,-.205));
      const upper=(u,r,v)=>{
@@ -9887,7 +9906,7 @@ const View=(()=>{
        // Hold a side view through Uchida's bow, then come round for his second fist.
        const follow=e.arima2012?.96-.94*ease(.48,4.7,u)+.84*ease(8.85,10.66,u):
          (open?1.52:.96)-(open?1.18:.6)*ease(open?2.41:.48,open?5.72:3.7,u)+.52*ease(5.4,9,u);
-       const az=live?follow:back?-.37:wings?1.52:pat?.12:kiss?.28:derby?1.135:1.01;
+       const az=live?follow:back?-.37:wings?1.52:pat?.12:kiss?.28:derby?.3*PI:1.01;
        const dist=live?9:6.8;
        const center=live?[.43,1.94,0]:pat?[.69,2.01,0]:back?[.51,1.99,0]:
          wings?[.42,2.15,0]:derby?[.38,1.83,.095]:[.43,2.27,0];
@@ -11703,7 +11722,7 @@ if(typeof module!=='undefined')module.exports=Review;
 const Performances=(()=>{
  // horse, series, round, title, start, highlight, end, default bearing, replacement jockey
  const clips=[
-  [13,310087,1,'伏せて右腕を斜め後ろへ伸ばす',-.6,1.16,3.85,65],
+  [13,310087,1,'胸を開いて右腕を斜め後ろへ伸ばす',-.6,1.16,3.85,54],
   [12,310005,2,'右拳を胸元へ引き込む',-.5,2.8,5.85,48],
   [4,310013,0,'左拳から首をたたき、右拳へ',-.65,1.25,11.6,60],
   [17,310021,2,'右拳を三度引いて左拳へ',-.55,2.89,8.45,48],
