@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="93">
+<html lang="ja" data-version="94">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8409,7 +8409,9 @@ const Tokyo=(()=>{
    }
    for(const face of [-1,1]){
      const panel=(x,y,w,h,angle,d,u,width)=>{
-       const pt=(a,b)=>[x+face*a*cos(angle)-b*sin(angle),y+face*a*sin(angle)+b*cos(angle),z+face*d];
+       // Lay out the lettering as seen by the viewer. Reflect the whole
+       // panel across the arch, so the rear face keeps the same reading order.
+       const pt=(a,b)=>[face*(x+a*cos(angle)-b*sin(angle)),y+a*sin(angle)+b*cos(angle),z+face*d];
        g.decal(pt(-w,h),pt(w,h),pt(w,-h),pt(-w,-h),u,888,width,94)
      };
      if(right){
