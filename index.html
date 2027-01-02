@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="100">
+<html lang="ja" data-version="101">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7491,6 +7491,37 @@ const Tokyo=(()=>{
  const {Mesh,add,mul,sub,mix,unit,dot,cross,Y,tone,rgb,TAU}=Geo;
  const {sin,cos,PI}=Math,{track,height,rand,ease}=Cup;
  const finishColors=['#622c72','#142b4a','#aa2034'];
+ const gateColors=['#7023a1','#103dc2','#c00d34'];
+ function gateSign(c,course,place){
+   // One continuous panel across both stall banks. Keep the centreline at u=810.
+   const ink=finishColors[course.round],color=gateColors[course.round];
+   c.save();
+   c.fillStyle='#f7f9ff';c.fillRect(0,500,1620,70);
+   function panel(left,right,fill){
+     c.fillStyle=fill;c.beginPath();
+     c.moveTo(left+16,500);c.lineTo(right+16,500);
+     c.lineTo(right-16,570);c.lineTo(left-16,570);
+     c.closePath();c.fill()
+   }
+   panel(454,1620-454,ink);
+   panel(482,1620-482,color);
+   // The number of racing stripes on each wing denotes the round.
+   for(let i=0;i<=course.round;i++){
+     const x=426-26*i;
+     panel(x,x+15,color);panel(1620-x-15,1620-x,color)
+   }
+   c.fillStyle=ink;
+   for(const x of [0,1598])c.fillRect(x,500,22,70);
+   c.textAlign='center';c.textBaseline='alphabetic';
+   c.font='900 39px Arial,Helvetica,sans-serif';
+   c.letterSpacing=course.right?'4px':'8px';
+   const centre=224-13*course.round;
+   for(const x of [centre,1620-centre])c.fillText(place,x,549,292);
+   c.fillStyle='#fff';c.font='italic 900 55px Arial,Helvetica,sans-serif';
+   c.letterSpacing=['3px','7px','1px'][course.round];
+   c.fillText(course.en,810,555,610);
+   c.restore()
+ }
  function atlas(entries,ground=0){
    const cse=Cup.course,place=cse.right?"NAKAYAMA":"TOKYO";
    const page=document.createElement('canvas');page.width=page.height=2048;
@@ -7529,17 +7560,9 @@ const Tokyo=(()=>{
        c.beginPath();c.ellipse(x+hedge()*17-8,340+v,1.4+hedge()*2.3,1.3,hedge()*PI,0,TAU);c.fill()
      }
    }
-   // Centre each title independently of where the unequal stall banks join.
-   const venue='◆   '+place+'   ◆';
-   if(cse.round===1){
-     label(0,500,1620,70,'#504a44','#fffaf0',cse.en+'    GⅠ',39);
-     for(const x of [0,1290])label(x,500,330,70,'#504a44','#f3deb0',venue,39,'Georgia,serif')
-   }else{
-     for(const x of [0,1100])label(x,500,520,70,'#305e4b','#fffff6',venue,39,'Georgia,serif');
-     label(520,500,580,70,'#e7ede7','#30634e',cse.en,46);
-   }
-   rect(1628,500,416,70,'#163f36');
-   rect(1634,503,404,64,'#26594c');
+   gateSign(c,cse,place);
+   rect(1628,500,416,70,ink);
+   rect(1634,503,404,64,gateColors[cse.round]);
    c.save();c.translate(1836,538);c.scale(1.82,1);
    c.font='600 57px "Hiragino Sans",sans-serif';c.fillStyle='#fffef5';
    for(const [i,ch] of [...cse.city].entries()){
@@ -8620,7 +8643,7 @@ const Tokyo=(()=>{
      const mid=(lo+hi)/2,w=hi-lo;
      g.box(.16,3.93,mid,.105,.88,w,green);
      g.decal([.25,4.33,hi],[.25,4.33,lo],[.25,3.53,lo],[.25,3.53,hi],u,500,width,70);
-     for(const y of [3.5,4.36])g.box(.17,y,mid,.14,.052,w,'#94ad98');
+     for(const y of [3.5,4.36])g.box(.17,y,mid,.14,.052,w,'#bac4c9');
      for(const z of [lo,hi]){
        g.box(.16,3.92,z,.14,.92,.055,green);
        bar([.12,4.31,z],[-.94,3.47,z],.035)
