@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="105">
+<html lang="ja" data-version="106">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -564,8 +564,8 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 #detail .frameSections{font-size:14px;gap:10px 20px;padding:14px 0}
 #detail .frameSections strong{font-size:13px}
 #buildVersion{font-size:13px;color:#ffe4a1;letter-spacing:.03em}
-#devMenu .devActions{display:flex;gap:4px;margin-bottom:7px}
-#devMenu .devActions button{flex:1;border-radius:5px}
+#devMenu .devActions{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
+#devMenu .devActions button{flex:1 0 auto;padding-inline:6px;border-radius:5px}
 #checkViews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #checkViews button{min-height:34px;padding:3px;font-size:12px;border:1px solid #ffffff43;border-radius:4px;background:#304653;color:#fff}
 #live:has(#infield:not([hidden])) #hud{z-index:8;pointer-events:none}
@@ -982,8 +982,7 @@ body:is([data-screen=draw],[data-screen=profile],[data-screen=finish]) #help{dis
 #finish .cupLogo{background-size:auto 90%}
 #raceLabel{padding-left:2.6cqw;box-shadow:inset .13cqw 0 #4583f0,inset .52cqw 0 var(--blue),inset .66cqw 0 #4583f0}
 #raceLabel b{font-size:1.21em;margin-left:.75em;font-weight:700}
-#copyRace,#showLaps,#frameResult{padding:.25em .7em;border:1.5px solid currentColor;line-height:1.2;font-size:.86em;border-radius:.42em}
-#copyRace{margin-left:2cqw;border-radius:1em}
+#showLaps,#frameResult{padding:.25em .7em;border:1.5px solid currentColor;line-height:1.2;font-size:.86em;border-radius:.42em}
 #winner{
  display:flex;align-items:center;justify-content:center;padding:0 2cqw .2cqw;gap:2cqw;
  background:#001b78;min-height:min(5.05cqw,92px);line-height:1.1;
@@ -1057,7 +1056,6 @@ body:is([data-screen=draw],[data-screen=profile],[data-screen=finish]) #help{dis
  #weather:before{height:100%;top:0;transform:none}
  #resultWeather{grid-area:2/2/3/4;margin-right:2.4cqw;font-size:2.6cqw}
  #raceLabel{grid-area:2/1/3/4;font-size:2.83cqw;box-shadow:none}
- #copyRace{grid-area:1/3;justify-self:end;margin-right:calc(2 * var(--tool) + 10px);font-size:.9em}
  #market,#ranking,#sort{font-size:clamp(10px,2.88cqw,16px)}
  #market{min-height:39px}
  #voiceDraw{gap:.22em;padding-left:1.9cqw}
@@ -1142,7 +1140,6 @@ body:is([data-screen=draw],[data-screen=profile],[data-screen=finish]) #help{dis
  #listTitle{font-size:3.16cqw}
  #listEn,#weather{font-size:1.96cqw}
  #raceLabel{font-size:2.18cqw}
- #copyRace{margin-right:0;font-size:1.88cqw}
  #resultWeather{display:none}
  #winner{font-size:3.6cqw;min-height:6cqw}
  .champ{display:flex}
@@ -1247,7 +1244,6 @@ dialog h2,#detail .dossier h2,.dossier .riderNote b,.dossier .traits,.watchGuide
  .raceTitle{grid-column:1/-1}
  #finish .cupLogo{width:min(21cqw,82px)}
  #finish .back{font-size:min(3.1cqw,15px)}
- #copyRace{font-size:clamp(9px,2.74cqw,13px)}
 }
 
 /* 中継の表示は出馬表・着順と同じ配色。映像の中央には帯を置かない。 */
@@ -1639,6 +1635,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <div class="devHeading">LEGEND CUP<span id="frameStats" title="直近の描画速度と解像度の比率">計測中</span><b id="buildVersion"></b></div>
   <div class="devActions">
    <button id="markMoment" title="実況や位置を記録">ここを記録</button>
+   <button id="copyRace">レースをコピー</button>
    <button id="perform">勝利演出</button>
   </div>
   <div id="checkViews"></div>
@@ -1715,7 +1712,6 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  <header class="boardHeader">
   <button class="back" data-home>タイトル</button><span class="cupLogo" role="img" aria-label="LEGEND CUP"></span>
   <div id="raceLabel"></div><div id="resultWeather"></div>
-  <button id="copyRace">レースをコピー</button>
  </header>
  <div id="winner"></div>
  <div class="statLine">
@@ -12905,7 +12901,7 @@ function sectionRows(){
  return title+(data.length?data.map(({scene,fps})=>'<span>'+scene+'<b>'+Math.round(fps)+'</b></span>').join(''):'<span>'+(page==='finish'?'計測データなし':'計測中')+'</span>')
 }
 $('frameResult').onclick=()=>showDialog('<div class="kicker">LEGEND CUP　／　第'+edition+'版</div><h2>'+course().name+'</h2>'+
- '<div class="frameSections">'+sectionRows()+'</div><p class="note">今回の'+(replay?'リプレイ':'観戦')+'で描画したフレーム数を実時間で割った値です。停止中と掲示板の表示中は除きます。レースをコピーすると計測結果も含まれます。</p>');
+ '<div class="frameSections">'+sectionRows()+'</div><p class="note">今回の'+(replay?'リプレイ':'観戦')+'で描画したフレーム数を実時間で割った値です。停止中と掲示板の表示中は除きます。</p>');
 function showFrameStats(now){
  if(now===undefined||now-lastStatsUpdate>=500){
    $('frameSections').innerHTML=sectionRows();lastStatsUpdate=now??performance.now()
@@ -13241,8 +13237,7 @@ function marks(){
 }
 function updateMarks(){
  const count=marks().length;
- $('markMoment').textContent=count?'記録 '+count:'ここを記録';
- $('copyRace').textContent='レースをコピー'+(count?' ('+count+')':'')
+ $('markMoment').textContent=count?'記録 '+count:'ここを記録'
 }
 const rounded=x=>Math.round(x*100)/100;
 // Keep the camera centre in the unobscured area above the editor and keyboard.
@@ -13327,6 +13322,7 @@ function raceReport(){
    results:race.arrival.map(e=>[e.num,e.h.name,e.finish,e.place]),resultColumns:['馬番','馬名','入線秒','確定着順']}
 }
 $('copyRace').onclick=async()=>{
+ closeDev();
  const data=JSON.stringify(raceReport());
  try{
    await navigator.clipboard.writeText(data);
