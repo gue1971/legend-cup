@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="111">
+<html lang="ja" data-version="112">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1306,6 +1306,50 @@ dialog h2,#detail .dossier h2,.dossier .riderNote b,.dossier .traits,.watchGuide
  [data-screen=draw] #listTitle{font-size:3.54cqw}
  [data-screen=draw] #listEn{font-size:2.4cqw}
  [data-screen=draw] #weather{font-size:2.4cqw}
+}
+/* Wide boards: keep the rows close enough to scan across an ultrawide screen. */
+@media (min-width:900px) and (orientation:landscape) and ((min-height:451px) or (pointer:fine)){
+ body:is([data-screen=draw],[data-screen=profile],[data-screen=finish]){
+  --sheet:clamp(1100px,165vh,1640px);--tool:clamp(36px,5.4vh,56px);--toolsH:clamp(46px,7vh,72px)
+ }
+ body[data-screen=finish]{--toolsH:clamp(34px,4.6vh,52px)}
+ body:is([data-screen=draw],[data-screen=profile],[data-screen=finish]) #tools{
+  right:max(var(--right),calc((100vw - var(--sheet))/2))
+ }
+ #lobby,#finish{max-width:var(--sheet);margin-inline:auto}
+ .panel .boardHeader,#finish .boardHeader{font-size:clamp(12px,min(1.36cqw,1.68vh),17px)}
+ #listTitle{font-size:clamp(18px,min(2.8cqw,3vh),31px)}
+ #market,.statLine,#voiceTools{
+  min-height:clamp(32px,4.75vh,48px);font-size:clamp(13px,min(1.48cqw,1.88vh),18px);border-top-width:2px
+ }
+ #winner{font-size:clamp(20px,min(3.13cqw,3.53vh),39px);min-height:clamp(34px,5.4vh,61px)}
+ #winner.shared{font-size:clamp(16px,min(2.48cqw,2.84vh),31px)}
+ .panel footer{
+  min-height:clamp(42px,6.25vh,65px);font-size:clamp(13px,min(1.73cqw,2.01vh),20px);
+  padding:2px .45cqw max(2px,var(--foot)) 2cqw
+ }
+ .panel footer .primary,#finish footer .primary{height:clamp(36px,5.25vh,56px);width:22cqw;font-size:1.34em}
+ #lobbyBody,#lobbyBody:not([data-rounds="0"]),#finishBody{
+  display:flex;flex-direction:column;
+  --name:clamp(15px,min(2cqw,2.36vh),22px);
+  --data:clamp(13px,min(1.67cqw,1.96vh),18px);
+  --row:clamp(23px,3.82vh,46px)
+ }
+ /* Share the space left below the pinned heading. Scroll at the row minimum. */
+ .panel .container>*{flex:none}
+ #entries,#rows{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
+ .columnHead,#resultHead{min-height:clamp(23px,3.48vh,35px);font-size:clamp(12px,min(1.51cqw,1.79vh),17px)}
+ .panel :is(.entry,.result){min-height:23px}
+ :is(.entry,.result) .num{font-size:var(--name);line-height:1.16}
+ .jockey:has(.swap){font-size:min(1.36cqw,var(--data));padding-bottom:0}
+ .jockey .swap{
+  position:static;margin-left:.45em;padding:.12em .28em;font-size:max(11px,.8em);font-weight:600;
+  color:#002887;background:#d1e1ff
+ }
+ #finishBody{--tracks:7% 5% 7% 35% 15% 11% 11% 9%}
+ .passing:has(span+span){font-size:min(1.27cqw,.96em)}
+ .passing span{display:inline}
+ .passing span+span:before{content:"-"}
 }
 
 /* 中継の表示は出馬表・着順と同じ配色。映像の中央には帯を置かない。 */
