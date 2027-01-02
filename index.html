@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="103">
+<html lang="ja" data-version="104">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1773,21 +1773,34 @@ const Cup = (() => {
       t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}
   }
   const caps=['#fafbff','#242630','#ed2339','#2363ee','#ffd826','#00a464','#ff7a18','#ff80ba'];
-  const white='#fafaff',black='#212433',yellow='#ffcf19',red='#f81b35',blue='#1248db',aqua='#61cdff';
-  // 胴・模様・袖・袖輪・模様の種類
+  // 勝負服の番号は保存済みレースと共通。胴・胴の柄・袖・袖の柄・柄名。
+  const white='#fcfdff',black='#191922',yellow='#ffe234',red='#ed1934',blue='#214ac1',aqua='#67cff4',brown='#995b36';
   const silks=[
-    ['#64cefa','#f72c47','#64cefa','#f72c47','dots'],['#1b1920','#ffe455','#2a5cce','#ffe455','zig'],
-    ['#25232a','#ee2749','#25232a','#ffe948','cross'],['#141316','#b47334','#141316','#b47334','hoops'],
-    ['#e92332','#e92332',white,'#e92332','plain'],['#77cddd','#ed2540','#ed2540','#77cddd','cross'],
-    ['#f5d22b','#232127','#f5d22b','#254bc0','stripe'],[white,'#343d88','#e63732','#343d88','stripe'],
-    ['#009d68',white,white,'#fa3628','two'],['#f4df46','#46b3db','#f4df46','#f4df46','sash'],['#344ab6',white,white,white,'bar']
+    [aqua,red,aqua,red,'dots'],         // シルクレーシング
+    [black,yellow,blue,yellow,'zig'],    // 金子真人ホールディングス
+    [black,red,black,yellow,'cross'],    // サンデーレーシング
+    [black,brown,black,brown,'hoops'],   // 大野商事
+    [red,red,white,red,'plain'],         // 小林英一
+    [aqua,red,red,aqua,'cross'],         // 前田晋二
+    [yellow,black,yellow,blue,'stripe'], // 社台レースホース
+    [white,blue,red,blue,'stripe'],      // 市川義美
+    ['#0b985b',white,white,red,'two'],   // キャロットファーム
+    [yellow,'#42b9eb',yellow,yellow,'sash'], // 谷水雄三
+    [blue,white,white,white,'bar']       // 大城敬三
   ];
-  // Length coordinates on the complete sleeve, from shoulder to wrist.
-  const silkRings=[
-    [[.29,.48]],[],[],[[.25,.37],[.44,.56],[.63,.75]],
-    [[.285,.49]],[[.23,.35],[.43,.55],[.63,.75]],
-    [[.29,.48]],[[.29,.48]],[[.29,.48]],[],[]
-  ];
+  // 袖山 0 → 袖口 1。一本輪は上腕、三本輪の最後は肘の下まで届く。
+  const one=[[.245,.441]],three=[[.19,.31],[.395,.515],[.635,.755]];
+  const silkRings=[one,[],[],three,one,three,one,one,one,[],[]];
+  // 胴の前後各一枚を幅・丈ともに 100 として裁断。左右の端は脇の縫い目。
+  // 襷は腰で隣の身頃と合流し、その下に地色を残す。
+  const silkCut={
+    diagonal:[[0,-2],[14,-2],[100,70],[100,93],[0,13]],
+    bands:{hoops:[[27,40],[49,62],[71,84]],two:[[32,47],[61,76]],bar:[[38,59]]},
+    columns:[21,50,79],dots:[25,51,77],
+    teeth:[[0,0],[100,0],[100,25],[83,46],[67,25],[50,46],[33,25],[17,46],[0,25]],
+    // 各袖の周囲に等間隔。外側の中心に黒を残し、左右に黄縞が見える。
+    sleeveStripes:[[.055,.195],[.305,.445],[.555,.695],[.805,.945]]
+  };
   const going=['良','稍重','重','不良'];
   // 能力はゲーム内の相対値。前半の位置、仕掛け距離、速力、瞬発力、持久力、道悪、気性の振れ、完歩長。
   // The requested pairings are for this fictional race. No likenesses or
@@ -3025,7 +3038,7 @@ const Cup = (() => {
     return {entries,results,ground,weather,pace,seed,sample,win,end:results.at(-1).finish,splits:Array.from({length:12},(_,i)=>Math.min(...entries.map(e=>e.splits[i])))}
   }
   const clock=t=>Math.floor(t*10/600)+':'+(Math.floor(t*10)%600/10).toFixed(1).padStart(4,'0');
-  return {courses,shipBreak,photoPair,photoGroups,marginLengths,targets,tuning,effective,judge,decision,adjudicate,presentation,paceBand,cropTiming,replacements,leadPose,useCourse,get course(){return course},series,standings,points,championCall,heat,credit,makeRace,legacyRace,recorded:x=>x.model===4?finish19(makeRace(x.seed,undefined,false,x.spec)):x.model===3?makeRace(x.seed):x.model===2?makeRace(x.seed,undefined,true):legacyRace(x.seed),track,height,get LAP(){return course.LAP},get START(){return course.START},get STR(){return course.STR},get R(){return course.R},horses,rand,clamp,ease,silks,silkRings,caps,going,gates,gatePitch,clock};
+  return {courses,shipBreak,photoPair,photoGroups,marginLengths,targets,tuning,effective,judge,decision,adjudicate,presentation,paceBand,cropTiming,replacements,leadPose,useCourse,get course(){return course},series,standings,points,championCall,heat,credit,makeRace,legacyRace,recorded:x=>x.model===4?finish19(makeRace(x.seed,undefined,false,x.spec)):x.model===3?makeRace(x.seed):x.model===2?makeRace(x.seed,undefined,true):legacyRace(x.seed),track,height,get LAP(){return course.LAP},get START(){return course.START},get STR(){return course.STR},get R(){return course.R},horses,rand,clamp,ease,silks,silkRings,silkCut,caps,going,gates,gatePitch,clock};
 })();
 if(typeof module!=='undefined')module.exports=Cup;
 
@@ -7493,9 +7506,9 @@ const Runners=(()=>{
    const reachUp=Math.max(m.victory?.lead||0,shoulderRise[1]);
    const silkRows=tailored?[
      [.17,.101,.126],[.186,.104,.129],[.207,.107,.131],[.247,.105,.128],
-     [.29,.103,.127],[.342,.105,.128],
-     [.39,.111,.131],[.47,.12,.135],[.56,.127,.143],[.64,.131,.153],
-     [.721,.133,.16],[.78,.13,.166],[.84,.123,.173],[.9,.118,.176],
+     [.29,.101,.124],[.342,.102,.124],
+     [.39,.105,.126],[.47,.113,.131],[.56,.122,.14],[.64,.129,.151],
+     [.721,.133,.161],[.78,.13,.168],[.84,.123,.175],[.9,.118,.176],
      [.96,.109,.164],[1.007,.099,.14],[1.05,.079,.112],[1.099,.056,.07]]:
      [[.17,.102,.127],[.205,.111,.129],[.32,.105,.127],
      [.48,.124,.136],[.694,.138,.158],[.875,.13,.174],[.97,.115,.17],[1.05,.083,.125],[1.099,.061,.076]];
@@ -7593,10 +7606,10 @@ const Runners=(()=>{
      const flex=clamp(.54-.52*Geo.dot(armAxis,forearm));
      const rows=tailored?[
        upper(-.205,.009,0),upper(-.173,.04,.017),upper(-.105,.061,.045),
-       upper(.015,.068,.079),upper(.134,.069,.14),upper(.25,.066,.205),
-       upper(.414,.061,.292),upper(.515,.062,.34),upper(.625,.059,.394),upper(.7,.055,.435),
+       upper(.015,.068,.079),upper(.134,.067,.14),upper(.25,.064,.205),
+       upper(.414,.061,.292),upper(.515,.059,.34),upper(.625,.057,.394),upper(.7,.055,.435),
        ...[0,.18,.36,.5,.64,.82,1].map(bendRow),
-       lower(.38,.049,.746),lower(.51,.047,.799),lower(.66,.041,.854),
+       lower(.38,.048,.746),lower(.51,.045,.799),lower(.66,.041,.854),
        lower(.76,.038,.895),lower(.86,.036,.935),lower(.935,.036,.971),lower(1,.033,1)
      ]:[upper(-.216,.005,0),upper(-.177,.048,.022),upper(-.1,.068,.047),
        upper(0,.078,.075),upper(.15,.080,.15),
@@ -7620,9 +7633,7 @@ const Runners=(()=>{
        // Keep the colour edges sharp even in close-ups. Add two closely
        // spaced cross-sections at each ring edge to the same sleeve mesh.
        const rings=Cup.silkRings[h.silk];
-       // Contrail has a pale-blue armhole seam around the red sleeve head.
-       const shoulderSeam=h.silk===5?.085:0;
-       const colorAt=v=>v<shoulderSeam?shirt:rings.some(([a,b])=>a<=v&&v<b)?armBand:sleeve;
+       const colorAt=v=>rings.some(([a,b])=>a<=v&&v<b)?armBand:sleeve;
        const atV=v=>{
          const index=rows.findIndex(row=>row[6]>=v);
          const after=rows[index],before=rows[Math.max(0,index-1)];
@@ -7630,7 +7641,6 @@ const Runners=(()=>{
          return [...Array.from({length:5},(_,i)=>lerp(before[i],after[i],u)),colorAt(v),v]
        };
        const edges=rings.flatMap(([a,b])=>[a-.001,a,b-.001,b]);
-       if(shoulderSeam)edges.push(shoulderSeam-.001,shoulderSeam);
        const sections=[...new Set([...rows.map(row=>row[6]),...edges])].sort((a,b)=>a-b).map(atV);
        silkSurface(g,sections,sleeve,detailed?20:12,Geo.Z,null,creases,true,frame)
      }
@@ -7714,8 +7724,9 @@ const Runners=(()=>{
    const collar=kind==='zig'?pattern:shirt;
    const neck=riderSize.collar||1;
    const rim=mix(joint,poll,.23-.19*(m.victory?.twist||0));
-   g.loft([[...center(.86),.12,.154],[...mix(center(.91),base,.58),.115,.138],
-     [...base,.098*neck,.112*neck],[...mix(base,joint,.65),.081*neck,.086*neck],
+   // Keep the solid collar facing inside the patterned shoulder panels.
+   g.loft([[...center(.86),.09,.123],[...mix(center(.91),base,.58),.085,.112],
+     [...base,.072*neck,.091*neck],[...mix(base,joint,.65),.075*neck,.081*neck],
      [...joint,.078*neck,.078*neck]],collar,detailed?20:8,0,across);
    g.loft([[...mix(base,joint,.8),.072*neck,.073*neck],[...rim,.068*neck,.07*neck],
      [...mix(rim,poll,.22),.064*neck,.065*neck]],white,detailed?18:7,0,across);
@@ -7952,93 +7963,58 @@ const Tokyo=(()=>{
        if(up&&random()<.48)rect(u-5,y-11,10,6,'#f8f4ea')
      }
    }
-   // One fabric tile per owner. Map panel artwork in the chest/back
-   // projection before wrapping it around the torso. This keeps diagonal
-   // strips and circles at a consistent apparent width on a rounded body.
+   // Each half of the island runs seam to seam. Its first half is the
+   // back (-Z to +Z), the second the front (+Z to -Z). Use the same cut
+   // as the race card, reversing only the back of the single sash.
+   const cut=Cup.silkCut;
    for(let i=0;i<Cup.silks.length;i++){
      const [base,mark,arm,band,kind]=Cup.silks[i];
-     const [x,y]=fabric(i);
-     rect(x-3,y-3,326,186,base);
-     if(kind==='zig')rect(x-3,y-3,326,3,mark);
-     const panelX=u=>160*(Math.asin(Cup.clamp(u,-1,1))/Math.PI+.5);
-     for(let k=0;k<2;k++){
-       const a=x+k*160;
-       for(let j=0;j<180;j++){
-         const v=(j+.5)/180;
-         const strip=(lo,hi)=>{
-           const l=panelX(lo),r=panelX(hi);
-           if(r>l){
-             const left=k===0&&l===0?3:0,right=k===1&&r===160?3:0;
-             rect(a+l-left,y+j,r-l+left+right,1,mark)
-           }
-         };
-         if(kind==='cross'){
-           const crossAt=i===2?.46:.52;
-           const center=v<crossAt?.89*(1-v/crossAt):-.89*(v-crossAt)/(1-crossAt);
-           // The broader red cross on Contrail reaches both waist seams.
-           const width=i===2?.48:.67;
-           strip(center-width/2,center+width/2);
-           strip(-center-width/2,-center+width/2)
-         }else if(kind==='sash'){
-           const center=(k?-1:1)*(.89-1.78*v);
-           strip(center-.27,center+.27)
-         }else if(kind==='stripe'){
-           const width=i===6?.29:.25;
-           for(const center of [-.68,0,.68])strip(center-width/2,center+width/2)
-         }else if(kind==='dots'){
-           for(const cy of [.26,.52,.78]){
-             const t=(v-cy)/.103;
-             if(Math.abs(t)>=1)continue;
-             const radius=.215*Math.sqrt(1-t*t);
-             for(const cx of [-.42,.42])strip(cx-radius,cx+radius)
-           }
-         }else if(kind==='zig'){
-           // Three pointed lobes on both front and back, with the yellow
-           // shoulder yoke continuing to the side seams.
-           if(v<.25)strip(-1,1);
-           else if(v<.445){
-             const radius=.337*(.445-v)/.195;
-             for(const center of [-.66,0,.66])strip(center-radius,center+radius);
-             // The shoulder over the armhole stays yellow around the side.
-             const side=.12*Math.max(0,(.35-v)/.10);
-             strip(-1,-1+side);strip(1-side,1)
-           }
+     const [x,y,w,h]=fabric(i);
+     rect(x-3,y-3,w+6,h+6,base);
+     for(let back=0;back<2;back++){
+       c.save();
+       c.translate(x+(1-back)*w/2,y);c.scale(w/200,h/100);
+       // Paint the three-pixel gutter together with the panel. This avoids
+       // copying the 2048px atlas back into itself for every patterned edge.
+       c.beginPath();c.rect(back?-2:0,-2,102,104);c.clip();
+       c.fillStyle=mark;
+       const panel=(points,mirror=false)=>{
+         c.beginPath();
+         for(const [u,v] of points){
+           const x=mirror?100-u:u;
+           c.lineTo(x===0?-2:x===100?102:x,v===0?-2:v)
          }
-       }
+         c.closePath();c.fill()
+       };
+       if(kind==='cross'||kind==='sash'){
+         panel(cut.diagonal,!!back);
+         if(kind==='cross')panel(cut.diagonal,!back)
+       }else if(kind==='stripe'){
+         // The side columns pass over the shoulders. Leave the side seam clear.
+         for(const a of cut.columns)c.fillRect(a-7.4,-2,14.8,104)
+       }else if(kind==='dots'){
+         // Counter the cylindrical foreshortening and the narrower waist.
+         for(const v of cut.dots)for(const u of [35,65]){
+           const waist=(v-25)/52;
+           c.beginPath();c.ellipse(u,v,9.4+2*waist,9.25-1.25*waist,0,0,TAU);c.fill()
+         }
+       }else if(kind==='zig')panel(cut.teeth);
+       else for(const [a,b] of cut.bands[kind]||[])c.fillRect(-2,a,104,b-a);
+       c.restore()
      }
-     // Horizontal body hoops stay on one plane across both side seams.
-     const bands=kind==='bar'?[[.38,.59]]:kind==='two'?[[.29,.45],[.61,.77]]:
-       kind==='hoops'?[[.27,.42],[.52,.67],[.77,.91]]:[];
-     for(const [a,b] of bands)rect(x-2,y+a*180,324,(b-a)*180,mark);
-     // A whole sleeve uses a single island from shoulder to cuff. Rings
-     // follow the sleeve length even when the rider flexes the elbow.
      const [sx,sy,sw,sh]=fabric(i,true);
      rect(sx-3,sy-3,sw+6,sh+6,arm);
      if(kind==='zig'){
-       // Fill the root, including the sampling margin, in yellow. The
-       // pointed lower edge continues around the sleeve as one yoke.
-       rect(sx-3,sy-3,sw+6,sh*.21+3,mark);
-       for(let j=0;j<sh;j++){
-         const v=(j+.5)/sh;
-         if(v<=.21||v>=.335)continue;
-         const radius=sw*.125*(.335-v)/.125;
-         for(let n=0;n<=4;n++){
-           const mid=sx+sw*n/4;
-           const lo=Math.max(sx-3,mid-radius),hi=Math.min(sx+sw+3,mid+radius);
-           rect(lo,sy+j,hi-lo,1,mark)
-         }
+       rect(sx-3,sy-3,sw+6,sh*.19+3,mark);
+       c.fillStyle=mark;c.beginPath();
+       for(let j=0;j<4;j++){
+         const mid=sx+(j+.5)*sw/4;
+         c.moveTo(mid-sw/8,sy+.17*sh);c.lineTo(mid,sy+.33*sh);c.lineTo(mid+sw/8,sy+.17*sh)
        }
+       c.fill()
      }else if(i===2){
-       // One broad yellow stripe on the outer arm and another on its
-       // opposite face. Both continue from sleeve head to cuff.
-       // Offset toward the upper surface so the stripe is visible on the
-       // outside of a bent forearm as well as down the upper arm.
-       for(const [a,b] of [[0,.15],[.35,.57],[.93,1]])
-         rect(sx+a*sw-(a===0?3:0),sy-3,(b-a)*sw+(a===0||b===1?3:0),sh+6,band)
-     }else if(arm!==band){
-       if(i===5)rect(sx-3,sy-3,sw+6,.085*sh+3,base);
-       for(const [a,b] of Cup.silkRings[i])rect(sx-3,sy+a*sh,sw+6,(b-a)*sh,band)
-     }
+       for(const [a,b] of cut.sleeveStripes)rect(sx+a*sw,sy-3,(b-a)*sw,sh+6,band)
+     }else for(const [a,b] of Cup.silkRings[i])rect(sx-3,sy+a*sh,sw+6,(b-a)*sh,band)
    }
    // The last tile holds a cutout canopy. Branch and leaf clusters at different depths
    // are crossed in world space so passing trees change silhouette as the lens moves.
@@ -12510,28 +12486,61 @@ $('help').onclick=()=>showDialog(`
  </article>`);
 const num=e=>'<span class="num" style="background:'+e.cap+';color:'+([0,4,7].includes(e.frame)?'#142136':'white')+'">'+e.num+'</span>';
 function silk(h){
- let [c,p,s,b,type]=Cup.silks[h.silk];
- let motif={
-  dots:'<circle cx="17.6" cy="12" r="1.85"/><circle cx="24.4" cy="12" r="1.85"/><circle cx="17.6" cy="19" r="1.85"/><circle cx="24.4" cy="19" r="1.85"/><circle cx="17.6" cy="26" r="1.85"/><circle cx="24.4" cy="26" r="1.85"/>',
-  cross:h.silk===2?'<path d="M13 5h3.4L29 27v6h-3.4L13 11zm16 0h-3.4L13 27v6h3.4L29 11z"/>':
-    '<path d="M13 5h5L29 26v7h-5L13 12zm16 0h-5L13 26v7h5L29 12z"/>',
-  stripe:'<path d="M14.4 5h2.25v28H14.4zm5.5 0h2.25v28h-2.25zm5.5 0h2.25v28h-2.25z"/>',
-  zig:'<path d="M13 5h16v6.6h-1.4L26.2 18.7l-2.6-7.1L21 18.7l-2.6-7.1-2.6 7.1-1.4-7.1H13z"/>',
-  sash:'<path d="M13 5h4.8L29 26v7h-3.9L13 12z"/>',
-  hoops:'<path d="M13 12.6h16v4.2H13zm0 7h16v4.2H13zm0 7h16v3.9H13z"/>',
-  two:'<path d="M13 13.1h16v4.5H13zm0 9h16v4.5H13z"/>',
-  bar:'<path d="M13 15.6h16v5.9H13z"/>'
- }[type]||'';
- if(type==='dots')motif=motif.replaceAll('<circle','<ellipse').replaceAll('r="1.85"','rx="1.42" ry="2"');
- // The same sleeve positions used in the race renderer, projected onto the
- // two tapered sleeves in the entry-card illustration.
- const sleeve=h.silk===2?'M8.2 7l3.1-.8-5.6 25-2.8-.8z':Cup.silkRings[h.silk].map(([a,b])=>{
-   const left=v=>[5.7-4.7*v,8+22*v],right=v=>[13.6-4.6*v,6+26*v];
-   const points=[left(a),right(a),right(b),left(b)];
-   return 'M'+points.map(p=>p.map(n=>n.toFixed(2)).join(' ')).join('L')+'z'
- }).join('');
- const arm='<path fill="'+s+'" d="M14 5L7 7Q5 8 5 11L1 30l8 2 5-17Z" stroke="#071622" stroke-width=".52"/>'+(h.silk===5?'<path fill="'+c+'" d="M14 5L7 7 6 9.25 13.6 8.2z"/>':'')+(type==='zig'?'<path fill="'+p+'" d="M14 5 7 7 5 11 8 14 10 11 14 11z"/>':'<path fill="'+b+'" d="'+sleeve+'"/>')+'<path fill="#06132255" d="M13 10L7 31l2 1 5-16zM2 28l8 2-1 3-8-2z"/>';
- return '<svg class="silk" viewBox="0 0 42 35" preserveAspectRatio="none" aria-hidden="true"><g transform="translate(.1) scale(.78 1)">'+arm+'</g><g transform="translate(41.9) scale(-.78 1)">'+arm+'</g><g transform="translate(-9.45) scale(1.45 1)"><path fill="'+c+'" d="M13 5h16v28H13z"/><g fill="'+p+'">'+motif+'</g><path fill="#fff" opacity=".18" d="M14 6l3-1 1 2-4 3zM15 9l2 21h-2z"/><path fill="#06152b" opacity=".26" d="M29 9v24H13v-3h13z"/><path fill="'+(type==='zig'?p:c)+'" stroke="#071622" stroke-width=".55" d="M16 2Q21 0 26 2V5Q21 10 16 5Z"/><path d="M13 5v28h16V5" fill="none" stroke="#07162277" stroke-width=".65"/></g></svg>'
+ const [body,mark,sleeve,band,kind]=Cup.silks[h.silk],cut=Cup.silkCut;
+ // One horse can appear in the list, the result and a dialog at once.
+ const id='kit'+(silk.serial=(silk.serial||0)+1),collar=kind==='zig'?mark:body;
+ const torso='M39 6Q50 9 61 6L76 11Q79 23 76 33L74 54Q74 61 76 68L74 77Q50 81 26 77L24 68Q26 61 26 54L24 33Q21 23 24 11Z';
+ const arm='M25 10.6C17 12.6 13 15 11.6 22L6.6 44Q4.8 50 3 64L1.7 71.5L14.8 75L17 68L23 47L28 30Z';
+ const polygon=points=>'<polygon points="'+points.map(p=>p.join(',')).join(' ')+'"/>';
+ let motif='';
+ if(kind==='cross'||kind==='sash'){
+   motif=polygon(cut.diagonal);
+   if(kind==='cross')motif+=polygon(cut.diagonal.map(([x,y])=>[100-x,y]))
+ }else if(kind==='dots'){
+   for(const y of cut.dots)for(const x of [28,72])
+     motif+='<ellipse cx="'+x+'" cy="'+y+'" rx="12.8" ry="9.25"/>'
+ }else if(kind==='zig')motif=polygon(cut.teeth);
+ else if(kind==='stripe'){
+   for(const x of cut.columns)motif+='<rect x="'+(x-7.5)+'" width="15" height="100"/>'
+ }else for(const [a,b] of cut.bands[kind]||[])motif+='<rect y="'+a+'" width="100" height="'+(b-a)+'"/>';
+ // Project the outward half of the round sleeve onto the laid-flat shirt.
+ let trim='';
+ if(h.silk===2){
+   for(const [a,b] of cut.sleeveStripes.slice(0,2)){
+     const line=t=>{
+       const f=.5-.5*Math.cos(2*Math.PI*t);
+       return [[14+14*f,11-3*f],[6.6+16*f,44+4*f],[2+13*f,71.5+3.5*f]]
+     };
+     trim+=polygon([...line(a),...line(b).reverse()])
+   }
+ }else if(kind==='zig')trim='<path d="M7 8H30V27L24 24L18 33L13 23L7 28Z"/>';
+ else for(const [a,b] of Cup.silkRings[h.silk]){
+   const line=v=>[[9-14*v,10+61*v],[33-14*v,16+61*v]];
+   trim+=polygon([...line(a),...line(b).reverse()])
+ }
+ const outline='fill="none" stroke="#07142a" stroke-opacity=".72" stroke-width="1.35"';
+ const side=`<g clip-path="url(#${id}a)">
+   <path d="${arm}" fill="${sleeve}"/><g fill="${band}">${trim}</g>
+   <path fill="#fff" opacity=".19" d="M20 12L6 66 9 42 12 18Z"/>
+   <path fill="#00112b" opacity=".22" d="M25 20L15 49 20 46 12 73 22 75 29 23Z"/>
+   <path fill="#071329" opacity=".22" d="M1 64L19 69V77H1Z"/>
+   </g><path d="${arm}" ${outline}/>`;
+ return `<svg class="silk" viewBox="0 0 100 82" aria-hidden="true"><defs>
+   <clipPath id="${id}a"><path d="${arm}"/></clipPath>
+   <clipPath id="${id}b"><path d="${torso}"/></clipPath>
+   <linearGradient id="${id}s"><stop stop-color="#000d24" stop-opacity=".23"/><stop offset=".18" stop-color="#fff" stop-opacity=".07"/><stop offset=".54" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#001033" stop-opacity=".065"/><stop offset="1" stop-color="#001033" stop-opacity=".28"/></linearGradient>
+   </defs><g stroke="none" stroke-linejoin="round">
+   ${side}<g transform="translate(100) scale(-1 1)">${side}</g>
+   <g clip-path="url(#${id}b)"><path d="${torso}" fill="${body}"/>
+   <g transform="translate(23 6) scale(.54 .74)" fill="${mark}">${motif}</g>
+   <path d="${torso}" fill="url(#${id}s)"/>
+   <path fill="#061432" opacity=".19" d="M22 60L37 65 25 63 24 71Q50 76 76 71L74 65 63 68 78 62V82H22Z"/>
+   <path d="M29 12L40 8Q50 18 60 8L71 12Q59 11 50 18Q41 11 29 12" fill="#fff" opacity=".18"/>
+   </g><path d="${torso}" ${outline}/>
+   <path d="M39 3Q50-.6 61 3V8Q50 18 39 8Z" fill="${collar}" stroke="#07142a" stroke-width="1.4"/>
+   <path d="M39 3Q50 0 61 3Q50 11 39 3Z" fill="#10182b"/>
+   <path d="M40 4Q50 12 60 4" stroke="#fff" stroke-opacity=".52" stroke-width="1.2" fill="none"/>
+   </g></svg>`
 }
 const bios=[
  [
