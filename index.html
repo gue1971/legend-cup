@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="108">
+<html lang="ja" data-version="109">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9400,20 +9400,19 @@ const View=(()=>{
    const rear=Cup.course.right?standHeight(group,z,65,10):standHeight(group,z,72,13);
    return {front,lower:Math.max(front,standHeight(group,z,51,7),rear)}
  }
- // Let the low end of the tilt control glide over the seated rows.
- // Keep the aim point, azimuth, zoom range and normal elevation intact.
+ // At the break the outside runners can be close to the rail. Even a
+ // level drone at full zoom must clear them before it can look down.
  function clearDrone(eye,target,group){
    const z=eye[2]-Cup.R;
    if(z<=30||eye[2]<=target[2])return;
-   // Fade out beyond the ends of the home straight, away from the stands.
+   // Don't start releasing the lens while the end blocks are still in view.
    const beyond=Math.max(0,Math.min(eye[0],target[0]),-Math.max(eye[0],target[0]))-Cup.STR/2;
-   if(beyond>=55)return;
+   if(beyond>=120)return;
    const range=Math.hypot(eye[0]-target[0],eye[2]-target[2]);
    const low=target[1]+range*tan(.04),normal=target[1]+range*tan(.24);
-   if(eye[1]>=normal)return;
    const floor=banks(group,z).lower+.5;
-   const lift=Math.max(0,Math.min(floor,normal)-low)*ease(30,37,z)*(1-ease(30,55,beyond));
-   eye[1]+=lift*clamp((normal-eye[1])/(normal-low))
+   const lift=Math.max(0,Math.min(floor,normal)-low)*clamp((normal-eye[1])/(normal-low));
+   eye[1]+=Math.max(lift,floor-eye[1])*ease(30,37,z)*(1-ease(80,120,beyond))
  }
  // A drone can fly over the spectators or through the upper building.
  // Only remove tiers that can get between the lens and the field.
@@ -9554,6 +9553,9 @@ const View=(()=>{
        for(let i=0;i<s.seatCount;i+=96){
          const start=s.seatStart+i,count=Math.min(96,s.seatCount-i),box=bounds(seats,8,start,count);
          box[0]-=1;box[2]-=1;box[3]+=1;box[4]+=3;box[5]+=1;
+         for(let k=0;k<3;k++){
+           s.box[k]=Math.min(s.box[k],box[k]);s.box[k+3]=Math.max(s.box[k+3],box[k+3])
+         }
          s.blocks.push({start,count,box})
        }
      }
@@ -9665,7 +9667,7 @@ const View=(()=>{
        env.draw(s.first,s.count);
      // The narrow infield feed only needs the low-detail terrace and
      // only when the screen itself is visible and due for a refresh.
-     if(cam.terrace&&standView(cam,group)==='front'){
+     if(standView(cam,group)!=='none'){
        const planes=frustum(eye,forward,across,up,sx,sx*vw/vh);
        for(const s of sections)if(s.grandstand&&inFrame(planes,s.box)){
          env.draw(s.first,s.front.count);
@@ -9807,9 +9809,12 @@ const View=(()=>{
      env.bind();
      for(let s of sections){
        if(s.outerPost&&lineView)continue;
-       if(s.grandstand&&stand==='none')continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
-       if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
+       // A distant stand can fill the horizon from the Tokyo chute. Its
+       // centre and the generic far cutoff cannot tell which rows are visible.
+       if(s.grandstand){
+         if(stand==='none'||!inFrame(planes,s.box))continue
+       }else if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
        // The depth cut for foreground obstacles would slice the hedge open
        // even when looking down the rail from the track side.
        const inside=s.hedge&&dot(sub(eye,s.hedge),sub(s.pos,s.hedge))<=0;
@@ -9817,8 +9822,8 @@ const View=(()=>{
        // oblique shot, even when the whole apron is clear of the runners.
        const visible=s.grandstand&&stand!=='full'?s[stand]:s;
        gl.uniform2f(scene.u.clearView,s.grandstand||inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
-       if(visible.count&&(!s.box||inFrame(planes,s.box)))env.draw(s.first,visible.count);
-       if(visible.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
+       if(visible.count&&(s.grandstand||!s.box||inFrame(planes,s.box)))env.draw(s.first,visible.count);
+       if(visible.seatCount){
          crowd[z<136?1:0](s,planes,visible.seatCount);
          env.bind()
        }
@@ -9982,6 +9987,8 @@ const View=(()=>{
      return frameBounds(eye,middle,corners,.937,screen?.92:aspect>2?.49:.62)
    }
    const venue=Cup.course,screen=mode==='vision',straight=D-home;
+   const firstPass=d<straight-venue.LAP/2;
+   const terrace=aspect>=(firstPass?1.5:1.14)?'front':'lower';
    // Continuous bearing relative to travel. Keep the first and final
    // passages through the home turn distinct, even across the lap wrap.
    function broadcastYaw(){
@@ -10016,7 +10023,7 @@ const View=(()=>{
        const fit=Math.min(1,aspect*(base.shot==='start'?.575:1.09));
        const crop=look(eye,target,5.6*fit/Math.min(1,aspect));
        const cam=blendShot(base,crop,amount);
-       return {...cam,shot:base.shot,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
+       return homeCrowd({...cam,shot:base.shot,telephoto:true,hideStand:cam.eye[2]>Cup.R+36})
      }
    }
    const emperor=venue.round===0;
@@ -10029,9 +10036,9 @@ const View=(()=>{
        const yaw=emperor?1.04-3.5*ease(4,157,d)-.68*ease(157,244,d):broadcastYaw();
        const pack=packCamera(false,yaw);
        start=d<36?blendShot(breakView(yaw,68,7.4),pack,ease(2,36,d)):pack;
-       if(!handoff)return {...start,telephoto:true,hideStand:start.eye[2]>Cup.R+36}
+       if(!handoff)return homeCrowd({...start,telephoto:true,hideStand:start.eye[2]>Cup.R+36})
      }
-     if(!commentary)return start||homeCrowd(packCamera(true));
+     if(!commentary)return homeCrowd(start||packCamera(true));
      // Alternate low trackside, three-quarter and elevated shots as the
      // caller moves through the field. Keep the subject in frame on every cut.
      const progress=clamp(d/D),subject=commentary||first;
@@ -10069,18 +10076,24 @@ const View=(()=>{
      if(finish)cam=blendShot(cam,packCamera(true),finish);
      return homeCrowd({...cam,shot:'commentary',telephoto:true,hideStand:cam.eye[2]>Cup.R+36})
    }
-   // Look over the real first row of the apron. Fit the runners first, then
-   // lower the lens and reserve a small foreground strip for spectators.
+   // The grandstand is fixed in world space. Keep the same bank and
+   // clearance on every pass, including the opening shot and the run-out.
+   function terraceFloor(z){
+     return (terrace==='front'?standHeight(group,z,37.8,5.1):banks(group,z).lower)+.25
+   }
    function homeCrowd(cam){
      const {eye,target}=cam,z=eye[2]-Cup.R;
-     if(d<straight-50||d>=D+40||z<37||eye[2]<=target[2])return cam;
-     // Clearance is required for the entire pan, even while the amount of
-     // foreground is still fading in. Blending the minimum height let the
-     // lens dip below the first row and culled every bank for several frames.
-     cam.terrace=aspect>=1.14?'front':'lower';
-     const floor=(cam.terrace==='front'?standHeight(group,z,37.8,5.1):banks(group,z).lower)+.25;
+     if(z<37||eye[2]<=target[2])return cam;
+     cam.terrace=terrace;
+     const floor=terraceFloor(z);
      eye[1]=Math.max(eye[1],floor);
-     const amount=ease(straight,straight+home*.36,d)*ease(48,76,z)*(1-ease(D+5,D+40,d));
+     // A compact field needs a little more room below it on both passes.
+     // Preserve the caller's close-up on individual horses on lap one.
+     const along=d+venue.START;
+     const framing=firstPass&&mode!=='auto'?
+       ease(-35,45,along)*(1-ease(venue.STR-40,venue.STR+45,along)):
+       ease(straight,straight+home*.36,d)*(1-ease(D+5,D+40,d));
+     const amount=framing*ease(48,76,z);
      if(!amount)return cam;
      const near=(z-38.45)/(eye[2]-target[2]);
      if(!(near>0&&near<1))return cam;
@@ -10134,7 +10147,16 @@ const View=(()=>{
        const finish=ease(D-58,D-3,d)*(1-ease(D+4,D+40,d));
        const a=track(mid)[3]+yaw-.16*finish;
        const rise=8+10*ease(straight,D-30,d)+(live?3:0)+(live?2:5)*finish;
-       const eye=add(center,[96*sin(a),rise,96*cos(a)]);
+       // The field is longer on the first pass. Look over the apron rather
+       // than through the back of the seating deck on a tall display.
+       const approach=firstPass&&!screen?ease(38,100,center[2]-Cup.R+96*cos(a)):0;
+       const range=96-33*approach*(1-ease(.5,1.14,aspect));
+       const lift=approach*(10-4*ease(1.3,2.2,aspect));
+       const eye=add(center,[range*sin(a),rise+lift,range*cos(a)]);
+       // Fit the whole field from the corrected height, especially when
+       // the outside stalls are still spread across the course on lap one.
+       const z=eye[2]-Cup.R;
+       if(z>=37&&eye[2]>center[2])eye[1]=Math.max(eye[1],terraceFloor(z));
        const points=field.flatMap(s=>[-3.7,.63].flatMap(x=>[-.55,.55].flatMap(side=>
          [0,2.76].map(h=>pt(s.d+x,s.l+side,h)))));
        const pack=frameBounds(eye,center,points,.93,screen?.89:.62,screen?.025:.047);
@@ -10156,7 +10178,7 @@ const View=(()=>{
        if(d>=36)return homeCrowd(pack);
        const start=breakView(broadcastYaw(),68,7.4);
        const cam=blendShot(start,pack,ease(2,36,d));
-       return {...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
+       return homeCrowd({...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36})
      }
      case 'patrol':
      case 'pan':{
