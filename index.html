@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="106">
+<html lang="ja" data-version="107">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8062,7 +8062,11 @@ const Tokyo=(()=>{
    }
    shape([[0,near?.75:.02,0,.236,.168,near?fabric:'#41434e'],
      [0,1.305,0,near?.26:.34,.196,fabric],[0,1.457,0,.089,.09,'#b1b3bb']],true);
-   shape([[0,1.402,-.02,.077,.085,skin],[0,1.589,-.032,.151,.164,skin],
+   // The broadcast sees the backs of nearby heads just above the rail.
+   if(near)shape([[0,1.402,-.02,.077,.085,skin],[0,1.53,-.036,.123,.132,skin],
+     [0,1.577,-.022,.147,.153,hair],[0,1.674,-.014,.14,.151,hair],
+     [0,1.726,-.014,.09,.11,hair],[0,1.746,-.014,0,0,hair]]);
+   else shape([[0,1.402,-.02,.077,.085,skin],[0,1.589,-.032,.151,.164,skin],
      [0,1.664,-.014,.148,.154,hair],[0,1.746,-.014,0,0,hair]]);
    return g
  }
@@ -9310,7 +9314,7 @@ const View=(()=>{
  precision highp sampler2D;
  in vec2 uv;
  uniform sampler2D sceneRGB,sceneZ;
- uniform float focal,aperture,nearClip;
+ uniform float focal,aperture,nearClip,foreground;
  uniform vec2 pixel;
  out vec4 outCol;
  void main(){
@@ -9318,9 +9322,12 @@ const View=(()=>{
    float z=texture(sceneZ,p).r;
    float d=nearClip/max(.00001,1.+nearClip/1900.-z);
    vec3 col=texture(sceneRGB,p).rgb;
-   float strength=aperture*smoothstep(focal,focal+28.,d);
+   // Use the same four taps for a soft, slightly streaked foreground.
+   // The nearest runner sets the focus limit, including on oblique pans.
+   float front=1.-smoothstep(foreground-6.,foreground,d);
+   float strength=max(.74*front,aperture*smoothstep(focal,focal+28.,d));
    if(strength>.001){
-     vec2 tap=pixel*.667;
+     vec2 tap=pixel*(vec2(.667)+front*vec2(.55,.08));
      vec3 soft=(texture(sceneRGB,p+tap).rgb+texture(sceneRGB,p-tap).rgb+
                 texture(sceneRGB,p+vec2(tap.x,-tap.y)).rgb+
                 texture(sceneRGB,p+vec2(-tap.x,tap.y)).rgb)*.25;
@@ -9420,7 +9427,7 @@ const View=(()=>{
    if(z<37)return top;
    const {front,lower}=banks(group,z);
    if(eye[1]<front)return 'none';
-   if(eye[1]<lower)return 'front';
+   if(cam.terrace==='front'||eye[1]<lower)return 'front';
    if(z>=62&&eye[1]<standHeight(group,z,63,roof-1))return 'lower';
    return top
  }
@@ -9475,7 +9482,7 @@ const View=(()=>{
      gl.linkProgram(p);
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
      const u={};
-     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','finishStrip','cloud','sheet','wear','railCue','flash','stripWidth','beacon','sceneRGB','sceneZ','focal','aperture','nearClip','pixel','video','raceTime','clearView'])u[k]=gl.getUniformLocation(p,k);
+     for(let k of ['eye','forward','rightV','upV','plane','lens','shadow','finishStrip','cloud','sheet','wear','railCue','flash','stripWidth','beacon','sceneRGB','sceneZ','focal','aperture','foreground','nearClip','pixel','video','raceTime','clearView'])u[k]=gl.getUniformLocation(p,k);
      return {p,u}
    }
    let scene=program(vert,frag),sky=program(skyV,skyF);
@@ -9508,13 +9515,14 @@ const View=(()=>{
      if(cam.shot==='box'&&(cam.gateClose||cam.fov<8))return Math.min(8,Math.hypot(...sub(cam.target,cam.eye))*.024);
      return cam.telephoto&&cam.shot!=='box'?1.4:clamp((cam.eye[1]-8)*.024,.06,8)
    }
-   function develop(cam){
+   function develop(cam,nearest){
      if(!rt)return;
      const u=lens.u,[dist,strength]=optics(cam);
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(lens.p);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depth);gl.uniform1i(u.sceneZ,1);
      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,picture);gl.uniform1i(u.sceneRGB,0);
      gl.uniform1f(u.nearClip,nearClip(cam));gl.uniform1f(u.focal,dist);gl.uniform1f(u.aperture,strength);
+     gl.uniform1f(u.foreground,cam.terrace&&Number.isFinite(nearest)?nearest-6:0);
      gl.uniform2f(u.pixel,1/targetW,1/targetH);
      gl.drawArrays(gl.TRIANGLES,0,3);
      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
@@ -9591,7 +9599,7 @@ const View=(()=>{
    }
    const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
    // The infield camera shares the live runner buffers. Its render target
-   // contains track geometry, runners and starting stalls, never the board itself.
+   // contains track geometry, runners, stalls and the apron, never the board itself.
    const video=gl.createTexture(),feed=gl.createFramebuffer(),vw=1024,vh=192;
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,video);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,vw,vh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -9655,6 +9663,16 @@ const View=(()=>{
      env.bind();
      for(const s of sections)if(s.winningPost||s.trackBed&&(s.radius>100||Math.hypot(...sub(s.pos,target))<78))
        env.draw(s.first,s.count);
+     // The narrow infield feed only needs the low-detail terrace and
+     // only when the screen itself is visible and due for a refresh.
+     if(cam.terrace&&standView(cam,group)==='front'){
+       const planes=frustum(eye,forward,across,up,sx,sx*vw/vh);
+       for(const s of sections)if(s.grandstand&&inFrame(planes,s.box)){
+         env.draw(s.first,s.front.count);
+         crowd[0](s,planes,s.front.seatCount);
+         env.bind()
+       }
+     }
      if(hasGate){gateBatch.bind();gateBatch.draw()}
      drawField(shadowPlane(first),skip,moving.count-skip);
      gl.bindFramebuffer(gl.FRAMEBUFFER,rt);
@@ -9704,7 +9722,7 @@ const View=(()=>{
      moving.clear();
      // A rider's first-person mesh omits the rider and legs. Put this
      // partial mesh first so the board can skip it and use the whole horse.
-     let partial=0;
+     let partial=0,nearest=Infinity;
      const visibleHorses=new Set();
      const ordered=own==null?group:[...group].sort((a,b)=>(b.e.i===own)-(a.e.i===own));
      for(let s of ordered){
@@ -9714,6 +9732,7 @@ const View=(()=>{
        const distance=Math.hypot(...d);
        const chasing=cam.shot==='victory'&&s.e.place>1&&!s.e.victory&&!s.e.standSide;
        if(runnerVisible(planes,s,groundPlane,chasing)){
+         nearest=Math.min(nearest,z);
          if(s.e.i!==own)visibleHorses.add(s);
          const start=moving.n;
          Runners.horse(moving,s,t,distance*(cam.telephoto?Math.min(1,3/sy):1),s.e.i===own);
@@ -9808,7 +9827,12 @@ const View=(()=>{
      if(hasGate&&inFrame(planes,gateBox)){gateBatch.bind();gateBatch.draw()}
      if(props.count){details.upload();details.draw()}
      drawField(groundPlane,0,mainCount);
-     develop(cam);
+     // Keep the outside finish arch in focus as it enters the shot.
+     if(cam.terrace&&pace>Cup.course.D-55){
+       const arch=dot(sub(track(Cup.course.D,33),eye),forward);
+       nearest=Math.min(nearest,arch+3+32*(1-ease(Cup.course.D-55,Cup.course.D-25,pace)))
+     }
+     develop(cam,nearest);
      const project=p=>{
        let d=sub(p,eye),z=dot(d,forward);
        return z<.1?null:[w*(.5+.5*sx*dot(d,rightV)/z),h*(.5-.5*sy*dot(d,upV)/z)]
@@ -9964,8 +9988,10 @@ const View=(()=>{
      const phase=venue.phase(d),half=venue.LAP/2;
      if(d>=straight-(half-venue.STR)){
        const entry=venue.right?1.24:1.31;
-       return PI-(PI-entry)*ease(straight-(venue.right?208:230),straight+4,d)
-         -entry*ease(straight+5,D-15,d)
+       // Come alongside the field while there is still room to see the
+       // terrace in perspective, then pan more gently towards the post.
+       const pan=.47*ease(straight-8,straight+home*.46,d)+.53*ease(straight+5,D-15,d);
+       return PI-(PI-entry)*ease(straight-(venue.right?208:230),straight+4,d)-entry*pan
      }
      if(venue.round===0)return 2.1+(PI+.53-2.1)*ease(4,87,d)-.53*ease(87,225,d);
      if(venue.right&&d< -venue.START)
@@ -10005,7 +10031,7 @@ const View=(()=>{
        start=d<36?blendShot(breakView(yaw,68,7.4),pack,ease(2,36,d)):pack;
        if(!handoff)return {...start,telephoto:true,hideStand:start.eye[2]>Cup.R+36}
      }
-     if(!commentary)return start||packCamera(true);
+     if(!commentary)return start||homeCrowd(packCamera(true));
      // Alternate low trackside, three-quarter and elevated shots as the
      // caller moves through the field. Keep the subject in frame on every cut.
      const progress=clamp(d/D),subject=commentary||first;
@@ -10041,7 +10067,35 @@ const View=(()=>{
      // Preserve the wide goal framing and both finish posts.
      const finish=ease(Math.min(straight-70,D-380),D-175,d);
      if(finish)cam=blendShot(cam,packCamera(true),finish);
-     return {...cam,shot:'commentary',telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
+     return homeCrowd({...cam,shot:'commentary',telephoto:true,hideStand:cam.eye[2]>Cup.R+36})
+   }
+   // Look over the real first row of the apron. Fit the runners first, then
+   // lower the lens and reserve a small foreground strip for spectators.
+   function homeCrowd(cam){
+     const {eye,target}=cam,z=eye[2]-Cup.R;
+     const amount=ease(straight,straight+home*.36,d)*ease(48,76,z)*(1-ease(D+5,D+40,d));
+     if(!amount)return cam;
+     const near=(z-38.45)/(eye[2]-target[2]);
+     if(!(near>0&&near<1))return cam;
+     const x=eye[0]+near*(target[0]-eye[0]);
+     const head=height(straight+Cup.STR/2+x)+1.8;
+     const range=Math.hypot(eye[0]-target[0],eye[2]-target[2]);
+     const fit=Math.min(1,aspect*1.09),lens=tan(cam.fov*PI/360)/fit;
+     const wanted=(head+near*(.88*range*lens-target[1]))/(1-near);
+     // Keep the same bank throughout the pan. The roofs over the lower
+     // entrances would otherwise pop in and out with each change of leader.
+     cam.terrace=aspect>=1.14?'front':'lower';
+     const floor=(cam.terrace==='front'?standHeight(group,z,37.8,5.1):banks(group,z).lower)+.25;
+     eye[1]+=(Math.max(floor,Math.min(eye[1],wanted))-eye[1])*amount;
+     // In a tight finish the safe sightline sets a lower limit on height.
+     // Keep a little more room under the horses rather than crossing it.
+     const pitch=Math.atan2(eye[1]-target[1],range);
+     const row=Math.atan2(eye[1]-head,near*range);
+     const down=clamp(row-pitch-Math.atan(.73*lens),0,(screen?.07:.16)*lens)*amount;
+     target[1]=eye[1]-range*tan(pitch+down);
+     const extra=clamp(tan(row-pitch-down)/.77-lens,0,(screen?2:.65)*lens);
+     cam.fov=Math.atan((lens+extra*amount)*fit)*360/PI;
+     return cam
    }
    // Interpolate the camera offset in polar coordinates and zoom in
    // projected metres. A linear eye blend would dive into the runners.
@@ -10096,7 +10150,7 @@ const View=(()=>{
      case 'vision':
      case 'turf':{
        const pack=packCamera();
-       if(d>=36)return pack;
+       if(d>=36)return homeCrowd(pack);
        const start=breakView(broadcastYaw(),68,7.4);
        const cam=blendShot(start,pack,ease(2,36,d));
        return {...cam,telephoto:true,hideStand:cam.eye[2]>Cup.R+36}
