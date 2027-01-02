@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="97">
+<html lang="ja" data-version="98">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -884,7 +884,7 @@ body:has(#infield:not([hidden])) #tools,body:not([data-screen=race]) #highlight{
  #infield .visionWall .scoreFrame{font-size:min(2.05vw,4.1vh);box-shadow:none;flex:none}
  .visionWall .scoreFrame:has(.boardRow:nth-child(6)){font-size:min(1.9vw,3.7vh)!important}
 }
-#markMoment,#copyRace,#frameResult{font-size:13px;font-weight:700;background:#0b2229db;color:#ffe4a1;border:1px solid #e4c27e99;border-radius:20px;min-height:36px;padding:0 12px;white-space:nowrap}
+.devActions button,#copyRace,#frameResult{font-size:13px;font-weight:700;background:#0b2229db;color:#ffe4a1;border:1px solid #e4c27e99;border-radius:20px;min-height:36px;padding:0 12px;white-space:nowrap}
 .clean #markMoment{display:none}
 #live:has(:is(#horseList,#cameraList,#levels):not([hidden])){z-index:11}
 #finish header{gap:8px;flex-wrap:wrap;height:auto}
@@ -1030,7 +1030,8 @@ body[data-screen=finish] :is(#home,#lobby,#live,#art,#shade,#field){display:none
 #detail .frameSections{font-size:14px;gap:10px 20px;padding:14px 0}
 #detail .frameSections strong{font-size:13px}
 #buildVersion{font-size:13px;color:#ffe4a1;letter-spacing:.03em}
-#devMenu #markMoment{position:static;inset:auto;transform:none;display:block;width:100%;margin-bottom:7px;border-radius:5px}
+#devMenu .devActions{display:flex;gap:4px;margin-bottom:7px}
+#devMenu .devActions button{flex:1;border-radius:5px}
 #checkViews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #checkViews button{min-height:34px;padding:3px;font-size:12px;border:1px solid #ffffff43;border-radius:4px;background:#304653;color:#fff}
 #live:has(#infield:not([hidden])) #hud{z-index:8;pointer-events:none}
@@ -1251,7 +1252,6 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   <button id="continueRoad" hidden></button><div class="links">
    <button id="roster"><svg viewBox="0 0 24 24"><path d="M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3zM12 6v15"/></svg>出走馬紹介</button>
    <button id="history"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 6v5h5M12 8v5l3 2"/></svg>観戦記録</button>
-   <button id="perform"><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v6m-5 1h10"/></svg>勝利演出</button>
   </div>
  </div>
 </main>
@@ -1326,7 +1326,10 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
  </div>
  <div id="devMenu" hidden>
   <div class="devHeading">LEGEND CUP<span id="frameStats" title="直近の描画速度と解像度の比率">計測中</span><b id="buildVersion"></b></div>
-  <button id="markMoment" title="実況や位置を記録">ここを記録</button>
+  <div class="devActions">
+   <button id="markMoment" title="実況や位置を記録">ここを記録</button>
+   <button id="perform">勝利演出</button>
+  </div>
   <div id="checkViews"></div>
   <div id="frameSections" class="frameSections" aria-label="場面別の平均FPS"></div>
  </div>
@@ -11850,8 +11853,7 @@ const Performances=(()=>{
    function close(){
      play(false);drag=null;race=winner=null;Cup.useCourse(prior);
      $('tools').before($('field'));leave();
-     if(location.hash.startsWith('#performance'))history.replaceState(null,'',location.pathname+location.search);
-     $('perform').focus()
+     if(location.hash.startsWith('#performance'))history.replaceState(null,'',location.pathname+location.search)
    }
    $('pcBack').onclick=close;
    $('pcPrev').onclick=()=>select(index-1);
@@ -13639,7 +13641,7 @@ field.addEventListener('pointerup',e=>{
 });
 field.addEventListener('pointercancel',()=>drag=null);
 field.addEventListener('wheel',e=>{
- if(!orbitShot(mode)&&mode!=='box')return;e.preventDefault();zoomTo(zoom*Math.exp(e.deltaY*.0025))
+ if(page!=='race'||!orbitShot(mode)&&mode!=='box')return;e.preventDefault();zoomTo(zoom*Math.exp(e.deltaY*.0025))
 },{passive:false});
 // Touch and mouse share the same explicit free-camera controls.
 const padStops=[];
@@ -13779,23 +13781,38 @@ window.addEventListener('keydown',e=>{
    default:if(/^[0-9]$/.test(key))setCamera(['hind','auto','standard','chase','rider','aerial','line','stand','study','face'][Number(key)])
  }
 });
-let viewer;
-function showPerformances(){
- if(page!=='title'&&page!=='performances')return;
+let viewer,pausedBeforeViewer=null;
+function leavePerformances(){
+ if(pausedBeforeViewer===null){
+   home();$('start').focus();return
+ }
+ navigate('race');
+ prev=performance.now();
+ pause(pausedBeforeViewer);
+ pausedBeforeViewer=null;
+ $('flag').focus({preventScroll:true})
+}
+function showPerformances(hash){
  try{
    if(!renderer)renderer=View.init(field);
-   if(!viewer)viewer=Performances.viewer($,()=>renderer,home);
+   if(!viewer)viewer=Performances.viewer($,()=>renderer,leavePerformances);
+   if(page==='race'){
+     pausedBeforeViewer=paused;
+     cancelPad();cancelDial();pause(true)
+   }
+   $('pcBack').textContent=pausedBeforeViewer===null?'‹ タイトル':'‹ レースに戻る';
    navigate('performances');
-   viewer.open(window.location.hash)
+   viewer.open(hash)
  }catch(error){
    if(page==='performances')viewer.close();
    showDialog('<h2>勝利演出を開始できません</h2><p id="pcFailure"></p>');
    $('pcFailure').textContent=error.message
  }
 }
-$('perform').onclick=showPerformances;
+$('perform').onclick=()=>showPerformances('#performance');
 function checkPerformanceLink(){
- if(/^#performance(?:\/|$)/.test(window.location?.hash))showPerformances();
+ if(page!=='title'&&page!=='performances')return;
+ if(/^#performance(?:\/|$)/.test(window.location?.hash))showPerformances(window.location.hash);
  else if(page==='performances')viewer.close()
 }
 window.addEventListener('hashchange',checkPerformanceLink);
