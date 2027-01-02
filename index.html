@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="109">
+<html lang="ja" data-version="110">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -5079,10 +5079,14 @@ const Runners=(()=>{
      }
    }
  }
+ // Art direction for the game, not a record of personal equipment.
+ // Use one dark elastic across both colours of a split cover.
+ const tonalBands=new Set(['北村宏司','福永祐一','四位洋文','R.ムーア','D.レーン','岩田康誠']);
  // Shared rim, crown and peak in head coordinates. The front clears the
  // eyebrows, while the sides sit just above the ears and wrap down the nape.
  function racingCap(g,at,p,e,detailed,study,blueTrim){
    const width=.001*p.width+.023,cap=rgb(e.cap),liner=rgb('#201e22');
+   const band=!e.splitCap&&tonalBands.has(e.h.jockey?.name)?5.375:5.25;
    const trim=blueTrim?rgb('#569ce4'):mix(cap,liner,.24);
    const n=study?64:detailed?32:e.splitCap?16:12;
    const hem=x=>.019+.009*x+.002*x*x;
@@ -5105,7 +5109,11 @@ const Runners=(()=>{
        const [r,h,ny,shade]=rings[i],s=Math.sqrt(1-ny*ny);
        for(let k=0;k<2;k++){
          const x=k?x1:x0,z=k?z1:z0;
-           g.vertex(at(-.006+.124*r*x,hem(x*r)+h,width*r*z),[x*s-.073*ny,ny,z*s],shade||cloth)
+         // Local metres from the crown centre and hem. Both sides share
+         // one continuous band even on a split cover or the distant mesh.
+         const forward=.124*r*x;
+         g.vertex(at(-.006+forward,hem(x*r)+h,width*r*z),[x*s-.073*ny,ny,z*s],
+           shade||cloth,forward,h,band)
        }
        const v=g.n;
        if(i)g.face(v-4,v-3,v-1,v-2)
@@ -9229,6 +9237,19 @@ const View=(()=>{
      vec4 foliage=texture(sheet,tex.xy);
      if(foliage.a<.44)discard;
      col=C*foliage.rgb;
+   }else if(tex.z>5.125){
+     // Helmet elastic. Follow the peak, curve up at the temples and
+     // cross the back of the crown. Filter the width at broadcast scale.
+     float base=tex.y-.016;
+     float side=(tex.x+.48*base+.009)*.90;
+     float join=max(.021-abs(base-side),0.);
+     float d=min(base,side)-join*join/.084;
+     float aa=max(.00025,.5*fwidth(d));
+     float halfBand=.005;
+     float strap=clamp((halfBand+aa-abs(d))/(2.*aa),0.,min(1.,halfBand/aa));
+     float rim=1.-smoothstep(.0002,.002+aa,abs(d-halfBand+.0012));
+     vec3 rubber=tex.z>5.31?C*.73:vec3(.105,.098,.116);
+     col=mix(col,(rubber+.09*rim)*lit,strap);
    }else if(tex.z>4.5){
      vec3 fabric=texture(sheet,tex.xy).rgb;
      float weave=1.+.025*sin(tex.x*12566.)*sin(tex.y*15302.);
