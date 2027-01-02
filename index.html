@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="104">
+<html lang="ja" data-version="105">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8252,6 +8252,9 @@ const Tokyo=(()=>{
      const slab=(y,z,h,d,color)=>g.box(0,y,z,39,h,d,color);
      // One instance per person. Keep seats stable during camera changes.
      const seatStart=seats.length/8;
+     // In a view through the grandstand, stop at a complete tier.
+     // The concrete and the people on it share the same boundaries.
+     const tier=()=>({count:g.count-start,seatCount:seats.length/8-seatStart});
      const edge=Math.pow(Math.abs(2*j/(blocks-1)-1),3);
      function people(y,z,left,w,brightness,fill=.91,standing=false){
        const count=Math.floor(w/.61);
@@ -8337,6 +8340,7 @@ const Tokyo=(()=>{
        if(i===6)continue;
        people(base,38.45+i*.86,-19.45,38.9,1,i<3?.99:i<6?.86:.69,true)
      }
+     const front=tier();
      slab((floor-.5)/2,60,floor+.5,18,concrete);
      for(const dir of [-1,1]){
        g.box(11.35*dir,floor+.19,50.55,16,.44,.11,right?'#377385':'#556358');
@@ -8355,6 +8359,9 @@ const Tokyo=(()=>{
      deck(floor,51,lowerRows,rise,.99);
      const landing=floor+rise*(lowerRows-1);
      slab(landing-.3,face-1.5,.6,5,concrete);
+     // Include the exits and the spectators at each end with the lower bank.
+     if(j===0||j===blocks-1)sidePath();
+     const lower=tier();
      if(right)glass(landing,face-.82,10.1-landing,'#43545c');
      else{
        // Recessed concourse under the first cantilever.
@@ -8393,6 +8400,7 @@ const Tokyo=(()=>{
        balcony(32.53,68.5,0);glass(33.21,72.4,3,'#334452');
        slab(36.65,82,1.2,27,concrete)
      }
+     const open=tier();
      // Thin overhang, open skylight, paired webs and a continuous fascia.
      const lip=wing?57:right?50:37,slot=right||wing?0:9;
      slab(roof,(lip+slot+103)/2,.67,103-lip-slot,'#c5c9ca');
@@ -8427,7 +8435,7 @@ const Tokyo=(()=>{
          g.quad(edge(i,23.5),edge(i+1,23.5),[-19.5,23.5,82],[-19.5,23.5,82],concrete,0,null,Y)
        }
      }
-     if(j===0||j===blocks-1){
+     function sidePath(){
        // Return the rail along the side of the apron. Step down from the
        // seating bank into a clear exit before the first planted bed.
        const dir=j===0?-1:1,end=19.5*dir,ground=apron(end);
@@ -8496,7 +8504,7 @@ const Tokyo=(()=>{
      }
      g.pose();
      section([x,roof*.5,R+70],right&&j===0?65:49,start);
-     Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart})
+     Object.assign(sections.at(-1),{grandstand:true,seatStart,seatCount:seats.length/8-seatStart,front,lower,open})
    }
    const standsEnd=g.count;
    const boardZ=R-86;
@@ -9374,6 +9382,52 @@ const View=(()=>{
    }
    return true
  }
+ // Minimum lens height for a clear line from every runner's outside
+ // shoulder to the top of a bank. Z is measured from the inside rail.
+ function standHeight(group,z,edge,top){
+   let floor=0;
+   for(const s of group){
+     const lane=Math.min(34,s.pos[2]-Cup.R+1.8);
+     floor=Math.max(floor,top+(z-edge)*(top-s.pos[1])/(edge-lane))
+   }
+   return floor
+ }
+ function banks(group,z){
+   const front=standHeight(group,z,37.8,5.1);
+   const rear=Cup.course.right?standHeight(group,z,65,10):standHeight(group,z,72,13);
+   return {front,lower:Math.max(front,standHeight(group,z,51,7),rear)}
+ }
+ // Let the low end of the tilt control glide over the seated rows.
+ // Keep the aim point, azimuth, zoom range and normal elevation intact.
+ function clearDrone(eye,target,group){
+   const z=eye[2]-Cup.R;
+   if(z<=30||eye[2]<=target[2])return;
+   // Fade out beyond the ends of the home straight, away from the stands.
+   const beyond=Math.max(0,Math.min(eye[0],target[0]),-Math.max(eye[0],target[0]))-Cup.STR/2;
+   if(beyond>=55)return;
+   const range=Math.hypot(eye[0]-target[0],eye[2]-target[2]);
+   const low=target[1]+range*tan(.04),normal=target[1]+range*tan(.24);
+   if(eye[1]>=normal)return;
+   const floor=banks(group,z).lower+.5;
+   const lift=Math.max(0,Math.min(floor,normal)-low)*ease(30,37,z)*(1-ease(30,55,beyond));
+   eye[1]+=lift*clamp((normal-eye[1])/(normal-low))
+ }
+ // A drone can fly over the spectators or through the upper building.
+ // Only remove tiers that can get between the lens and the field.
+ function standView(cam,group){
+   if(cam.shot==='line'||cam.shot==='photo')return 'none';
+   const {eye}=cam,z=eye[2]-Cup.R;
+   const orbit=cam.shot==='standard'||cam.shot==='follow';
+   if(!orbit&&!cam.hideStand)return 'full';
+   const roof=Cup.course.right?30:40;
+   const top=eye[1]>roof-2&&z>37-.55*(eye[1]-roof)?'open':'full';
+   if(z<37)return top;
+   const {front,lower}=banks(group,z);
+   if(eye[1]<front)return 'none';
+   if(eye[1]<lower)return 'front';
+   if(z>=62&&eye[1]<standHeight(group,z,63,roof-1))return 'lower';
+   return top
+ }
  // Derive bounds from actual static vertices once per course. Seat groups
  // include the full reach of a cheering spectator, even at the back row.
  function bounds(data,stride,start,count,indices){
@@ -9506,7 +9560,7 @@ const View=(()=>{
      for(const k of [4,5]){
        gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)
      }
-     return (section,planes)=>{
+     return (section,planes,seatsVisible)=>{
        // Merge consecutive visible blocks to keep draw calls bounded.
        let start=0,count=0;
        person.bind();gl.bindBuffer(gl.ARRAY_BUFFER,seatBuffer);
@@ -9516,10 +9570,12 @@ const View=(()=>{
          gl.drawElementsInstanced(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0,count);
          count=0
        }
+       const end=section.seatStart+seatsVisible;
        for(const block of section.blocks){
+         if(block.start>=end)break;
          if(!inFrame(planes,block.box)){flush();continue}
          if(!count)start=block.start;
-         count+=block.count
+         count+=Math.min(block.count,end-block.start)
        }
        flush()
      }
@@ -9728,6 +9784,7 @@ const View=(()=>{
      gl.uniform1i(scene.u.video,2);
      // Only scenery in front of the field. Keep the turf and the infield backdrop.
      const lineView=cam.shot==='photo'||cam.shot==='line';
+     const stand=standView(cam,group);
      const broadcast=(cam.telephoto&&cam.shot!=='box')||['pan','standard','tower','start'].includes(cam.shot);
      const orbit=cam.shot==='follow'||cam.shot==='standard';
      const depth=Math.hypot(...sub(target,eye));
@@ -9735,16 +9792,19 @@ const View=(()=>{
      env.bind();
      for(let s of sections){
        if(s.outerPost&&lineView)continue;
-       if(s.grandstand&&(cam.hideStand||lineView))continue;
+       if(s.grandstand&&stand==='none')continue;
        const to=sub(s.pos,eye),z=dot(to,forward);
        if(z<-s.radius||z>760+s.radius||Math.abs(dot(to,rightV))>Math.max(z,0)/sx+s.radius*1.6)continue;
        // The depth cut for foreground obstacles would slice the hedge open
        // even when looking down the rail from the track side.
        const inside=s.hedge&&dot(sub(eye,s.hedge),sub(s.pos,s.hedge))<=0;
-       gl.uniform2f(scene.u.clearView,inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
-       if(s.count&&(!s.box||inFrame(planes,s.box)))env.draw(s.first,s.count);
-       if(s.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
-         crowd[z<136?1:0](s,planes);
+       // The general foreground cut would slice across the rows in an
+       // oblique shot, even when the whole apron is clear of the runners.
+       const visible=s.grandstand&&stand!=='full'?s[stand]:s;
+       gl.uniform2f(scene.u.clearView,s.grandstand||inside||s.trackBed||s.distanceMarkers||s.winningPost||s.finishStripe?0:orbit?depth*.9:broadcast?depth*.84:0,orbit?-1:clearHeight);
+       if(visible.count&&(!s.box||inFrame(planes,s.box)))env.draw(s.first,visible.count);
+       if(visible.seatCount&&Math.abs(dot(to,upV))<=Math.max(z,0)/sy+65){
+         crowd[z<136?1:0](s,planes,visible.seatCount);
          env.bind()
        }
      }
@@ -10343,9 +10403,11 @@ const View=(()=>{
          const r=dist*zoom*(1-release)+range*release;
          const h=r*tan(tilt+Math.atan2(offset[1],dist)*(1-release)+.24*release);
          const eye=add(center,[r*sin(az),h,r*cos(az)]);
+         clearDrone(eye,center,group);
          return {...look(eye,center,start.fov+(31-start.fov)*release),hideStand:eye[2]>Cup.R+36}
        }
        const eye=add(target,[range*sin(angle),range*Math.tan(.24+tilt),range*cos(angle)]);
+       clearDrone(eye,target,group);
        return {...look(eye,target,31),hideStand:eye[2]>=Cup.R+36&&target[2]<eye[2]}
      }
      case 'follow':{
