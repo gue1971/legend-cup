@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" data-version="107">
+<html lang="ja" data-version="108">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10073,6 +10073,13 @@ const View=(()=>{
    // lower the lens and reserve a small foreground strip for spectators.
    function homeCrowd(cam){
      const {eye,target}=cam,z=eye[2]-Cup.R;
+     if(d<straight-50||d>=D+40||z<37||eye[2]<=target[2])return cam;
+     // Clearance is required for the entire pan, even while the amount of
+     // foreground is still fading in. Blending the minimum height let the
+     // lens dip below the first row and culled every bank for several frames.
+     cam.terrace=aspect>=1.14?'front':'lower';
+     const floor=(cam.terrace==='front'?standHeight(group,z,37.8,5.1):banks(group,z).lower)+.25;
+     eye[1]=Math.max(eye[1],floor);
      const amount=ease(straight,straight+home*.36,d)*ease(48,76,z)*(1-ease(D+5,D+40,d));
      if(!amount)return cam;
      const near=(z-38.45)/(eye[2]-target[2]);
@@ -10082,11 +10089,7 @@ const View=(()=>{
      const range=Math.hypot(eye[0]-target[0],eye[2]-target[2]);
      const fit=Math.min(1,aspect*1.09),lens=tan(cam.fov*PI/360)/fit;
      const wanted=(head+near*(.88*range*lens-target[1]))/(1-near);
-     // Keep the same bank throughout the pan. The roofs over the lower
-     // entrances would otherwise pop in and out with each change of leader.
-     cam.terrace=aspect>=1.14?'front':'lower';
-     const floor=(cam.terrace==='front'?standHeight(group,z,37.8,5.1):banks(group,z).lower)+.25;
-     eye[1]+=(Math.max(floor,Math.min(eye[1],wanted))-eye[1])*amount;
+     eye[1]+=(clamp(wanted,floor,eye[1])-eye[1])*amount;
      // In a tight finish the safe sightline sets a lower limit on height.
      // Keep a little more room under the horses rather than crossing it.
      const pitch=Math.atan2(eye[1]-target[1],range);
